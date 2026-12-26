@@ -1,7 +1,7 @@
 # B&R Recreación e Inflables — sitio
 
-Landing de una sola página en Next.js (App Router). No tiene backend: cada
-juego y cada botón de contacto abre WhatsApp con un mensaje prearmado.
+Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
+(`/calculadora`) y un panel para administrar todo (`/admin`).
 
 ## Estructura
 
@@ -9,7 +9,18 @@ juego y cada botón de contacto abre WhatsApp con un mensaje prearmado.
   footer vienen TAL CUAL del sitio original (`public/legacy/markup.html`) y se
   inyectan como HTML. Las tarjetas de juegos se renderizan en el servidor
   (`src/components/gamesMarkup.ts`) dentro de `#catalog-root`.
-- `src/components/games.data.ts`: la lista de juegos (nombre, bajada, detalle).
+- `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
+  juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
+- `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
+  guardado o, si no hay nada, los valores de `defaults.ts`.
+- `src/lib/quotes`: los pedidos. El servidor recalcula los precios al guardar.
+- `src/lib/db.ts`: Postgres. Las tablas se crean solas la primera vez.
+- `src/components/games.data.ts`: los juegos iniciales del catálogo. Una vez que
+  se guardan juegos en el panel, vale lo del panel.
+- `src/app/calculadora`: calculadora de precios en tres pasos (juegos, evento,
+  presupuesto). Los precios, modalidades y beneficios iniciales están en
+  `src/lib/config/defaults.ts` y el cálculo en `src/lib/quote.ts`. El pedido se
+  manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
 - `src/lib/travel.ts`, `googleMaps.ts`, `travelConfig.ts`: costo de traslado
   (km en auto desde la base por precio por km). `src/components/LocationPicker.tsx`
   es el campo de dirección; usa `/api/ubicaciones` y `/api/traslado`.
@@ -31,11 +42,13 @@ bun dev
 
 Configurar en el proyecto de Vercel:
 
-No hace falta ninguna variable: el dominio canónico (`recrebr.com.ar`) y el
-WhatsApp tienen valores por defecto. Opcionales: `NEXT_PUBLIC_SITE_URL` y
-`NEXT_PUBLIC_WHATSAPP_NUMBER`.
+- `DATABASE_URL`: base Postgres. En Vercel, Storage > Create Database > Neon la
+  agrega sola. Sin ella no se guardan pedidos y el panel no abre.
+- `ADMIN_PASSWORD`: contraseña de `/admin`, de 10 caracteres o más. Cambiarla
+  cierra las sesiones abiertas.
+- `GOOGLE_MAPS_API_KEY` (con "Places API (New)" y "Routes API"): para calcular
+  los km. Sin ella el traslado queda "a cotizar". Conviene poner un tope diario
+  de uso a la clave en Google Cloud. La dirección de salida y el precio por km
+  se cargan en `/admin/traslado`.
 
-Para cobrar el traslado por distancia: `GOOGLE_MAPS_API_KEY` (con "Places API
-(New)" y "Routes API"), `TRAVEL_ORIGIN_LAT`, `TRAVEL_ORIGIN_LNG`,
-`TRAVEL_ORIGIN_LABEL` y `TRAVEL_COST_PER_KM`. Si falta algo, el traslado queda
-"a cotizar". Conviene poner un tope diario de uso a la clave en Google Cloud.
+Opcionales: `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_WHATSAPP_NUMBER`.

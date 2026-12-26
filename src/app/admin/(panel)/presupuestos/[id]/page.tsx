@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { formatDay, formatDuration, formatMoment, formatPrice } from "@/lib/format";
+import { formatDay, formatMinutes, formatMoment, formatPrice } from "@/lib/format";
 import { buildReply, whatsappTo } from "@/lib/quotes/reply";
 import { getQuote } from "@/lib/quotes/store";
 import { SaleForm } from "./SaleForm";
@@ -36,7 +36,7 @@ export default async function QuotePage({ params }: { params: { id: string } }) 
               <dt>Festejo</dt><dd>{d.event.type || "—"}</dd>
               <dt>Edades</dt><dd>{d.event.ages.join(", ") || "—"}</dd>
               <dt>Personas</dt><dd>{d.event.people || "—"}</dd>
-              <dt>Duración</dt><dd>{formatDuration(d.durationMinutes)}</dd>
+              <dt>Duración</dt><dd>{formatMinutes(d.durationMinutes)}</dd>
             </dl>
           </section>
           <section className="adm-card">

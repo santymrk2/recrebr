@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Benefit, PricingConfig } from "@/lib/config/types";
-import { formatDuration } from "@/lib/format";
+import { formatMinutes } from "@/lib/format";
 import { saveSection } from "../../actions";
 import { NumberField, SaveBar, TextField } from "../fields";
 import { useSave } from "../useSave";
@@ -35,8 +35,8 @@ export function PricingEditor({ initial }: { initial: PricingConfig }) {
         <h2>Duraciones</h2>
         <ul className="adm-chips">
           {pricing.durations.map((d) => (
-            <li key={d}>{formatDuration(d)}
-              <button type="button" aria-label={`Quitar ${formatDuration(d)}`} onClick={() => change({ durations: pricing.durations.filter((x) => x !== d) })}>✕</button>
+            <li key={d}>{formatMinutes(d)}
+              <button type="button" aria-label={`Quitar ${formatMinutes(d)}`} onClick={() => change({ durations: pricing.durations.filter((x) => x !== d) })}>✕</button>
             </li>
           ))}
         </ul>

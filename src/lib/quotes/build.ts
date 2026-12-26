@@ -1,5 +1,6 @@
 import type { SiteConfig } from "@/lib/config/types";
-import type { QuoteDetails, QuoteItem, QuoteLocation } from "./types";
+import { buildQuote, giftsOf, travelFor, type Selection } from "@/lib/quote";
+import type { QuoteDetails } from "./types";
 
 // Arma el presupuesto que se guarda. El navegador solo manda QUÉ se eligió: los
 // precios salen siempre de la configuración vigente.
@@ -57,53 +58,48 @@ export function parseQuoteRequest(input: unknown): QuoteRequest {
   };
 }
 
-export function priceGames(request: Pick<QuoteRequest, "items" | "durationMinutes">, config: SiteConfig) {
-  if (!config.pricing.durations.includes(request.durationMinutes)) {
+/** Todo lo que se eligió tiene que existir hoy en la configuración. */
+function toSelection({ items, durationMinutes }: QuoteRequest, config: SiteConfig): Selection {
+  if (!config.pricing.durations.includes(durationMinutes)) {
     throw new QuoteError("Elegí una duración de la lista.");
   }
-  const seen = new Set<string>();
-  const items: QuoteItem[] = request.items.map(({ gameId, mode }) => {
-    const game = config.games.find((g) => g.id === gameId && g.inCalculator);
-    if (!game) throw new QuoteError("Uno de los juegos ya no está disponible. Volvé a elegirlos.");
-    if (seen.has(gameId)) throw new QuoteError(`${game.name} está repetido.`);
-    seen.add(gameId);
-    if (!game.modes.length) return { gameId, name: game.name, mode: null, price: null, finalPrice: null };
-    const chosen = game.modes.find((m) => m.name === mode) ?? (game.modes.length === 1 ? game.modes[0] : undefined);
-    if (!chosen) throw new QuoteError(`Elegí la modalidad de ${game.name}.`);
-    const price = Math.round((chosen.pricePerHour * request.durationMinutes) / 60);
-    return { gameId, name: game.name, mode: game.modes.length > 1 ? chosen.name : null, price, finalPrice: price };
-  });
-  // El más caro va a precio completo; el resto, con el descuento por combo.
-  const priced = items.filter((i) => i.price !== null).sort((a, b) => b.price! - a.price!);
-  for (const item of priced.slice(1)) {
-    item.finalPrice = Math.round(item.price! * (1 - config.pricing.comboDiscountPct / 100));
-  }
-  const gamesTotal = priced.reduce((sum, i) => sum + i.finalPrice!, 0);
-  const saving = priced.reduce((sum, i) => sum + i.price!, 0) - gamesTotal;
-  return { items, gamesTotal, saving };
+  return Object.fromEntries(
+    items.map(({ gameId, mode }) => {
+      const game = config.games.find((g) => g.id === gameId && g.inCalculator);
+      if (!game) throw new QuoteError("Uno de los juegos ya no está disponible. Volvé a elegirlos.");
+      if (!game.modes.length) return [gameId, null];
+      if (!game.modes.some((m) => m.name === mode)) throw new QuoteError(`Elegí la modalidad de ${game.name}.`);
+      return [gameId, mode];
+    }),
+  );
 }
 
 export function buildDetails(
   request: QuoteRequest,
   config: SiteConfig,
-  travel: { km: number | null; travelCost: number | null },
+  distance: { km: number | null; travelCost: number | null },
 ): QuoteDetails {
-  const { items, gamesTotal, saving } = priceGames(request, config);
-  const benefits = config.pricing.benefits.filter(
-    (b) =>
-      gamesTotal > b.above &&
-      (b.kind !== "freeTravel" || (travel.km !== null && travel.km <= (b.maxKm ?? Infinity))),
-  );
-  const travelCost = benefits.some((b) => b.kind === "freeTravel") ? 0 : travel.travelCost;
-  const location: QuoteLocation | null = request.location && { ...request.location, km: travel.km, travelCost };
+  const { durationMinutes, event, location } = request;
+  const quote = buildQuote(config.games, config.pricing, toSelection(request, config), durationMinutes);
+  const travel = travelFor(quote, location && { ...location, lat: null, lng: null, ...distance });
   return {
-    durationMinutes: request.durationMinutes,
-    items,
-    event: { type: request.event.type, ages: request.event.ages, people: request.event.people },
-    location,
-    benefits,
-    gamesTotal,
-    saving,
-    total: gamesTotal + Math.round(location?.travelCost ?? 0),
+    durationMinutes,
+    items: quote.items.map(({ game, mode, price, final }) => ({
+      gameId: game.id,
+      name: game.name,
+      mode: game.modes.length > 1 ? mode : null,
+      price,
+      finalPrice: final,
+    })),
+    event: { type: event.type, ages: event.ages, people: event.people },
+    location: location && {
+      ...location,
+      km: distance.km,
+      travelCost: travel.status === "pending" ? null : travel.cost,
+    },
+    benefits: [...giftsOf(quote), ...quote.unlocked.filter((b) => b.kind === "freeTravel" && travel.status === "free")],
+    gamesTotal: quote.total,
+    saving: quote.saving,
+    total: quote.total + travel.cost,
   };
 }

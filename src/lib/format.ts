@@ -1,10 +1,4 @@
-export const formatPrice = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
-
-export function formatDuration(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return [h ? `${h} h` : "", m ? `${m} min` : ""].filter(Boolean).join(" ");
-}
+export { formatMinutes, formatPrice } from "@/lib/quote";
 
 /** "2027-01-16" → "sáb, 16 ene 2027". */
 export function formatDay(day: string) {
