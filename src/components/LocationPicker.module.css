@@ -45,7 +45,8 @@
   display: none;
 }
 
-.list {
+/* Con .picker adelante: el panel resetea los márgenes de p y ul (.adm p). */
+.picker .list {
   margin: 0;
   padding: 6px;
   list-style: none;
@@ -73,7 +74,7 @@
 }
 
 /* Atribución exigida por Google cuando se muestran lugares sin mapa. */
-.attribution {
+.picker .attribution {
   margin: 0;
   padding: 6px 18px 10px;
   color: #5e5e5e;
@@ -82,7 +83,7 @@
   white-space: nowrap;
 }
 
-.status {
+.picker .status {
   min-height: 1.5em;
   margin: 8px 0 0;
   color: var(--text-soft);
