@@ -98,7 +98,7 @@ export const defaultConfig: SiteConfig = {
     benefits: [
       { above: 500000, label: "Arco inflable de puntería XL de regalo", short: "el regalo", kind: "gift" },
       { above: 600000, label: "30 minutos extra de juego", short: "+30 minutos", kind: "extraMinutes" },
-      { above: 700000, label: "Traslado gratis (Pilar o hasta 15 km)", short: "traslado gratis", kind: "freeTravel" },
+      { above: 700000, label: "Traslado gratis (Pilar o hasta 15 km)", short: "traslado gratis", kind: "freeTravel", maxKm: 15 },
     ],
   },
   // El costo por km y el punto de partida los define el dueño en /admin.

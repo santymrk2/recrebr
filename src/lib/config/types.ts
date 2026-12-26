@@ -52,6 +52,8 @@ export type Benefit = {
   label: string;
   short: string;
   kind: (typeof BENEFIT_KINDS)[number];
+  /** Solo para "freeTravel": distancia máxima del beneficio, en km. */
+  maxKm?: number;
 };
 
 export type PricingConfig = {
