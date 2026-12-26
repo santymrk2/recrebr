@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { adminPath } from "@/lib/adminPath.server";
 import { requireAdmin } from "@/lib/auth";
 import { getConfig } from "@/lib/config/store";
 import { formatDay, formatMoment, formatPrice } from "@/lib/format";
@@ -14,9 +15,9 @@ export default async function HomePage() {
   const { travel } = config;
   const open = hasOrigin(travel);
   const todo = [
-    !travel.costPerKm && { href: "/admin/traslado", text: "Cargá el costo por km para que el traslado se calcule solo." },
-    open && !travel.originPlaceId && { href: "/admin/traslado", text: "Elegí de la lista la dirección de salida, así se calculan los km." },
-    unpriced > 0 && { href: "/admin/juegos", text: `${unpriced} juegos de la calculadora no tienen precio y salen “a cotizar”.` },
+    !travel.costPerKm && { href: adminPath("/traslado"), text: "Cargá el costo por km para que el traslado se calcule solo." },
+    open && !travel.originPlaceId && { href: adminPath("/traslado"), text: "Elegí de la lista la dirección de salida, así se calculan los km." },
+    unpriced > 0 && { href: adminPath("/juegos"), text: `${unpriced} juegos de la calculadora no tienen precio y salen “a cotizar”.` },
   ].filter((t): t is { href: string; text: string } => Boolean(t));
 
   return (
@@ -28,7 +29,7 @@ export default async function HomePage() {
             <h2>La calculadora está cerrada</h2>
             <p>Los clientes no pueden pedir presupuestos hasta que cargues la dirección de salida.</p>
           </div>
-          <Link className="adm-btn" href="/admin/traslado">Cargar dirección</Link>
+          <Link className="adm-btn" href={adminPath("/traslado")}>Cargar dirección</Link>
         </section>
       )}
       {todo.length > 0 && (
@@ -43,7 +44,7 @@ export default async function HomePage() {
           {fresh.length ? (
             <ul className="adm-list">
               {fresh.slice(0, 6).map((q) => (
-                <li key={q.id}><Link href={`/admin/presupuestos/${q.id}`}>
+                <li key={q.id}><Link href={adminPath(`/presupuestos/${q.id}`)}>
                   <span><b>{q.customerName}</b><small>{formatMoment(q.createdAt)} · {q.details.items.map((i) => i.name).join(", ")}</small></span>
                   <strong>{q.details.total ? formatPrice(q.details.total) : "A cotizar"}</strong>
                 </Link></li>
@@ -56,7 +57,7 @@ export default async function HomePage() {
           {upcoming.length ? (
             <ul className="adm-list">
               {upcoming.map((q) => (
-                <li key={q.id}><Link href={`/admin/presupuestos/${q.id}`}>
+                <li key={q.id}><Link href={adminPath(`/presupuestos/${q.id}`)}>
                   <span><b>{formatDay(q.eventDate!)}</b><small>{q.customerName}{q.details.location ? ` · ${q.details.location.address}` : ""}</small></span>
                   <strong>{formatPrice(q.finalPrice ?? q.details.total)}</strong>
                 </Link></li>

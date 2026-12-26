@@ -4,6 +4,7 @@ import { sessionFingerprint } from "@/lib/auth";
 import { now, query } from "@/lib/db";
 import { site } from "@/lib/site";
 
+/** `url` es la pantalla del panel que abre el aviso, sin /admin. */
 export type PushMessage = { title: string; body: string; url: string; tag?: string };
 export type PushDevice = { endpoint: string; p256dh: string; auth: string };
 

@@ -58,7 +58,7 @@ export async function POST(request: Request) {
         details.items.map((item) => item.name).join(", "),
         details.total ? formatPrice(details.total) : "a cotizar",
       ].join(" · ").slice(0, 300),
-      url: `/admin/presupuestos/${number}`,
+      url: `/presupuestos/${number}`,
       tag: `presupuesto-${number}`,
     }).catch((error) => console.error("[avisos]", error));
     return NextResponse.json({ number }, { status: 201 });

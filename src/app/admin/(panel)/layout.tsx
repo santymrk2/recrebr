@@ -1,3 +1,4 @@
+import { adminPath } from "@/lib/adminPath.server";
 import { requireAdmin } from "@/lib/auth";
 import { site } from "@/lib/site";
 import { countByStatus } from "@/lib/quotes/store";
@@ -12,7 +13,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <>
       <header className="adm-top">
-        <a className="adm-brand" href="/admin">B&amp;R</a>
+        <a className="adm-brand" href={adminPath()}>B&amp;R</a>
         <PanelNav newQuotes={counts.nuevo ?? 0} />
         <div className="adm-top-end">
           <a href={site.url} target="_blank" rel="noreferrer">Ver el sitio</a>
