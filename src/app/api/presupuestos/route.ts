@@ -2,25 +2,12 @@ import { NextResponse } from "next/server";
 import { getConfig } from "@/lib/config/store";
 import { hasDatabase } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
-import { MapsUnavailableError, quoteTravel } from "@/lib/googleMaps";
 import { notify } from "@/lib/push";
 import { buildDetails, parseQuoteRequest, QuoteError } from "@/lib/quotes/build";
 import { createQuote } from "@/lib/quotes/store";
 import { gameNames } from "@/lib/quotes/types";
 import { allowAttempt, clientKey } from "@/lib/rateLimit";
-import { hasOrigin, type TravelConfig } from "@/lib/travel";
-
-// Si Google no responde, el pedido se guarda igual y el traslado se cotiza a mano.
-async function getTravel(placeId: string | null | undefined, travel: TravelConfig) {
-  if (!placeId) return { km: null, travelCost: null };
-  try {
-    return await quoteTravel(placeId, travel);
-  } catch (error) {
-    if (!(error instanceof MapsUnavailableError)) throw error;
-    console.error("[presupuestos] traslado sin calcular", error);
-    return { km: null, travelCost: null };
-  }
-}
+import { hasOrigin } from "@/lib/travel";
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -44,7 +31,7 @@ export async function POST(request: Request) {
     }
     const config = await getConfig();
     if (!hasOrigin(config.travel)) return fail("Todavía no podemos recibir pedidos por acá.", 503);
-    const details = buildDetails(quote, config, await getTravel(quote.location?.placeId, config.travel));
+    const details = buildDetails(quote, config);
     const number = await createQuote({
       customerName: quote.customer.name,
       customerPhone: quote.customer.phone,

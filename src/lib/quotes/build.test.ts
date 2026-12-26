@@ -11,12 +11,13 @@ const body = (changes = {}) => ({
   durationMinutes: 90,
   items: [{ gameId: "gel-blaster", mode: "Pro" }, { gameId: "burbu-futbol", mode: "Medio" }, { gameId: "sumo", mode: null }],
   event: { type: "Cumpleaños", ages: ["6–9"], people: "20–50", date: "2027-01-16" },
-  location: { address: "Club X, Escobar", placeId: "abc" },
+  location: { localityId: "06638040", street: " Club X " },
   customer: { name: "Ana", phone: "+54 11 2345 6789" },
   ...changes,
 });
-const build = (changes = {}, distance: { km: number | null; travelCost: number | null } = { km: 20, travelCost: 10000 }) =>
-  buildDetails(parseQuoteRequest(body(changes)), defaultConfig, distance);
+const travel = { ...defaultConfig.travel, costPerKm: 500 };
+const build = (changes = {}, km = 20) =>
+  buildDetails(parseQuoteRequest(body(changes)), { ...defaultConfig, travel: { ...travel, kmOverrides: { "06638040": km } } });
 
 describe("presupuesto guardado", () => {
   test("calcula precios, descuento, traslado y beneficios", () => {
@@ -27,8 +28,13 @@ describe("presupuesto guardado", () => {
     assert.deepEqual(d.benefits.map((b) => b.kind), ["gift", "extraMinutes"]);
   });
   test("traslado gratis solo dentro de los km", () => {
-    assert.deepEqual(build({}, { km: 15, travelCost: 9000 }).location!.travelCost, 0);
-    assert.equal(build({}, { km: null, travelCost: null }).location!.travelCost, null);
+    assert.deepEqual(build({}, 15).location!.travelCost, 0);
+    assert.equal(build({}, 16).location!.travelCost, 8000);
+  });
+  test("arma la dirección con la localidad y no acepta una que no existe", () => {
+    assert.deepEqual(build().location, { localityId: "06638040", address: "Club X, Pilar, Buenos Aires", km: 20, travelCost: 10000 });
+    assert.equal(build({ location: null }).location, null);
+    assert.throws(() => build({ location: { localityId: "06638999", street: "" } }), /localidad/);
   });
   test("ignora los precios que mande el navegador", () => {
     const items = [{ gameId: "gel-blaster", mode: "Pro", price: 1, finalPrice: 1 }];
@@ -56,8 +62,8 @@ describe("colonia", () => {
     assert.equal(d.total, d.gamesTotal + 20000);
     assert.equal(gameNames(d), "Gel Blaster, Burbu Fútbol");
   });
-  test("si falta cotizar el traslado de un día, no se muestra como completo", () => {
-    assert.equal(build({ days }, { km: null, travelCost: null }).location!.travelCost, null);
+  test("sin lugar, el traslado de cada día queda a cotizar", () => {
+    assert.deepEqual(build({ days, location: null }).days!.map((day) => day.travelCost), [null, null]);
   });
   test("un evento no lleva días", () => assert.equal(build().days, undefined));
   test("rechaza días vacíos, repetidos, sin fecha o de más", () => {
@@ -74,6 +80,14 @@ describe("configuración", () => {
     assert.deepEqual(parseGames(defaultConfig.games), defaultConfig.games);
     assert.deepEqual(parsePricing(defaultConfig.pricing), defaultConfig.pricing);
     assert.deepEqual(parseTravel(defaultConfig.travel), defaultConfig.travel);
+  });
+  test("traslado: revisa las coordenadas y los km corregidos", () => {
+    const save = (changes: object) => parseTravel({ ...defaultConfig.travel, ...changes });
+    assert.equal(save({ originLat: -34.4, originLng: -58.8 }).originLat, -34.4);
+    assert.throws(() => save({ originLat: NaN, originLng: -58.8 }), /Coordenadas/);
+    assert.throws(() => save({ originLat: -58.8, originLng: -34.4 }), /Coordenadas/);
+    assert.deepEqual(save({ kmOverrides: { "06638040": 9, borrada: 3 } }).kmOverrides, { "06638040": 9 });
+    assert.throws(() => save({ kmOverrides: { "06638040": -1 } }), /Pilar/);
   });
   test("un juego nuevo recibe un id propio", () => {
     const sumo = defaultConfig.games.find((g) => g.id === "sumo")!;

@@ -1,4 +1,5 @@
 import type { SiteConfig } from "@/lib/config/types";
+import { quoteLocality } from "@/lib/localities";
 import { buildQuote, giftsOf, MAX_DAYS, sumDays, travelFor, type Selection } from "@/lib/quote";
 import type { QuoteDetails } from "./types";
 
@@ -14,7 +15,7 @@ export type QuoteRequest = {
   days: { date: string | null; items: RequestItem[] }[];
   isColonia: boolean;
   event: { type: string; ages: string[]; people: string };
-  location: { address: string; placeId: string | null } | null;
+  location: { localityId: string; street: string } | null;
   customer: { name: string; phone: string };
 };
 
@@ -65,7 +66,7 @@ export function parseQuoteRequest(input: unknown): QuoteRequest {
   if (name.length < 2) throw new QuoteError("Completá tu nombre.");
   if (phone.replace(/\D/g, "").length < 8) throw new QuoteError("Completá un WhatsApp válido.");
 
-  const address = asText(location.address, 250);
+  const localityId = asText(location.localityId, 40);
   return {
     durationMinutes: typeof body.durationMinutes === "number" ? body.durationMinutes : 0,
     days: Array.isArray(body.days)
@@ -77,7 +78,7 @@ export function parseQuoteRequest(input: unknown): QuoteRequest {
       ages: Array.isArray(event.ages) ? event.ages.slice(0, 10).map((a) => asText(a, 20)).filter(Boolean) : [],
       people: asText(event.people, 40),
     },
-    location: address ? { address, placeId: asText(location.placeId, 400) || null } : null,
+    location: localityId ? { localityId, street: asText(location.street, 150) } : null,
     customer: { name, phone },
   };
 }
@@ -101,19 +102,19 @@ function toSelection(items: RequestItem[], config: SiteConfig): Selection {
 export function buildDetails(
   request: QuoteRequest,
   config: SiteConfig,
-  distance: { km: number | null; travelCost: number | null },
 ): QuoteDetails {
-  const { durationMinutes, event, location, isColonia } = request;
+  const { durationMinutes, event, isColonia } = request;
   if (!config.pricing.durations.includes(durationMinutes)) {
     throw new QuoteError("Elegí una duración de la lista.");
   }
-  const place = location && { ...location, lat: null, lng: null, ...distance };
+  const location = request.location && quoteLocality(request.location.localityId, request.location.street, config.travel);
+  if (request.location && !location) throw new QuoteError("Elegí la localidad de la lista.");
   const quotes = request.days.map(({ date, items }) => ({
     date: date ?? "",
     quote: buildQuote(config.games, config.pricing, toSelection(items, config), durationMinutes),
   }));
   const days = quotes.map(({ date, quote }) => {
-    const travel = travelFor(quote, place);
+    const travel = travelFor(quote, location);
     return {
       date,
       items: quote.items.map(({ game, mode, price, final }) => ({
@@ -127,7 +128,7 @@ export function buildDetails(
       travelCost: travel.status === "pending" ? null : travel.cost,
     };
   });
-  const sum = sumDays(quotes, place);
+  const sum = sumDays(quotes, location);
   return {
     durationMinutes,
     ...(isColonia ? { days } : {}),
@@ -135,7 +136,6 @@ export function buildDetails(
     event: { type: event.type, ages: event.ages, people: event.people },
     location: location && {
       ...location,
-      km: distance.km,
       travelCost: sum.travelPending ? null : sum.travelCost,
     },
     benefits: days.flatMap((day) => day.benefits),

@@ -113,7 +113,7 @@ export type Travel = {
   maybeFree: Benefit | undefined;
 };
 
-export function travelFor(quote: Quote, place: EventLocation | null): Travel {
+export function travelFor(quote: Quote, place: Pick<EventLocation, "km" | "travelCost"> | null): Travel {
   const benefits = quote.unlocked.filter((benefit) => benefit.kind === "freeTravel");
   const km = place?.km ?? null;
   const isFree = benefits.some(({ maxKm }) => maxKm === undefined || (km !== null && km <= maxKm));
@@ -128,7 +128,7 @@ export type QuoteDay = { date: string; quote: Quote };
 
 // El descuento por combo, los beneficios y el traslado se calculan por día: acá
 // solo se suman.
-export function sumDays(days: QuoteDay[], place: EventLocation | null) {
+export function sumDays(days: QuoteDay[], place: Pick<EventLocation, "km" | "travelCost"> | null) {
   const sum = (value: (day: QuoteDay) => number) => days.reduce((total, day) => total + value(day), 0);
   const travels = days.map(({ quote }) => travelFor(quote, place));
   return {

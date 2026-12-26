@@ -31,13 +31,14 @@ export function NumberField({ label, value, onChange, prefix, suffix, hint }: {
   );
 }
 
-export function TextField({ label, value, onChange, placeholder, maxLength }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string; maxLength?: number;
+export function TextField({ label, value, onChange, placeholder, maxLength, hint }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; maxLength?: number; hint?: string;
 }) {
   return (
     <label className="adm-field">
       <span>{label}</span>
       <input value={value} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      {hint && <small>{hint}</small>}
     </label>
   );
 }
