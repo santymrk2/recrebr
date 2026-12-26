@@ -24,7 +24,7 @@
 .labels {
   pointer-events: none;
 }
-.label {
+.island .label {
   position: absolute;
   top: 0;
   left: 0;
@@ -36,24 +36,35 @@
   background: var(--card);
   color: var(--text);
   font-size: 0.82rem;
+  font-weight: 700;
   line-height: 1.25;
   text-align: center;
   opacity: 0;
+  visibility: hidden;
   transition: opacity 180ms ease;
 }
 .label[data-show="true"] {
   opacity: 1;
+  visibility: visible;
 }
-.label[data-picked="true"] {
+.label[data-clickable="true"] {
+  pointer-events: auto;
+}
+/* Área de toque cómoda sin agrandar la etiqueta. */
+.label[data-clickable="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+.label:hover,
+.label:focus-visible {
+  z-index: 2;
+  background: color-mix(in srgb, var(--tone) 22%, var(--card));
+}
+.island .label[data-picked="true"] {
   z-index: 1;
   padding: 8px 16px;
-  border-radius: 18px;
   font-size: 1rem;
-}
-.label small {
-  display: block;
-  color: var(--text-soft);
-  font-size: 0.82rem;
 }
 
 /* ---------- Comprobante ---------- */

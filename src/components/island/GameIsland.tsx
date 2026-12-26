@@ -10,7 +10,7 @@ import styles from "./GameIsland.module.css";
 export const loadIsland = () => import("./scene");
 
 type Props = {
-  games: (IslandGame & { tagline: string })[];
+  games: IslandGame[];
   /** Ids de los juegos del pedido. */
   chosen: string[];
   number: number | string;
@@ -121,10 +121,11 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
         aria-label={`Isla flotante en 3D con los ${games.length} juegos, agrupados por color según su categoría`}
       />
 
-      <div className={styles.labels} aria-hidden="true">
+      <div className={styles.labels}>
         {games.map((game) => (
-          <span
+          <button
             key={game.id}
+            type="button"
             ref={(element) => {
               if (element) labels.current.set(game.id, element);
               else labels.current.delete(game.id);
@@ -132,19 +133,23 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
             className={styles.label}
             data-show={picked === game.id || hovered === game.id || category === game.category}
             data-picked={picked === game.id}
+            // Con solo pasar el mouse por el juego el nombre no se puede tocar:
+            // taparía al juego y titilaría.
+            data-clickable={category === game.category}
             style={toneStyle(game.category)}
+            onClick={() => look({ game: game.id })}
           >
-            <strong>{game.name}</strong>
-            {picked === game.id && <small>{game.tagline}</small>}
-          </span>
+            {game.name}
+          </button>
         ))}
       </div>
 
       <section className={styles.receipt}>
-        <h1 className="display">¡Ya lo tenemos!</h1>
+        <h1 className="display">Pedido enviado</h1>
         <p>
-          Tu presupuesto es el <strong>N.º {number}</strong>. Te escribimos al {phone} con la disponibilidad y el
-          precio final. Todavía no es una reserva.
+          <strong>Presupuesto N.º {number}</strong>
+          <br />
+          Te escribimos al {phone} con la disponibilidad y el precio final. Todavía no es una reserva.
         </p>
         <button type="button" className={`cz-btn ${styles.restart}`} onClick={onRestart}>
           Hacer otro presupuesto
@@ -153,7 +158,7 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
 
       <div className={styles.panel}>
         <p className={styles.hint}>
-          <span className={styles.pin} /> Tus juegos. Girá la isla y tocá uno para verlo.
+          <span className={styles.pin} /> Juegos elegidos
         </p>
         <div className={styles.chips} role="group" aria-label="Ver una categoría en la isla">
           <button type="button" className="cz-chip" aria-pressed={!view} onClick={() => look(null)}>
@@ -182,13 +187,13 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
       </div>
 
       <div className={ready ? "loading popping hidden" : "loading"} role="status">
-        <span className="sr-only">{ready ? "Isla lista" : "Pedido enviado. Armando la isla de juegos."}</span>
+        <span className="sr-only">{ready ? "Juegos cargados" : "Pedido enviado. Cargando los juegos."}</span>
         <div className="loader-pct" aria-hidden="true">
           <span ref={percent}>0</span>%
         </div>
         <p className={styles.loaderText} aria-hidden="true">
-          <strong>¡Pedido enviado!</strong>
-          Armando la isla de juegos…
+          <strong>Pedido enviado</strong>
+          Cargando los juegos…
         </p>
       </div>
     </div>
