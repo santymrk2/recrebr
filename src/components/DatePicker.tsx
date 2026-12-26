@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { addDays, addMonths, formatLongDay, formatMonth, monthWeeks, todayLocal, weekday } from "@/lib/calendar";
+import { addDays, addMonths, dayRange, formatDays, formatLongDay, formatMonth, monthWeeks, todayLocal, weekday } from "@/lib/calendar";
 import { formatDay } from "@/lib/format";
 import styles from "./DatePicker.module.css";
 
@@ -9,9 +9,20 @@ const weekdays = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado
 
 type Props = {
   label: string;
-  /** yyyy-mm-dd, o vacío. */
-  value: string;
-  onChange: (date: string) => void;
+} & (
+  | {
+      multiple?: false;
+      /** yyyy-mm-dd, o vacío. */
+      value: string;
+      onChange: (date: string) => void;
+    }
+  | {
+      /** Varios días, sueltos o seguidos. Siempre en orden. */
+      multiple: true;
+      value: string[];
+      onChange: (dates: string[]) => void;
+    }
+) & {
   /** Primer día que se puede elegir. */
   min: string;
   disabled?: boolean;
@@ -19,7 +30,14 @@ type Props = {
   className?: string;
 };
 
-export function DatePicker({ label, value, onChange, min, disabled, className = "" }: Props) {
+const dayAt = (e: React.PointerEvent) =>
+  document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-day]")?.dataset.day;
+
+export function DatePicker(props: Props) {
+  const { label, min, disabled, className = "" } = props;
+  const dates = props.multiple ? props.value : props.value ? [props.value] : [];
+  const text = props.multiple ? formatDays(dates) : props.value && formatDay(props.value);
+  const spokenText = props.multiple ? text : props.value && formatLongDay(props.value);
   const [open, setOpen] = useState(false);
   // El día donde está el teclado. También define qué mes se ve.
   const [active, setActive] = useState(min);
@@ -27,6 +45,9 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
   const trigger = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const focusDay = useRef(false);
+  // Arrastrar de un día a otro marca (o desmarca) todos los del medio.
+  const drag = useRef<{ from: string; to: string; before: string[] } | null>(null);
+  const skipClick = useRef(false);
   const id = useId();
   const today = todayLocal();
   const isFirstMonth = active.slice(0, 7) <= min.slice(0, 7);
@@ -52,7 +73,7 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
 
   const show = () => {
     focusDay.current = true;
-    goTo(value || min);
+    goTo(dates.find((date) => date >= min) ?? min);
     setOpen(true);
   };
 
@@ -61,7 +82,48 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
     trigger.current?.focus({ preventScroll: true });
   };
 
+  const toggle = (before: string[], from: string, to: string) => {
+    if (!props.multiple) return;
+    const range = dayRange(from, to).filter((day) => day >= min);
+    const others = before.filter((day) => !range.includes(day));
+    props.onChange(before.includes(from) ? others : [...others, ...range].sort());
+  };
+
+  const pick = (day: string) => {
+    if (skipClick.current) {
+      skipClick.current = false;
+      return;
+    }
+    if (props.multiple) {
+      setActive(day);
+      toggle(dates, day, day);
+    } else {
+      props.onChange(day);
+      close();
+    }
+  };
+
+  const dragHandlers = props.multiple && {
+    onPointerDown: (e: React.PointerEvent) => {
+      const day = dayAt(e);
+      skipClick.current = false;
+      drag.current = day && day >= min && e.button === 0 ? { from: day, to: day, before: dates } : null;
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const day = dayAt(e);
+      if (!drag.current || !day || day === drag.current.to) return;
+      drag.current.to = day;
+      skipClick.current = true;
+      toggle(drag.current.before, drag.current.from, day);
+    },
+    onPointerUp: () => (drag.current = null),
+    onPointerCancel: () => (drag.current = null),
+    // Con mouse se puede soltar afuera: ahí no llega el pointerup.
+    onPointerEnter: (e: React.PointerEvent) => !e.buttons && (drag.current = null),
+  };
+
   const onGridKeyDown = (e: React.KeyboardEvent) => {
+    skipClick.current = false;
     const moves: Record<string, () => string> = {
       ArrowLeft: () => addDays(active, -1),
       ArrowRight: () => addDays(active, 1),
@@ -98,14 +160,18 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
         ref={trigger}
         type="button"
         className={`${className} ${styles.trigger}`}
-        aria-label={value ? `${label}: ${formatLongDay(value)}` : label}
+        aria-label={spokenText ? `${label}: ${spokenText}` : label}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         disabled={disabled}
         onClick={() => (open ? close() : show())}
       >
-        {value ? formatDay(value) : <span className={styles.placeholder}>Elegí una fecha</span>}
+        {text ? (
+          <span className={styles.text}>{text}</span>
+        ) : (
+          <span className={styles.placeholder}>{props.multiple ? "Elegí los días" : "Elegí una fecha"}</span>
+        )}
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="5" width="18" height="16" rx="3" />
           <path d="M3 10h18M8 2v5M16 2v5" />
@@ -142,7 +208,14 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
             </button>
           </div>
 
-          <table role="grid" aria-labelledby={`${id}-month`} className={styles.grid} onKeyDown={onGridKeyDown}>
+          <table
+            role="grid"
+            aria-labelledby={`${id}-month`}
+            aria-multiselectable={props.multiple}
+            className={styles.grid}
+            onKeyDown={onGridKeyDown}
+            {...dragHandlers}
+          >
             <thead>
               <tr>
                 {weekdays.map((name) => (
@@ -156,7 +229,7 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
               {monthWeeks(active).map((week, index) => (
                 <tr key={index}>
                   {week.map((day, column) => (
-                    <td key={column} role="gridcell" aria-selected={day ? day === value : undefined}>
+                    <td key={column} role="gridcell" aria-selected={day ? dates.includes(day) : undefined}>
                       {day && (
                         <button
                           type="button"
@@ -166,10 +239,7 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
                           aria-current={day === today ? "date" : undefined}
                           tabIndex={day === active ? 0 : -1}
                           disabled={day < min}
-                          onClick={() => {
-                            onChange(day);
-                            close();
-                          }}
+                          onClick={() => pick(day)}
                         >
                           {Number(day.slice(8))}
                         </button>
@@ -180,6 +250,14 @@ export function DatePicker({ label, value, onChange, min, disabled, className = 
               ))}
             </tbody>
           </table>
+          {props.multiple && (
+            <div className={styles.foot}>
+              <p>Para marcar días seguidos, arrastrá.</p>
+              <button type="button" className="cz-btn" onClick={close}>
+                Listo
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -67,12 +67,22 @@ export async function countByStatus() {
   return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<QuoteStatus, number>>;
 }
 
+/** Los próximos confirmados. `eventDate` es el próximo día: una colonia que ya
+ *  empezó sigue en la lista hasta que termina. */
 export async function listUpcoming() {
   // en-CA escribe la fecha como yyyy-mm-dd.
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
   const rows = await query<Row>(
-    `select ${COLUMNS} from quotes where status = 'confirmado' and event_date >= ? order by event_date limit 6`,
+    `select ${COLUMNS} from quotes where status = 'confirmado' and coalesce(json_extract(details, '$.days[#-1].date'), event_date) >= ?
+     order by event_date limit 60`,
     [today],
   );
-  return rows.map(toQuote);
+  return rows
+    .map(toQuote)
+    .map((quote) => ({
+      ...quote,
+      eventDate: quote.details.days?.find((day) => day.date >= today)?.date ?? quote.eventDate,
+    }))
+    .sort((a, b) => (a.eventDate! < b.eventDate! ? -1 : 1))
+    .slice(0, 6);
 }

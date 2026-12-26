@@ -22,7 +22,9 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   se guardan juegos en el panel, vale lo del panel.
 - `src/app/calculadora`: calculadora de precios en tres pasos (juegos, evento,
   presupuesto). Los precios, modalidades y beneficios iniciales están en
-  `src/lib/config/defaults.ts` y el cálculo en `src/lib/quote.ts`. El pedido se
+  `src/lib/config/defaults.ts` y el cálculo en `src/lib/quote.ts`. Un evento es un
+  solo día; una colonia tiene varios, cada uno con sus juegos, y el descuento, los
+  beneficios y el traslado se calculan por día (`sumDays`). El pedido se
   manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
 - `src/components/island`: la isla 3D que se abre al enviar el pedido, con todos
   los juegos publicados y el color de su categoría (`CATEGORY_TONES`). Cada juego
@@ -40,8 +42,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - Fuentes de esos datos: localidades del INDEC publicadas por Georef Argentina
   (CC BY 4.0; se unieron sus tres listados y se agregaron Nordelta y Manuel
   Alberti), partidos del IGN y barrios del GCBA (vía `argentina-map-react`, MIT).
-- `src/components/DatePicker.tsx`: el calendario para elegir fechas. Usarlo en vez
-  de `<input type="date">`.
+- `src/components/DatePicker.tsx`: el calendario para elegir una fecha o, con
+  `multiple`, varios días. Usarlo en vez de `<input type="date">`.
 - `public/legacy/scripts/games.js`: abre y cierra las fichas de los juegos
   (link directo `/#juego-<id>`) y mueve las fotos.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
