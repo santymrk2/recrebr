@@ -107,7 +107,7 @@ export type Travel = {
   maybeFree: Benefit | undefined;
 };
 
-export function travelFor(quote: Quote, place: EventLocation | null): Travel {
+export function travelFor(quote: Quote, place: Pick<EventLocation, "km" | "travelCost"> | null): Travel {
   const benefits = quote.unlocked.filter((benefit) => benefit.kind === "freeTravel");
   const km = place?.km ?? null;
   const isFree = benefits.some(({ maxKm }) => maxKm === undefined || (km !== null && km <= maxKm));

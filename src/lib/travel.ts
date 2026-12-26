@@ -1,11 +1,9 @@
-// Costo de traslado: km en auto desde la base hasta el evento, por precio por km.
-// Este archivo no toca la red, así que se puede importar desde el cliente.
+// Costo de traslado: km aproximados del depósito a la localidad, por precio por
+// km. Este archivo no toca los datos, así que se puede importar desde el cliente.
 
 export type TravelConfig = {
   originLabel: string;
-  // null = todavía no se cargó la dirección de salida.
-  // Lugar de Google elegido en /admin. Tiene prioridad sobre las coordenadas.
-  originPlaceId?: string | null;
+  // Desde dónde se miden los km. null = la zona por defecto (ver localities.ts).
   originLat: number | null;
   originLng: number | null;
   // En pesos. 0 = todavía no se definió: el traslado queda "a cotizar".
@@ -14,24 +12,49 @@ export type TravelConfig = {
   freeKm: number;
   // true = se cobra ida y vuelta.
   roundTrip: boolean;
+  // Km corregidos a mano en el panel, por id de localidad.
+  kmOverrides: Record<string, number>;
+};
+
+// Código INDEC de cada provincia donde se cotiza.
+export const PROVINCES = [
+  { id: "06", name: "Buenos Aires" },
+  { id: "02", name: "Ciudad de Buenos Aires" },
+  { id: "14", name: "Córdoba" },
+  { id: "30", name: "Entre Ríos" },
+  { id: "42", name: "La Pampa" },
+  { id: "62", name: "Río Negro" },
+  { id: "82", name: "Santa Fe" },
+] as const;
+
+/** Localidad tal como la manda /api/localidades. `km` es solo de ida. */
+export type Locality = {
+  id: string;
+  name: string;
+  /** Partido o departamento. Vacío en los barrios de la Ciudad. */
+  area: string;
+  km: number;
+  /** Solo si `km` se corrigió a mano: el que calcula el programa. */
+  estimatedKm?: number;
+  /** null = a cotizar. */
+  travelCost: number | null;
+};
+
+// Lugar elegido por el cliente. `km` y `travelCost` en null = a cotizar.
+export type EventLocation = {
+  localityId: string;
+  locality: string;
+  street: string;
+  address: string;
+  km: number | null;
+  travelCost: number | null;
 };
 
 // Sin dirección de salida no se toman pedidos: la calculadora queda cerrada.
 export const hasOrigin = (travel: TravelConfig) => travel.originLabel.trim() !== "";
 
-// Lugar elegido por el cliente. `km` es solo de ida. `km` y `travelCost` en
-// null significan "a cotizar"; `placeId` en null, que la dirección se escribió
-// a mano porque el buscador no estaba disponible.
-export type EventLocation = {
-  placeId: string | null;
-  address: string;
-  lat: number | null;
-  lng: number | null;
-  km: number | null;
-  travelCost: number | null;
-};
-
-export type PlaceSuggestion = { placeId: string; main: string; secondary: string };
+/** Los dos primeros dígitos del id de una localidad son los de su provincia. */
+export const provinceOf = (localityId: string) => PROVINCES.find((p) => p.id === localityId.slice(0, 2));
 
 export function calcTravelCost(km: number | null, travel: TravelConfig): number | null {
   if (km === null || !(travel.costPerKm > 0)) return null;
@@ -39,8 +62,32 @@ export function calcTravelCost(km: number | null, travel: TravelConfig): number 
   return Math.round(charged * travel.costPerKm);
 }
 
-export function manualLocation(address: string): EventLocation {
-  return { placeId: null, address, lat: null, lng: null, km: null, travelCost: null };
+export function formatAddress(street: string, { id, name, area }: Pick<Locality, "id" | "name" | "area">) {
+  const parts = [street.trim(), name, area !== name && area, provinceOf(id)?.name];
+  return parts.filter(Boolean).join(", ");
+}
+
+/** Para buscar sin importar mayúsculas ni tildes. */
+export const searchable = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/** Primero las que empiezan con lo escrito; al final, las que coinciden por partido. */
+export function searchLocalities<T extends Pick<Locality, "name" | "area">>(list: T[], query: string): T[] {
+  const text = searchable(query);
+  if (!text) return list;
+  const rank = ({ name, area }: T) => {
+    const clean = searchable(name);
+    if (clean === text) return 0;
+    if (clean.startsWith(text)) return 1;
+    if (clean.includes(` ${text}`)) return 2;
+    if (clean.includes(text)) return 3;
+    return searchable(area).includes(text) ? 4 : 5;
+  };
+  return list
+    .map((item) => ({ item, rank: rank(item) }))
+    .filter((row) => row.rank < 5)
+    .sort((a, b) => a.rank - b.rank)
+    .map((row) => row.item);
 }
 
 export function formatKm(km: number) {

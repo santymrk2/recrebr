@@ -24,8 +24,8 @@ export type QuoteItem = {
 
 export type QuoteLocation = {
   address: string;
-  /** Id de Google Maps. null = la dirección se escribió a mano. */
-  placeId: string | null;
+  /** Falta en los pedidos viejos, que se tomaban por dirección. */
+  localityId?: string;
   /** Solo ida. */
   km: number | null;
   /** null = a cotizar. */

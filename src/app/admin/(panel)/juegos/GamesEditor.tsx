@@ -5,6 +5,7 @@ import { CATEGORIES, TONES, type CategoryId, type GameConfig, type Tone } from "
 import { formatPrice } from "@/lib/format";
 import { saveSection } from "../../actions";
 import { Check, NumberField, SaveBar, TextField } from "../fields";
+import { Grip, SortableItem, SortableList } from "../Sortable";
 import { useSave } from "../useSave";
 import { PhotosField } from "./PhotosField";
 
@@ -31,15 +32,6 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
     setGames((all) => all.map((g) => (g.key === key ? { ...g, ...changes } : g)));
     save.touch();
   };
-  const move = (index: number, by: number) => {
-    setGames((all) => {
-      const next = [...all];
-      const [row] = next.splice(index, 1);
-      next.splice(index + by, 0, row);
-      return next;
-    });
-    save.touch();
-  };
   const add = () => {
     const key = `nuevo-${Date.now()}`;
     setGames((all) => [
@@ -55,16 +47,22 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
       <div className="adm-head">
         <div>
           <h1>Juegos</h1>
-          <p className="adm-muted">En la web se ven en este orden.</p>
+          <p className="adm-muted">En la web se ven en este orden. Arrastralos para cambiarlo.</p>
         </div>
         <button type="button" className="adm-btn adm-btn-alt" onClick={add}>Agregar juego</button>
       </div>
-      <ul className="adm-games">
-        {games.map((g, index) => {
+      {!games.length && <p className="adm-card adm-muted">Todavía no hay juegos.</p>}
+      <SortableList
+        className="adm-games" items={games} getId={(g) => g.key}
+        onChange={(next) => { setGames(next); save.touch(); }}
+        onStart={(key) => setOpen((current) => (current === key ? null : current))}
+      >
+        {games.map((g) => {
           const isOpen = open === g.key;
           return (
-            <li key={g.key} className="adm-card">
+            <SortableItem key={g.key} id={g.key} className="adm-card">{(handle) => (<>
               <div className="adm-game-row">
+                <button {...handle} className="adm-handle" aria-label={`Mover ${g.name || "juego nuevo"}`}><Grip /></button>
                 <span className="adm-thumb" style={{ background: TONES[g.tone] }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {g.photo && <img src={g.photo.src} alt="" loading="lazy" />}
@@ -74,10 +72,6 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                 </button>
                 <Check label="En el catálogo" checked={g.inCatalog} onChange={(v) => update(g.key, { inCatalog: v })} />
                 <Check label="En la calculadora" checked={g.inCalculator} onChange={(v) => update(g.key, { inCalculator: v })} />
-                <span className="adm-move">
-                  <button type="button" aria-label={`Subir ${g.name}`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-                  <button type="button" aria-label={`Bajar ${g.name}`} disabled={index === games.length - 1} onClick={() => move(index, 1)}>↓</button>
-                </span>
               </div>
               {isOpen && (
                 <div className="adm-game-edit">
@@ -89,7 +83,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                       </select>
                     </label>
                     <TextField label="Resumen" maxLength={160} value={g.tagline} onChange={(tagline) => update(g.key, { tagline })} />
-                    <TextField label="Detalle" maxLength={120} value={g.detail} onChange={(detail) => update(g.key, { detail })} hint="Ej.: Exterior · por equipos" />
+                    <TextField label="Detalle" maxLength={120} value={g.detail} onChange={(detail) => update(g.key, { detail })} placeholder="Exterior · por equipos" />
                     <label className="adm-field"><span>Color</span>
                       <select value={g.tone} onChange={(e) => update(g.key, { tone: e.target.value as Tone })}>
                         {Object.entries(TONE_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -111,27 +105,27 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                     const set = (changes: Partial<typeof m>) =>
                       update(g.key, { modes: g.modes.map((x, k) => (k === i ? { ...x, ...changes } : x)) });
                     return (
-                      <div className="adm-mode" key={i}>
+                      <div className="adm-grid adm-mode" key={i}>
                         <TextField label="Modalidad" maxLength={40} value={m.name} onChange={(name) => set({ name })} />
                         <NumberField label="Precio" prefix="$" value={m.pricePerHour || null} onChange={(v) => set({ pricePerHour: v ?? 0 })} />
-                        <button type="button" className="adm-link" onClick={() => update(g.key, { modes: g.modes.filter((_, k) => k !== i) })}>Quitar</button>
+                        <button type="button" className="adm-link adm-danger" onClick={() => update(g.key, { modes: g.modes.filter((_, k) => k !== i) })}>Quitar</button>
                       </div>
                     );
                   })}
-                  <div className="adm-actions">
-                    <button type="button" className="adm-btn adm-btn-alt" onClick={() => update(g.key, { modes: [...g.modes, { name: g.modes.length ? "" : "Única", pricePerHour: 0 }] })}>
-                      Agregar precio
-                    </button>
+                  <button type="button" className="adm-btn adm-btn-alt" onClick={() => update(g.key, { modes: [...g.modes, { name: g.modes.length ? "" : "Única", pricePerHour: 0 }] })}>
+                    Agregar precio
+                  </button>
+                  <div className="adm-game-remove">
                     <button type="button" className="adm-link adm-danger" onClick={() => { setGames((all) => all.filter((x) => x.key !== g.key)); save.touch(); }}>
                       Eliminar juego
                     </button>
                   </div>
                 </div>
               )}
-            </li>
+            </>)}</SortableItem>
           );
         })}
-      </ul>
+      </SortableList>
       <SaveBar state={save} onSave={() => save.run(() => saveSection("games", games.map(({ key: _key, ...g }) => g)))} />
     </>
   );

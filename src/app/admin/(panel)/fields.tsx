@@ -31,13 +31,13 @@ export function NumberField({ label, value, onChange, prefix, suffix, hint }: {
   );
 }
 
-export function TextField({ label, value, onChange, hint, maxLength }: {
-  label: string; value: string; onChange: (v: string) => void; hint?: string; maxLength?: number;
+export function TextField({ label, value, onChange, placeholder, maxLength, hint }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; maxLength?: number; hint?: string;
 }) {
   return (
     <label className="adm-field">
       <span>{label}</span>
-      <input value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
+      <input value={value} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       {hint && <small>{hint}</small>}
     </label>
   );
@@ -55,7 +55,7 @@ export function SaveBar({ state, onSave }: { state: ReturnType<typeof useSave>; 
   return (
     <div className="adm-savebar" data-idle={!state.dirty && !state.message}>
       <span role="status" className={state.message && !state.message.ok ? "adm-error" : ""}>
-        {state.message?.text ?? (state.dirty ? "Hay cambios sin guardar" : "")}
+        {state.message?.text ?? (state.dirty ? "Sin guardar" : "")}
       </span>
       <button type="button" className="adm-btn" disabled={!state.dirty || state.saving} onClick={onSave}>
         {state.saving ? "Guardando…" : "Guardar cambios"}

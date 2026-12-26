@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { useAdminPath } from "../AdminBase";
 
 const LINKS = [
@@ -15,8 +16,14 @@ const LINKS = [
 export function PanelNav({ newQuotes }: { newQuotes: number }) {
   const current = usePathname();
   const adminPath = useAdminPath();
+  // En el celular no entran todas: que la actual siempre quede a la vista.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    if (active) nav.current!.scrollLeft = active.offsetLeft - (nav.current!.clientWidth - active.offsetWidth) / 2;
+  }, [current]);
   return (
-    <nav className="adm-nav" aria-label="Panel">
+    <nav ref={nav} className="adm-nav" aria-label="Panel">
       {LINKS.map(([path, name]) => {
         const href = adminPath(path);
         const active = path ? current.startsWith(href) : current === href;

@@ -25,14 +25,18 @@ export function PricingEditor({ initial }: { initial: PricingConfig }) {
   const canAdd = duration !== null && Number.isInteger(duration) && duration >= 15 && duration <= 1440 && !pricing.durations.includes(duration);
   return (
     <>
-      <h1>Precios</h1>
-      <p className="adm-muted">El precio de cada juego se cambia en <Link href={adminPath("/juegos")}>Juegos</Link>.</p>
+      <div>
+        <h1>Precios</h1>
+        <p className="adm-muted">El precio de cada juego se cambia en <Link href={adminPath("/juegos")}>Juegos</Link>.</p>
+      </div>
       <section className="adm-card adm-stack">
         <h2>Descuento por combo</h2>
-        <NumberField
-          label="Desde el segundo juego" suffix="%" value={pricing.comboDiscountPct}
-          onChange={(v) => change({ comboDiscountPct: v ?? 0 })} hint="El juego más caro va siempre a precio completo."
-        />
+        <div className="adm-grid adm-grid-4">
+          <NumberField
+            label="Desde el segundo juego" suffix="%" value={pricing.comboDiscountPct}
+            onChange={(v) => change({ comboDiscountPct: v ?? 0 })} hint="El más caro va a precio completo."
+          />
+        </div>
       </section>
       <section className="adm-card adm-stack">
         <h2>Duraciones</h2>
@@ -43,7 +47,7 @@ export function PricingEditor({ initial }: { initial: PricingConfig }) {
             </li>
           ))}
         </ul>
-        <div className="adm-mode">
+        <div className="adm-grid adm-grid-4 adm-mode">
           <NumberField key={round} label="Otra duración" suffix="min" value={duration} onChange={setDuration} />
           <button type="button" className="adm-btn adm-btn-alt" disabled={!canAdd} onClick={() => {
             change({ durations: [...pricing.durations, duration!].sort((a, b) => a - b) });
@@ -56,7 +60,7 @@ export function PricingEditor({ initial }: { initial: PricingConfig }) {
         <h2>Beneficios</h2>
         {pricing.benefits.map((b, i) => (
           <div className="adm-benefit" key={i}>
-            <div className="adm-grid">
+            <div className="adm-grid adm-grid-4">
               <NumberField label="Si los juegos suman más de" prefix="$" value={b.above} onChange={(v) => benefit(i, { above: v ?? 0 })} />
               <label className="adm-field"><span>Tipo</span>
                 <select value={b.kind} onChange={(e) => benefit(i, { kind: e.target.value as Benefit["kind"] })}>
