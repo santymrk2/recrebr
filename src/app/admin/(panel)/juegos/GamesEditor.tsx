@@ -121,7 +121,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                     );
                   })}
                   <button type="button" className="adm-btn adm-btn-alt" onClick={() => update(g.key, { modes: [...g.modes, { name: g.modes.length ? "" : "Única", pricePerHour: 0 }] })}>
-                    Agregar precio
+                    {g.modes.length ? "Agregar modalidad" : "Agregar precio"}
                   </button>
                   <div className="adm-game-remove">
                     <button type="button" className="adm-link adm-danger" onClick={() => { setGames((all) => all.filter((x) => x.key !== g.key)); save.touch(); }}>
