@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DatePicker } from "@/components/DatePicker";
 import { LocationPicker } from "@/components/LocationPicker";
+import { todayLocal } from "@/lib/calendar";
 import type { EventDetails } from "@/lib/quote";
 import type { EventLocation } from "@/lib/travel";
 
@@ -62,12 +64,6 @@ function toEvent(form: Form): EventDetails {
   };
 }
 
-function today() {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 type Field = "type" | "ages" | "people" | "place" | "date" | "contact";
 
 const parts: { title: string; lead?: string; fields: Field[] }[] = [
@@ -85,7 +81,7 @@ const isValid: Record<Field, (form: Form) => boolean> = {
   ages: (form) => form.ages.length > 0,
   people: (form) => form.people !== "",
   place: (form) => form.noPlace || Boolean(form.place),
-  date: (form) => form.noDate || form.date >= today(),
+  date: (form) => form.noDate || form.date >= todayLocal(),
   contact: (form) => form.name.trim().length > 1 && form.phone.replace(/\D/g, "").length >= 8,
 };
 
@@ -127,7 +123,7 @@ export function EventStep({ initial, onBack, onDone }: Props) {
     if (!errors.length) return;
     const field = formRef.current?.querySelector(`[data-field="${errors[0]}"]`);
     field?.scrollIntoView({ block: "center" });
-    field?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus({ preventScroll: true });
+    field?.querySelector<HTMLElement>("input:not(:disabled), button:not(:disabled)")?.focus({ preventScroll: true });
     // Solo al intentar avanzar: corregir un campo no debe mover el foco.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errors.length > 0]);
@@ -249,14 +245,13 @@ export function EventStep({ initial, onBack, onDone }: Props) {
             legend="¿Cuándo?"
             {...fieldProps("date", "Elegí una fecha desde hoy o marcá “Todavía no tengo fecha”.")}
           >
-            <input
-              type="date"
+            <DatePicker
+              label="Fecha del evento"
               className="cz-input"
-              aria-label="Fecha del evento"
-              min={today()}
+              min={todayLocal()}
               disabled={form.noDate}
               value={form.date}
-              onChange={(e) => update("date", { date: e.target.value })}
+              onChange={(date) => update("date", { date })}
             />
             <div className="cz-options">
               <Option
