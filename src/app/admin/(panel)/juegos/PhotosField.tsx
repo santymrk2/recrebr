@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { Photo } from "@/lib/config/types";
 import { useAdminPath } from "../../AdminBase";
+import { Grip, SortableItem, SortableList } from "../Sortable";
 
 const MAX_SIDE = 1600;
 const MAX_PHOTOS = 13; // la portada + 12
@@ -59,11 +60,14 @@ export function PhotosField({ gameName, photos, onChange }: {
 
   return (
     <div className="adm-stack">
-      <ul className="adm-photos">
+      <SortableList className="adm-photos" grid holdToDrag items={photos} getId={(p) => p.src} onChange={apply}>
         {photos.map((photo, i) => (
-          <li key={photo.src}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.src} alt={photo.alt} loading="lazy" />
+          <SortableItem key={photo.src} id={photo.src}>{(handle) => (<>
+            <button {...handle} className="adm-photo" aria-label={`Mover foto ${i + 1}${photo.alt ? `: ${photo.alt}` : ""}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo.src} alt="" loading="lazy" draggable={false} />
+              <Grip />
+            </button>
             <input
               aria-label="Qué se ve en la foto" placeholder="Qué se ve en la foto" maxLength={200} value={photo.alt}
               onChange={(e) => apply(photos.map((p, k) => (k === i ? { ...p, alt: e.target.value } : p)))}
@@ -74,9 +78,9 @@ export function PhotosField({ gameName, photos, onChange }: {
               )}
               <button type="button" className="adm-link adm-danger" onClick={() => apply(photos.filter((_, k) => k !== i))}>Quitar</button>
             </span>
-          </li>
+          </>)}</SortableItem>
         ))}
-      </ul>
+      </SortableList>
       <input
         ref={input} type="file" accept="image/*" multiple hidden
         onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) upload(files); }}

@@ -3,6 +3,7 @@ import {
   type GameConfig, type Photo, type PricingConfig, type SiteConfig, type Tone, type TravelConfig,
 } from "./types";
 import { isInstagramUrl } from "@/lib/instagram";
+import { findPlace } from "@/lib/localities";
 import { slugify } from "@/lib/slug";
 
 // Los datos llegan del navegador como JSON: se revisa cada campo y se arma un
@@ -128,17 +129,28 @@ export function parsePricing(input: unknown): PricingConfig {
   };
 }
 
+function parseOrigin({ originLat: lat, originLng: lng }: Raw) {
+  if (lat === null && lng === null) return { originLat: null, originLng: null };
+  const inArgentina =
+    typeof lat === "number" && lat > -56 && lat < -21 && typeof lng === "number" && lng > -74 && lng < -53;
+  if (!inArgentina) throw new ConfigError("Coordenadas: copialas de Google Maps, por ejemplo -34.6037, -58.3816.");
+  return { originLat: lat, originLng: lng };
+}
+
 export function parseTravel(input: unknown): TravelConfig {
   if (!isObject(input)) throw new ConfigError("Datos inválidos.");
   return {
     originLabel: text(input.originLabel, "Dirección", 250),
-    originPlaceId: text(input.originPlaceId, "Dirección", 400) || null,
-    // La base se elige del buscador: en el panel no se cargan coordenadas.
-    originLat: null,
-    originLng: null,
+    ...parseOrigin(input),
     costPerKm: number(input.costPerKm, "Costo por km", 0, 1_000_000),
     freeKm: number(input.freeKm, "Km sin cargo", 0, 2000),
     roundTrip: input.roundTrip === true,
+    kmOverrides: Object.fromEntries(
+      Object.entries(isObject(input.kmOverrides) ? input.kmOverrides : {}).flatMap(([id, km]) => {
+        const place = findPlace(id);
+        return place ? [[id, number(km, `Km a ${place.name}`, 0, 5000)]] : [];
+      }),
+    ),
   };
 }
 
