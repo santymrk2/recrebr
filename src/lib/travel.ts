@@ -67,6 +67,9 @@ export function formatAddress(street: string, { id, name, area }: Pick<Locality,
   return parts.filter(Boolean).join(", ");
 }
 
+/** La dirección es obligatoria: alcanza con una calle o el nombre del lugar. */
+export const hasStreet = (street: string) => street.trim().length >= 3;
+
 /** Para buscar sin importar mayúsculas ni tildes. */
 export const searchable = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();

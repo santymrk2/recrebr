@@ -1,6 +1,7 @@
 import type { SiteConfig } from "@/lib/config/types";
 import { quoteLocality } from "@/lib/localities";
 import { buildQuote, giftsOf, MAX_DAYS, sumDays, travelFor, type Selection } from "@/lib/quote";
+import { hasStreet } from "@/lib/travel";
 import type { QuoteDetails } from "./types";
 
 // Arma el presupuesto que se guarda. El navegador solo manda QUÉ se eligió: los
@@ -109,6 +110,7 @@ export function buildDetails(
   }
   const location = request.location && quoteLocality(request.location.localityId, request.location.street, config.travel);
   if (request.location && !location) throw new QuoteError("Elegí la localidad de la lista.");
+  if (request.location && !hasStreet(request.location.street)) throw new QuoteError("Completá la dirección del evento.");
   const quotes = request.days.map(({ date, items }) => ({
     date: date ?? "",
     quote: buildQuote(config.games, config.pricing, toSelection(items, config), durationMinutes),

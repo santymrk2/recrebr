@@ -5,7 +5,7 @@ import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import { Font, type FontData } from "three/examples/jsm/loaders/FontLoader.js";
 import { CATEGORY_TONES, TONES, type CategoryId } from "@/lib/config/types";
 import brandFont from "./brand-font.json";
-import { Kit, paletteFor } from "./kit";
+import { Kit, mix, mute, paletteFor } from "./kit";
 import { layoutIsland, type IslandGame, type Spot } from "./layout";
 import { createMaterials } from "./materials";
 import { buildModel } from "./models";
@@ -18,7 +18,7 @@ export type IslandView = { category: CategoryId } | { game: string } | null;
 type Options = {
   host: HTMLElement;
   games: IslandGame[];
-  /** Juegos del pedido: llevan un pin encima. */
+  /** Juegos del pedido: van en color y con un pin; los demás, en gris. */
   chosen: string[];
   reduceMotion: boolean;
   onProgress: (progress: number) => void;
@@ -104,16 +104,22 @@ export async function createIslandScene(options: Options) {
     await breathe(0.1);
 
     const materials = createMaterials();
-    const terrain = buildTerrain(layout, toneOf, materials);
+    // Los juegos del pedido van en color y el resto en gris.
+    const chosen = new Set(options.chosen);
+    const isMuted = (spot: Spot) => !chosen.has(spot.game.id);
+    const groundOf = (spot: Spot) => {
+      const ground = mix(toneOf(spot), "#ffffff", 0.42);
+      return isMuted(spot) ? mute(ground) : ground;
+    };
+    const terrain = buildTerrain(layout, groundOf, materials);
     island.add(terrain.group);
     await breathe(0.3);
 
-    const chosen = new Set(options.chosen);
     const hitAreas: THREE.Mesh[] = [];
     const entries: { spot: Spot; model: THREE.Group; pin: THREE.Group | null; top: number }[] = [];
     for (const [index, spot] of spots.entries()) {
       const palette = paletteFor(toneOf(spot));
-      const base = new Kit(palette);
+      const base = new Kit(palette, isMuted(spot));
       base.cylinder(1.12, 1.16, PAD_HEIGHT, palette.cream, [spot.x, PAD_HEIGHT / 2, spot.z]);
       base.ring(1.13, 0.05, palette.tone, [spot.x, PAD_HEIGHT * 0.6, spot.z]);
       base.addTo(island, materials);
@@ -122,14 +128,14 @@ export async function createIslandScene(options: Options) {
       model.position.set(spot.x, PAD_HEIGHT, spot.z);
       // Todos miran hacia afuera, que es desde donde se los ve.
       model.rotation.y = Math.PI / 2 - spot.angle;
-      const kit = new Kit(palette);
+      const kit = new Kit(palette, isMuted(spot));
       buildModel(kit, spot.game.id, spot.game.category);
       kit.addTo(model, materials);
       const top = PAD_HEIGHT + new THREE.Box3().setFromObject(model).max.y;
       island.add(model);
 
       let pin: THREE.Group | null = null;
-      if (chosen.has(spot.game.id)) {
+      if (!isMuted(spot)) {
         pin = new THREE.Group();
         pin.position.set(spot.x, top + 0.2, spot.z);
         const pinKit = new Kit(paletteFor(TONES.orange));

@@ -522,31 +522,3 @@ body.has-scrolled .top-fade {
   color: var(--text-soft);
   line-height: 1.6;
 }
-
-/* ---------- Accesos a la calculadora: portada y catálogo ---------- */
-.hero-cta {
-  position: absolute;
-  top: 67vh;
-  left: 50%;
-  z-index: 5;
-  margin: 0;
-  transform: translateX(-50%);
-  transition: opacity 300ms ease;
-}
-.hero-cta .faq-cta {
-  padding: 15px 28px;
-  font-size: 1.05rem;
-  white-space: nowrap;
-  box-shadow: 3px 4px 0 rgba(32, 18, 5, 0.18);
-}
-/* Al scrollear las letras 3D suben por ahí: el botón les deja el lugar. */
-body.has-scrolled .hero-cta {
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 300ms ease,
-    visibility 0s 300ms;
-}
-.quote-cta {
-  margin: 1.6rem 0 0;
-}

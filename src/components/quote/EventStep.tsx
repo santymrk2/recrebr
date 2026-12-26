@@ -5,7 +5,7 @@ import { DatePicker } from "@/components/DatePicker";
 import { LocationPicker } from "@/components/LocationPicker";
 import { todayLocal } from "@/lib/calendar";
 import type { EventDetails, Kind } from "@/lib/quote";
-import type { EventLocation } from "@/lib/travel";
+import { hasStreet, type EventLocation } from "@/lib/travel";
 
 const eventTypes = ["Cumpleaños", "Escuela", "Empresa", "Campamento", "Iglesia", "Otro"];
 const ageRanges = ["3–5", "6–9", "10–13", "14–17", "Adultos"];
@@ -93,7 +93,7 @@ const isValid: Record<Field, (form: Form) => boolean> = {
   type: (form) => form.type !== "",
   ages: (form) => form.ages.length > 0,
   people: (form) => form.people !== "",
-  place: (form) => form.noPlace || Boolean(form.place),
+  place: (form) => form.noPlace || (form.place !== null && hasStreet(form.place.street)),
   date: (form) => form.noDate || form.date >= todayLocal(),
   contact: (form) => form.name.trim().length > 1 && form.phone.replace(/\D/g, "").length >= 8,
 };
@@ -137,9 +137,10 @@ export function EventStep({ kind, initial, onBack, onDone }: Props) {
     if (!errors.length) return;
     const field = formRef.current?.querySelector(`[data-field="${errors[0]}"]`);
     field?.scrollIntoView({ block: "center" });
-    field
-      ?.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled), button:not(:disabled)")
-      ?.focus({ preventScroll: true });
+    const input =
+      field?.querySelector<HTMLElement>('[data-missing="true"]:not(:disabled)') ??
+      field?.querySelector<HTMLElement>("input:not(:disabled), button:not(:disabled)");
+    input?.focus({ preventScroll: true });
     // Solo al intentar avanzar: corregir un campo no debe mover el foco.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errors.length > 0]);
@@ -239,7 +240,12 @@ export function EventStep({ kind, initial, onBack, onDone }: Props) {
         <>
           <Fieldset
             legend="¿Dónde es?"
-            {...fieldProps("place", "Elegí la provincia y la localidad, o marcá “Todavía no sé”.")}
+            {...fieldProps(
+              "place",
+              form.place
+                ? "Completá la dirección."
+                : "Completá la provincia, la localidad y la dirección, o marcá “Todavía no sé”.",
+            )}
           >
             <LocationPicker
               disabled={form.noPlace}

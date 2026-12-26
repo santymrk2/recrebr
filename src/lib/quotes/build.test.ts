@@ -35,6 +35,7 @@ describe("presupuesto guardado", () => {
     assert.deepEqual(build().location, { localityId: "06638040", address: "Club X, Pilar, Buenos Aires", km: 20, travelCost: 10000 });
     assert.equal(build({ location: null }).location, null);
     assert.throws(() => build({ location: { localityId: "06638999", street: "" } }), /localidad/);
+    assert.throws(() => build({ location: { localityId: "06638040", street: "  " } }), /dirección/);
   });
   test("ignora los precios que mande el navegador", () => {
     const items = [{ gameId: "gel-blaster", mode: "Pro", price: 1, finalPrice: 1 }];

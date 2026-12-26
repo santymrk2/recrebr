@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   formatAddress,
   formatKm,
+  hasStreet,
   PROVINCES,
   provinceOf,
   searchLocalities,
@@ -104,6 +105,7 @@ export function LocationPicker({ value, onChange, disabled }: Props) {
           <span className={styles.label}>Provincia</span>
           <select
             className={styles.input}
+            data-missing={!province}
             disabled={disabled}
             value={province}
             onChange={(e) => {
@@ -138,6 +140,7 @@ export function LocationPicker({ value, onChange, disabled }: Props) {
             aria-activedescendant={showList && options.length ? `${id}-${active}` : undefined}
             aria-describedby={`${id}-estado`}
             autoComplete="off"
+            data-missing={!value}
             disabled={disabled || !province}
             value={query}
             onFocus={(e) => {
@@ -182,11 +185,12 @@ export function LocationPicker({ value, onChange, disabled }: Props) {
       </div>
 
       <label className={styles.field}>
-        <span className={styles.label}>Dirección (opcional)</span>
+        <span className={styles.label}>Dirección</span>
         <input
           className={styles.input}
           disabled={disabled}
           autoComplete="street-address"
+          data-missing={!hasStreet(street)}
           maxLength={150}
           placeholder="Calle y número, barrio o salón"
           value={street}

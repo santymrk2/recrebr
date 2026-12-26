@@ -57,7 +57,7 @@ select.input {
   outline-offset: 1px;
 }
 
-fieldset[data-invalid="true"] .row .input {
+fieldset[data-invalid="true"] .input[data-missing="true"] {
   border-color: #b3261e;
 }
 
