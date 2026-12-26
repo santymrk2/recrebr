@@ -1,6 +1,5 @@
 const SITE = "https://recrebr.com.ar";
-const DASHBOARD_HOST = "dashboard.recrebr.com.ar";
-const onDashboard = [{ type: "host", value: DASHBOARD_HOST }];
+const onDashboard = [{ type: "host", value: "dashboard.recrebr.com.ar" }];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -16,19 +15,13 @@ const nextConfig = {
       },
     ];
   },
-  // El panel vive en su propio subdominio y el sitio público en el principal. En
-  // local y en los previews no hay subdominio: ahí se entra por /admin.
+  // El panel tiene su propio subdominio. También abre en /admin de cualquier otra
+  // dirección, para poder entrar aunque el subdominio no esté configurado.
   // Temporales (307) para que los navegadores no los guarden.
   async redirects() {
     return [
       { source: "/", has: onDashboard, destination: "/admin", permanent: false },
       { source: "/calculadora", has: onDashboard, destination: `${SITE}/calculadora`, permanent: false },
-      {
-        source: "/admin/:path*",
-        has: [{ type: "host", value: "(?:www\\.)?recrebr\\.com\\.ar" }],
-        destination: `https://${DASHBOARD_HOST}/admin/:path*`,
-        permanent: false,
-      },
     ];
   },
   experimental: {
