@@ -3,11 +3,13 @@ import { requireAdmin } from "@/lib/auth";
 import { getConfig } from "@/lib/config/store";
 import { formatDay, formatMoment, formatPrice } from "@/lib/format";
 import { hasOrigin } from "@/lib/travel";
+import { getPushPublicKey } from "@/lib/push";
 import { getSummary, listQuotes } from "@/lib/quotes/store";
+import { Notifications } from "./Notifications";
 
 export default async function SummaryPage() {
   requireAdmin();
-  const [summary, fresh, config] = await Promise.all([getSummary(), listQuotes({ status: "nuevo" }), getConfig()]);
+  const [summary, fresh, config, publicKey] = await Promise.all([getSummary(), listQuotes({ status: "nuevo" }), getConfig(), getPushPublicKey()]);
   const unpriced = config.games.filter((g) => g.inCalculator && !g.modes.length).length;
   const { travel } = config;
   const open = hasOrigin(travel);
@@ -35,6 +37,7 @@ export default async function SummaryPage() {
         <div className="adm-stat"><span>Eventos de este mes</span><b>{formatPrice(summary.month)}</b></div>
         <div className="adm-stat"><span>Falta cobrar</span><b>{formatPrice(summary.owed)}</b></div>
       </div>
+      <Notifications publicKey={publicKey} />
       {todo.length > 0 && (
         <section className="adm-card adm-todo">
           <h2>Para completar</h2>

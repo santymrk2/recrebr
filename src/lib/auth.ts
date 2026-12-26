@@ -58,6 +58,11 @@ export function isAdmin() {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+/** Cambia cuando cambia la contraseña. */
+export function sessionFingerprint() {
+  return sign("fingerprint").toString("hex");
+}
+
 /** Va al principio de cada página y cada acción de /admin (un layout no alcanza). */
 export function requireAdmin() {
   if (!isAdmin()) redirect("/admin/login");
