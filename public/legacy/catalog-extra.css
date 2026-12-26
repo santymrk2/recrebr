@@ -366,3 +366,8 @@ body.has-scrolled .top-fade {
   color: var(--text-soft);
   line-height: 1.6;
 }
+
+/* ---------- Acceso a la calculadora desde el catálogo ---------- */
+.quote-cta {
+  margin: 1.6rem 0 0;
+}
