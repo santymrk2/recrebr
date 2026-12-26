@@ -1,6 +1,6 @@
 import "server-only";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
-import { db, hasDatabase } from "@/lib/db";
+import { hasDatabase, now, query } from "@/lib/db";
 import { defaultConfig } from "./defaults";
 import type { SiteConfig } from "./types";
 
@@ -8,9 +8,8 @@ const TAG = "site-config";
 
 const readStored = unstable_cache(
   async (): Promise<Partial<SiteConfig>> => {
-    const sql = await db();
-    const rows = await sql<{ key: keyof SiteConfig; value: never }[]>`select key, value from settings`;
-    return Object.fromEntries(rows.map((row) => [row.key, row.value]));
+    const rows = await query<{ key: string; value: string }>("select key, value from settings");
+    return Object.fromEntries(rows.map((row) => [row.key, JSON.parse(row.value)]));
   },
   [TAG],
   { tags: [TAG] },
@@ -32,10 +31,11 @@ export async function getConfig(): Promise<SiteConfig> {
 }
 
 export async function saveConfig<K extends keyof SiteConfig>(key: K, value: SiteConfig[K]) {
-  const sql = await db();
-  await sql`
-    insert into settings (key, value) values (${key}, ${sql.json(value as never)})
-    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  await query(
+    `insert into settings (key, value, updated_at) values (?, ?, ?)
+     on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`,
+    [key, JSON.stringify(value), now()],
+  );
   revalidateTag(TAG);
   revalidatePath("/", "layout");
 }

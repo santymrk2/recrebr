@@ -4,7 +4,7 @@ import { readPhoto } from "@/lib/photos";
 export async function GET(_request: Request, { params }: { params: { id: string } }) {
   const photo = hasDatabase() ? await readPhoto(params.id) : null;
   if (!photo) return new Response("No encontrada", { status: 404 });
-  return new Response(new Uint8Array(photo.bytes), {
+  return new Response(photo.bytes, {
     headers: {
       "Content-Type": photo.type,
       "X-Content-Type-Options": "nosniff",

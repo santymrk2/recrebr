@@ -1,91 +1,84 @@
 import "server-only";
-import postgres from "postgres";
+import { createClient, type Client, type InValue } from "@libsql/client";
 
-// Postgres (Neon, Supabase o cualquier otro) vía DATABASE_URL. Sin esa variable
-// el sitio público funciona con los valores por defecto y /admin avisa que
-// falta conectar la base.
+// Turso (SQLite). En Vercel la integración carga TURSO_DATABASE_URL y
+// TURSO_AUTH_TOKEN; en local alcanza con TURSO_DATABASE_URL=file:local.db. Sin
+// base el sitio público funciona con los valores por defecto y /admin avisa.
 export function hasDatabase() {
-  return Boolean(process.env.DATABASE_URL);
+  return Boolean(process.env.TURSO_DATABASE_URL);
 }
 
-type Sql = ReturnType<typeof postgres>;
+const SCHEMA = [
+  `create table if not exists settings (
+    key text primary key,
+    value text not null, -- JSON
+    updated_at text not null
+  )`,
+  // autoincrement: el número de un presupuesto no se vuelve a usar nunca.
+  `create table if not exists quotes (
+    id integer primary key autoincrement,
+    created_at text not null, -- ISO, en UTC
+    updated_at text not null,
+    status text not null default 'nuevo',
+    customer_name text not null,
+    customer_phone text not null,
+    search text not null, -- nombre y teléfono sin acentos ni mayúsculas
+    event_date text, -- yyyy-mm-dd
+    details text not null, -- JSON
+    final_price integer,
+    deposit integer,
+    notes text not null default ''
+  )`,
+  "create index if not exists quotes_status_idx on quotes (status, id desc)",
+  // Fotos subidas desde el panel. Ya llegan achicadas (unos 200 KB cada una),
+  // así que entran en la misma base y no hace falta otro servicio.
+  `create table if not exists photos (
+    id text primary key,
+    type text not null,
+    bytes blob not null,
+    created_at text not null
+  )`,
+  `create table if not exists push_keys (
+    id integer primary key,
+    public_key text not null,
+    private_key text not null
+  )`,
+  `create table if not exists push_devices (
+    endpoint text primary key,
+    p256dh text not null,
+    auth text not null,
+    session text not null,
+    created_at text not null
+  )`,
+  "create table if not exists rate_events (key text not null, at integer not null)", // segundos
+  "create index if not exists rate_events_idx on rate_events (key, at)",
+];
 
 // En desarrollo el módulo se recarga con cada cambio: se guarda en globalThis
 // para no abrir una conexión nueva cada vez.
-const globalDb = globalThis as unknown as { brSql?: Sql; brReady?: Promise<void> };
+const globalDb = globalThis as unknown as { brClient?: Client; brReady?: Promise<unknown> };
 
-async function createSchema(sql: Sql) {
-  await sql.begin(async (tx) => {
-    // Dos instancias arrancando a la vez no pueden crear las tablas en paralelo.
-    await tx`select pg_advisory_xact_lock(726273)`;
-    await tx`
-      create table if not exists settings (
-        key text primary key,
-        value jsonb not null,
-        updated_at timestamptz not null default now()
-      )`;
-    await tx`
-      create table if not exists quotes (
-        id integer generated always as identity primary key,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        status text not null default 'nuevo',
-        customer_name text not null,
-        customer_phone text not null,
-        event_date date,
-        details jsonb not null,
-        final_price integer,
-        deposit integer,
-        notes text not null default ''
-      )`;
-    await tx`create index if not exists quotes_status_idx on quotes (status, created_at desc)`;
-    // Fotos subidas desde el panel. Ya llegan achicadas (unos 200 KB cada una),
-    // así que entran en la misma base y no hace falta otro servicio.
-    await tx`
-      create table if not exists photos (
-        id text primary key,
-        type text not null,
-        bytes bytea not null,
-        created_at timestamptz not null default now()
-      )`;
-    await tx`
-      create table if not exists push_keys (
-        id integer primary key,
-        public_key text not null,
-        private_key text not null
-      )`;
-    await tx`
-      create table if not exists push_devices (
-        endpoint text primary key,
-        p256dh text not null,
-        auth text not null,
-        session text not null,
-        created_at timestamptz not null default now()
-      )`;
-    await tx`
-      create table if not exists rate_events (
-        key text not null,
-        at timestamptz not null default now()
-      )`;
-    await tx`create index if not exists rate_events_idx on rate_events (key, at)`;
-  });
+function getClient() {
+  if (!process.env.TURSO_DATABASE_URL) throw new Error("Falta TURSO_DATABASE_URL");
+  return (globalDb.brClient ??= createClient({
+    url: process.env.TURSO_DATABASE_URL,
+    authToken: process.env.TURSO_AUTH_TOKEN,
+    // Turso va por HTTP y Next guarda en caché los fetch: sin esto, una consulta
+    // repetida podría devolver datos viejos.
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: "no-store" }),
+  }));
 }
 
-export async function db(): Promise<Sql> {
-  if (!process.env.DATABASE_URL) throw new Error("Falta DATABASE_URL");
-  // prepare: false para funcionar detrás de un pooler (pgbouncer).
-  globalDb.brSql ??= postgres(process.env.DATABASE_URL, {
-    max: 3,
-    idle_timeout: 20,
-    connect_timeout: 10,
-    prepare: false,
-    onnotice: () => {},
-  });
-  const sql = globalDb.brSql;
-  globalDb.brReady ??= createSchema(sql).catch((error) => {
+/** Ejecuta una consulta. Los valores van siempre en `args`, nunca en el texto. */
+export async function query<T = unknown>(sql: string, args: InValue[] = []): Promise<T[]> {
+  const client = getClient();
+  globalDb.brReady ??= client.batch(SCHEMA, "write").catch((error) => {
     globalDb.brReady = undefined; // que el próximo pedido reintente
     throw error;
   });
   await globalDb.brReady;
-  return sql;
+  const { columns, rows } = await client.execute({ sql, args });
+  return rows.map((row) => Object.fromEntries(columns.map((name, i) => [name, row[i]])) as T);
 }
+
+export const now = () => new Date().toISOString();

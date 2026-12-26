@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
-import { db } from "@/lib/db";
+import { query } from "@/lib/db";
 
 // Clave por acción + IP. Se guarda un hash, no la IP.
 export function clientKey(action: string) {
@@ -12,17 +12,17 @@ export function clientKey(action: string) {
 
 /** Registra un intento y devuelve false si ya se superó el máximo. */
 export async function allowAttempt(key: string, max: number, windowMinutes: number) {
-  const sql = await db();
-  await sql`delete from rate_events where at < now() - interval '1 day'`;
+  const seconds = Math.floor(Date.now() / 1000);
+  await query("delete from rate_events where at < ?", [seconds - 24 * 60 * 60]);
   // Se registra antes de contar, así varios pedidos simultáneos no se cuelan.
-  await sql`insert into rate_events (key) values (${key})`;
-  const [row] = await sql<{ n: number }[]>`
-    select count(*)::int as n from rate_events
-    where key = ${key} and at > now() - ${windowMinutes} * interval '1 minute'`;
+  await query("insert into rate_events (key, at) values (?, ?)", [key, seconds]);
+  const [row] = await query<{ n: number }>("select count(*) as n from rate_events where key = ? and at > ?", [
+    key,
+    seconds - windowMinutes * 60,
+  ]);
   return row.n <= max;
 }
 
 export async function clearAttempts(key: string) {
-  const sql = await db();
-  await sql`delete from rate_events where key = ${key}`;
+  await query("delete from rate_events where key = ?", [key]);
 }

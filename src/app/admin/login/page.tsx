@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
   const missing = [
-    !hasDatabase() && "DATABASE_URL (la base de datos)",
+    !hasDatabase() && "TURSO_DATABASE_URL (la base de datos de Turso)",
     !hasAdminPassword() && "ADMIN_PASSWORD (tu contraseña, de 10 caracteres o más)",
   ].filter(Boolean);
   if (!missing.length && isAdmin()) redirect("/admin");
