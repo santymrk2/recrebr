@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { adminPath } from "@/lib/adminPath.server";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay, formatPrice } from "@/lib/format";
 import { listQuotes } from "@/lib/quotes/store";
@@ -15,7 +16,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
   const quotes = await listQuotes({ status, search });
   const tab = (id?: string) => {
     const params = new URLSearchParams({ ...(id ? { estado: id } : {}), ...(search ? { q: search } : {}) });
-    return `/admin/presupuestos${params.size ? `?${params}` : ""}`;
+    return adminPath(`/presupuestos${params.size ? `?${params}` : ""}`);
   };
   return (
     <>
@@ -38,7 +39,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
         <ul className="adm-quotes">
           {quotes.map((q) => (
             <li key={q.id} className="adm-card">
-              <Link className="adm-quote-main" href={`/admin/presupuestos/${q.id}`}>
+              <Link className="adm-quote-main" href={adminPath(`/presupuestos/${q.id}`)}>
                 <span><b>{q.customerName}</b> <small>Nº {q.id}</small></span>
                 <span>{q.details.items.map((i) => i.name).join(", ")}</span>
               </Link>

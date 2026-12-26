@@ -1,27 +1,15 @@
-const SITE = "https://recrebr.com.ar";
-const onDashboard = [{ type: "host", value: "dashboard.recrebr.com.ar" }];
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Permite que el service worker, que está en /panel/, controle /admin.
+  // Permite que el service worker, que está en /panel/, controle todo el panel.
   async headers() {
     return [
       {
         source: "/panel/sw.js",
         headers: [
-          { key: "Service-Worker-Allowed", value: "/admin" },
+          { key: "Service-Worker-Allowed", value: "/" },
           { key: "Cache-Control", value: "no-cache" },
         ],
       },
-    ];
-  },
-  // El panel tiene su propio subdominio. También abre en /admin de cualquier otra
-  // dirección, para poder entrar aunque el subdominio no esté configurado.
-  // Temporales (307) para que los navegadores no los guarden.
-  async redirects() {
-    return [
-      { source: "/", has: onDashboard, destination: "/admin", permanent: false },
-      { source: "/calculadora", has: onDashboard, destination: `${SITE}/calculadora`, permanent: false },
     ];
   },
   experimental: {

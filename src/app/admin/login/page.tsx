@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { adminPath } from "@/lib/adminPath.server";
 import { hasAdminPassword, isAdmin } from "@/lib/auth";
 import { hasDatabase } from "@/lib/db";
 import { LoginForm } from "./LoginForm";
@@ -12,7 +13,7 @@ export default function LoginPage() {
   ].filter(Boolean);
   // Cada variable de Vercel se activa por entorno: se nombra el que falta.
   const environment = { preview: "Preview", production: "Production" }[process.env.VERCEL_ENV ?? ""];
-  if (!missing.length && isAdmin()) redirect("/admin");
+  if (!missing.length && isAdmin()) redirect(adminPath());
   return (
     <main className="adm-login">
       <div className="adm-card">

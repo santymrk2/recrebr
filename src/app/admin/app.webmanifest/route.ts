@@ -1,16 +1,17 @@
-// Manifest del panel (el sitio público no se instala).
-export const dynamic = "force-static";
+import { adminPath } from "@/lib/adminPath.server";
 
+// Manifest del panel (el sitio público no se instala).
 export function GET() {
+  const start = adminPath();
   return Response.json(
     {
-      id: "/admin",
+      id: start,
       name: "B&R Panel",
       short_name: "B&R Panel",
       description: "Presupuestos, juegos y precios de B&R",
       lang: "es-AR",
-      start_url: "/admin",
-      scope: "/admin",
+      start_url: start,
+      scope: start,
       display: "standalone",
       background_color: "#fdf8f2",
       theme_color: "#fdf8f2",

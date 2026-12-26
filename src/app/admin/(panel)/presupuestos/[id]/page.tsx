@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { adminPath } from "@/lib/adminPath.server";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay, formatMinutes, formatMoment, formatPrice } from "@/lib/format";
 import { buildReply, whatsappTo } from "@/lib/quotes/reply";
@@ -15,7 +16,7 @@ export default async function QuotePage({ params }: { params: { id: string } }) 
   const price = (n: number | null) => (n === null ? "A cotizar" : formatPrice(n));
   return (
     <>
-      <p><Link href="/admin/presupuestos">← Presupuestos</Link></p>
+      <p><Link href={adminPath("/presupuestos")}>← Presupuestos</Link></p>
       <div className="adm-head">
         <div>
           <h1>{quote.customerName}</h1>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Photo } from "@/lib/config/types";
+import { useAdminPath } from "../../AdminBase";
 
 const MAX_SIDE = 1600;
 const MAX_PHOTOS = 13; // la portada + 12
@@ -29,6 +30,7 @@ async function shrink(file: File): Promise<Blob> {
 export function PhotosField({ gameName, photos, onChange }: {
   gameName: string; photos: Photo[]; onChange: (photos: Photo[]) => void;
 }) {
+  const adminPath = useAdminPath();
   const input = useRef<HTMLInputElement>(null);
   // Mientras suben varias fotos, la lista puede cambiar: se lee siempre la última.
   const latest = useRef(photos);
@@ -44,7 +46,7 @@ export function PhotosField({ gameName, photos, onChange }: {
       if (latest.current.length >= MAX_PHOTOS) { setError(`Máximo ${MAX_PHOTOS} fotos por juego.`); break; }
       try {
         const body = await shrink(file).catch(() => { throw new Error("no se pudo leer. Probá con JPG o PNG."); });
-        const response = await fetch("/admin/fotos", { method: "POST", body });
+        const response = await fetch(adminPath("/fotos"), { method: "POST", body });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error ?? "no se pudo subir.");
         apply([...latest.current, { src: result.src, alt: gameName }]);
