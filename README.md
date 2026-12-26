@@ -57,6 +57,9 @@ Configurar en el proyecto de Vercel:
   Sin ellas no se guardan pedidos y el panel no abre.
 - `ADMIN_PASSWORD`: contraseña de `/admin`, de 10 caracteres o más. Cambiarla
   cierra las sesiones abiertas.
+- `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY`: mapa del lugar elegido (sin costo). Es
+  otra clave, porque se ve en el navegador: solo con "Maps Embed API" y
+  restringida a los dominios del sitio. Sin ella no se muestra el mapa.
 - `GOOGLE_MAPS_API_KEY` (con "Places API (New)" y "Routes API"): para calcular
   los km. Sin ella el traslado queda "a cotizar". Conviene poner un tope diario
   de uso a la clave en Google Cloud. La dirección de salida y el precio por km

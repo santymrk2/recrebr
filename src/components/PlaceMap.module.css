@@ -1,0 +1,10 @@
+.map {
+  display: block;
+  width: 100%;
+  /* Google no admite mapas de menos de 200px. */
+  height: 220px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}

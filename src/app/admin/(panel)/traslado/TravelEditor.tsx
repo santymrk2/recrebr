@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LocationPicker } from "@/components/LocationPicker";
+import { PlaceMap } from "@/components/PlaceMap";
 import type { EventLocation, TravelConfig } from "@/lib/travel";
 import { saveSection } from "../../actions";
 import { Check, NumberField, SaveBar } from "../fields";
@@ -23,7 +24,12 @@ export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasM
       <section className="adm-card adm-stack">
         <h2>Dirección de salida</h2>
         {travel.originLabel
-          ? <p><b>{travel.originLabel}</b></p>
+          ? (
+            <div>
+              <p><b>{travel.originLabel}</b></p>
+              {travel.originPlaceId && <PlaceMap placeId={travel.originPlaceId} address={travel.originLabel} />}
+            </div>
+          )
           : <p className="adm-error">Falta la dirección. La calculadora está cerrada hasta que la guardes.</p>}
         <LocationPicker
           purpose="origin" label={travel.originLabel ? "Cambiar dirección" : "Buscar dirección"} value={picked}

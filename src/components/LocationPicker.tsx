@@ -7,6 +7,7 @@ import {
   type EventLocation,
   type PlaceSuggestion,
 } from "@/lib/travel";
+import { PlaceMap } from "./PlaceMap";
 import styles from "./LocationPicker.module.css";
 
 type Props = {
@@ -207,6 +208,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
       <p className={styles.status} id={`${id}-status`} role="status">
         {statusText(status, value, text, purpose, reason)}
       </p>
+      {purpose === "event" && value?.placeId && <PlaceMap placeId={value.placeId} address={value.address} />}
     </div>
   );
 }
@@ -256,7 +258,10 @@ function explainReason(reason: string) {
     case "RATE_LIMIT_EXCEEDED":
     case "RESOURCE_EXHAUSTED":
       return "se llegó al límite de uso que pusiste en las cuotas de Google Cloud.";
+    case "ACCESS_DENIED":
+    case "PERMISSION_DENIED":
+      return "Google no le da acceso a tu proyecto. Revisá en Google Cloud la facturación y que “Places API (New)” esté habilitada.";
     default:
-      return `hubo un error de conexión con Google (${reason}).`;
+      return `Google respondió con un error (${reason}).`;
   }
 }
