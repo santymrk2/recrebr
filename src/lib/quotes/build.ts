@@ -1,5 +1,6 @@
 import type { SiteConfig } from "@/lib/config/types";
 import { quoteLocality } from "@/lib/localities";
+import { hasStreet } from "@/lib/travel";
 import { buildQuote, giftsOf, travelFor, type Selection } from "@/lib/quote";
 import type { QuoteDetails } from "./types";
 
@@ -85,6 +86,7 @@ export function buildDetails(
   const { durationMinutes, event } = request;
   const location = request.location && quoteLocality(request.location.localityId, request.location.street, config.travel);
   if (request.location && !location) throw new QuoteError("Elegí la localidad de la lista.");
+  if (request.location && !hasStreet(request.location.street)) throw new QuoteError("Completá la dirección del evento.");
   const quote = buildQuote(config.games, config.pricing, toSelection(request, config), durationMinutes);
   const travel = travelFor(quote, location);
   return {
