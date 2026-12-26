@@ -123,7 +123,7 @@ body:has(> .adm) { margin: 0; }
 .adm-quotes > li:hover, .adm-games > li:has(.adm-game-name[aria-expanded="false"]:hover) { background: color-mix(in srgb, var(--orange) 8%, var(--card)); }
 .adm .adm-quote-main:focus-visible, .adm .adm-game-name:focus-visible { outline: none; }
 .adm-quotes > li:has(.adm-quote-main:focus-visible), .adm-games > li:has(.adm-game-name:focus-visible) { outline: 3px solid var(--cyan); outline-offset: 2px; }
-.adm-quotes > li > span, .adm-game-row .adm-check, .adm-move { position: relative; z-index: 1; }
+.adm-quotes > li > span, .adm-game-row .adm-check, .adm-handle { position: relative; z-index: 1; }
 .adm-quote-event { display: grid; }
 .adm-quotes > li > strong { text-align: right; }
 .adm-status { width: 100%; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--field-border); border-radius: 999px; background-color: #fff; font-weight: 700; font-size: 0.9rem; }
@@ -147,8 +147,12 @@ body:has(> .adm) { margin: 0; }
 .adm-thumb { flex: none; width: 64px; height: 48px; border-radius: 12px; overflow: hidden; }
 .adm-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .adm-game-name { flex: 1; min-width: 0; min-height: 44px; display: grid; border: 0; padding: 0; background: none; text-align: left; }
-.adm-move { display: flex; gap: 4px; }
-.adm-move button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.adm-handle { flex: none; width: 44px; height: 48px; margin: 0 -8px 0 -12px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: var(--text-soft); cursor: grab; touch-action: none; }
+.adm-handle:hover { color: var(--dark); }
+.adm-games > li, .adm-photos > li { position: relative; }
+.adm [data-dragging] { z-index: 5; }
+.adm [data-dragging] .adm-handle, .adm [data-dragging] .adm-photo { cursor: grabbing; }
+.adm-games > [data-dragging], .adm-photos > [data-dragging] .adm-photo { box-shadow: 0 14px 34px color-mix(in srgb, var(--dark) 22%, transparent); }
 .adm-game-edit { display: grid; gap: 16px; margin-top: 14px; padding: 20px 0 6px; border-top: 1px solid var(--line); }
 .adm-mode { align-items: end; justify-items: start; }
 .adm-mode > .adm-field { width: 100%; }
@@ -167,7 +171,9 @@ body:has(> .adm) { margin: 0; }
 .adm-chips button { width: 40px; height: 40px; border: 0; background: none; }
 .adm-photos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .adm-photos li { display: grid; gap: 6px; align-content: start; }
-.adm-photos img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; }
+.adm-photo { position: relative; padding: 0; border: 0; border-radius: 14px; background: var(--card); cursor: grab; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.adm-photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: inherit; pointer-events: none; }
+.adm-photo .adm-grip { position: absolute; top: 8px; right: 8px; box-sizing: content-box; padding: 6px; border-radius: 10px; background: #fff; color: var(--dark); }
 .adm-photos span { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; }
 
 @media (max-width: 860px) {
@@ -183,7 +189,7 @@ body:has(> .adm) { margin: 0; }
   .adm-game-row .adm-check { font-size: 0.82rem; }
   .adm-game-row { column-gap: 12px; }
   .adm-game-row { flex-wrap: wrap; }
-  .adm-game-name { flex-basis: calc(100% - 172px); }
+  .adm-game-name { flex-basis: calc(100% - 124px); }
   .adm-game-row .adm-check { order: 1; }
 }
 @media (max-width: 600px) {
