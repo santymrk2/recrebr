@@ -1,7 +1,7 @@
 # B&R Recreación e Inflables — sitio
 
 Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
-(`/calculadora`) y un panel para administrar todo (`/admin`).
+(`/calculadora`) y un panel para administrar todo (`dashboard.recrebr.com.ar`).
 
 ## Estructura
 
@@ -63,6 +63,7 @@ entorno "Preview". Los cambios de variables valen recién en el próximo deploy.
 
 El panel se abre en `dashboard.recrebr.com.ar`: hay que agregar ese dominio al
 mismo proyecto (Settings > Domains) y crear el registro CNAME que indica Vercel.
-También abre en `recrebr.com.ar/admin`, y en `/admin` en local y en los previews.
+En producción solo abre ahí, sin `/admin`, y `recrebr.com.ar/admin` da 404. En
+local y en los previews se entra por `/admin` (ver `src/middleware.ts`).
 
 Opcionales: `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_WHATSAPP_NUMBER`.

@@ -1,12 +1,16 @@
 "use client";
 
+import { adminBase, joinAdmin } from "@/lib/adminPath";
+
 export const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
-export const registerWorker = () => navigator.serviceWorker.register("/panel/sw.js", { scope: "/admin" });
+const scope = () => joinAdmin(adminBase(location.host));
+
+export const registerWorker = () => navigator.serviceWorker.register("/panel/sw.js", { scope: scope() });
 
 export async function getSubscription() {
   if (!canPush()) return null;
-  const registration = await navigator.serviceWorker.getRegistration("/admin");
+  const registration = await navigator.serviceWorker.getRegistration(scope());
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 

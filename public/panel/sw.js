@@ -16,18 +16,20 @@ self.addEventListener("push", (event) => {
       tag: data.tag,
       icon: "/panel/icon-192.png",
       badge: "/panel/badge-96.png",
-      data: { url: data.url || "/admin" },
+      data: { url: data.url || "" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data.url, self.location.origin).href;
+  // El alcance es la dirección del panel: la raíz de su subdominio, o /admin.
+  const panel = self.registration.scope.replace(/\/$/, "");
+  const url = panel + event.notification.data.url;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window" });
-      const open = windows.find((client) => new URL(client.url).pathname.startsWith("/admin"));
+      const open = windows.find((client) => client.url.startsWith(panel));
       if (open) {
         await open.focus();
         // navigate() puede fallar si la pestaña no la controla este service worker.

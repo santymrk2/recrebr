@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { adminPath } from "@/lib/adminPath.server";
 
 // Un solo usuario (el dueño) con contraseña en ADMIN_PASSWORD. La sesión es una
 // cookie firmada con una clave derivada de esa contraseña: cambiarla cierra
@@ -40,13 +41,13 @@ export function startSession() {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/admin",
+    path: adminPath(),
     maxAge,
   });
 }
 
 export function endSession() {
-  cookies().set(COOKIE, "", { path: "/admin", maxAge: 0 });
+  cookies().set(COOKIE, "", { path: adminPath(), maxAge: 0 });
 }
 
 export function isAdmin() {
@@ -65,5 +66,5 @@ export function sessionFingerprint() {
 
 /** Va al principio de cada página y cada acción de /admin (un layout no alcanza). */
 export function requireAdmin() {
-  if (!isAdmin()) redirect("/admin/login");
+  if (!isAdmin()) redirect(adminPath("/login"));
 }

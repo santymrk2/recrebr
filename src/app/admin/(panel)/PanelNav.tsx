@@ -2,25 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAdminPath } from "../AdminBase";
 
 const LINKS = [
-  ["/admin", "Inicio"],
-  ["/admin/presupuestos", "Presupuestos"],
-  ["/admin/juegos", "Juegos"],
-  ["/admin/precios", "Precios"],
-  ["/admin/traslado", "Traslado"],
+  ["", "Inicio"],
+  ["/presupuestos", "Presupuestos"],
+  ["/juegos", "Juegos"],
+  ["/precios", "Precios"],
+  ["/traslado", "Traslado"],
 ] as const;
 
 export function PanelNav({ newQuotes }: { newQuotes: number }) {
-  const path = usePathname();
+  const current = usePathname();
+  const adminPath = useAdminPath();
   return (
     <nav className="adm-nav" aria-label="Panel">
-      {LINKS.map(([href, name]) => {
-        const active = href === "/admin" ? path === href : path.startsWith(href);
+      {LINKS.map(([path, name]) => {
+        const href = adminPath(path);
+        const active = path ? current.startsWith(href) : current === href;
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined}>
             {name}
-            {href === "/admin/presupuestos" && newQuotes > 0 && (
+            {path === "/presupuestos" && newQuotes > 0 && (
               <b className="adm-count" aria-label={`${newQuotes} sin atender`}>{newQuotes}</b>
             )}
           </Link>

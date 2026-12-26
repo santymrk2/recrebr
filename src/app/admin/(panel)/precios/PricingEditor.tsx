@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Benefit, PricingConfig } from "@/lib/config/types";
 import { formatMinutes } from "@/lib/format";
 import { saveSection } from "../../actions";
+import { useAdminPath } from "../../AdminBase";
 import { NumberField, SaveBar, TextField } from "../fields";
 import { useSave } from "../useSave";
 
@@ -14,6 +15,7 @@ const KINDS: Record<Benefit["kind"], string> = {
 
 export function PricingEditor({ initial }: { initial: PricingConfig }) {
   const save = useSave();
+  const adminPath = useAdminPath();
   const [pricing, setPricing] = useState(initial);
   const [duration, setDuration] = useState<number | null>(null);
   const [round, setRound] = useState(0);
@@ -24,7 +26,7 @@ export function PricingEditor({ initial }: { initial: PricingConfig }) {
   return (
     <>
       <h1>Precios</h1>
-      <p className="adm-muted">El precio de cada juego se cambia en <Link href="/admin/juegos">Juegos</Link>.</p>
+      <p className="adm-muted">El precio de cada juego se cambia en <Link href={adminPath("/juegos")}>Juegos</Link>.</p>
       <section className="adm-card adm-stack">
         <h2>Descuento por combo</h2>
         <NumberField
