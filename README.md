@@ -32,6 +32,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/lib/travel.ts`, `googleMaps.ts`, `travelConfig.ts`: costo de traslado
   (km en auto desde la base por precio por km). `src/components/LocationPicker.tsx`
   es el campo de dirección; usa `/api/ubicaciones` y `/api/traslado`.
+- `src/components/DatePicker.tsx`: el calendario para elegir fechas. Usarlo en vez
+  de `<input type="date">`.
 - `public/legacy/scripts/games.js`: abre y cierra las fichas de los juegos
   (link directo `/#juego-<id>`) y mueve las fotos.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
