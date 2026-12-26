@@ -1,11 +1,22 @@
 // `photo` apunta a public/games/. Las fotos salen de eventos reales (Drive de
 // B&R) y se exportan a WebP de 1200px: el original de cámara pesa ~10MB.
+export type GamePhoto = { src: string; alt: string };
+
 export type Game = {
+  /** Slug del link directo (#juego-<id>). Si falta, sale del nombre. */
+  id?: string;
   name: string;
   tagline: string;
   detail: string;
   tone: string;
-  photo?: { src: string; alt: string };
+  /** Portada: la foto de la tarjeta y la primera de la ficha. */
+  photo?: GamePhoto;
+  /** Más fotos para la ficha (sin repetir la portada). */
+  gallery?: GamePhoto[];
+  /** Texto largo para la ficha. */
+  description?: string;
+  /** Post o reel que muestra el juego en acción. Sin link no hay botón. */
+  instagramUrl?: string;
 };
 
 export const games: Game[] = [

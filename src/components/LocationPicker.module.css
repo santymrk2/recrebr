@@ -1,0 +1,90 @@
+.label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 800;
+}
+
+.field {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  /* Menos de 16px hace zoom en iOS al enfocar. */
+  font-size: 16px;
+}
+
+.input:disabled {
+  opacity: 0.5;
+}
+
+.input:focus {
+  outline: 3px solid var(--orange);
+  outline-offset: 1px;
+}
+
+.dropdown {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  z-index: 30;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
+}
+
+.dropdown[hidden] {
+  display: none;
+}
+
+.list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.option {
+  padding: 10px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.option:hover,
+.option[aria-selected="true"] {
+  background: rgba(255, 122, 0, 0.12);
+}
+
+.option strong,
+.option span {
+  display: block;
+}
+
+.option span {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+/* Atribución exigida por Google cuando se muestran lugares sin mapa. */
+.attribution {
+  margin: 0;
+  padding: 6px 18px 10px;
+  color: #5e5e5e;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}

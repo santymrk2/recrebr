@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { renderFaqMarkup } from "@/components/faqMarkup";
 import { renderGamesMarkup } from "@/components/gamesMarkup";
+import { getConfig } from "@/lib/config/store";
+import type { GameConfig } from "@/lib/config/types";
 import { buildFaqJsonLd, buildLocalBusinessJsonLd } from "@/lib/site";
 
 // El hero 3D, el nav flotante, el menú mobile y el footer se traen
@@ -18,22 +20,24 @@ function fillMount(markup: string, mount: string, html: string) {
   if (!markup.includes(mount)) {
     throw new Error(`markup.html: no se encontró el mount point ${mount}`);
   }
-  return markup.replace(mount, mount.replace("></div>", `>${html}</div>`));
+  // Con función: un "$&" en un texto del panel no se interpreta como patrón.
+  return markup.replace(mount, () => mount.slice(0, -"</div>".length) + html + "</div>");
 }
 
 // Las tarjetas de juegos y las preguntas frecuentes se renderizan en el
 // servidor DENTRO del markup legado. Antes los juegos se montaban con un
 // portal en useEffect: no venían en el HTML inicial y Google tenía que
 // ejecutar JS para ver el catálogo.
-function buildMarkup() {
+function buildMarkup(games: GameConfig[]) {
   let markup = readLegacyFile("markup.html");
-  markup = fillMount(markup, CATALOG_MOUNT, renderGamesMarkup());
+  markup = fillMount(markup, CATALOG_MOUNT, renderGamesMarkup(games));
   markup = fillMount(markup, FAQ_MOUNT, renderFaqMarkup());
   return markup;
 }
 
-export default function HomePage() {
-  const markup = buildMarkup();
+export default async function HomePage() {
+  const games = (await getConfig()).games.filter((game) => game.inCatalog);
+  const markup = buildMarkup(games);
   const criticalCss = readLegacyFile("critical.css");
   const loaderJs = readLegacyFile("scripts/loader.js");
   const interactionsJs = readLegacyFile("scripts/interactions.js");
@@ -46,7 +50,7 @@ export default function HomePage() {
   });
 
   // `<` escapado: el JSON va dentro de un <script> y no puede cerrarlo.
-  const jsonLd = JSON.stringify([buildLocalBusinessJsonLd(), buildFaqJsonLd()]).replace(
+  const jsonLd = JSON.stringify([buildLocalBusinessJsonLd(games), buildFaqJsonLd()]).replace(
     /</g,
     "\\u003c",
   );
@@ -72,6 +76,7 @@ export default function HomePage() {
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" />
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" />
       <script dangerouslySetInnerHTML={{ __html: interactionsJs }} />
+      <script src="/legacy/scripts/games.js" defer />
     </>
   );
 }

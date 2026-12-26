@@ -1,7 +1,7 @@
 # B&R Recreación e Inflables — sitio
 
-Landing de una sola página en Next.js (App Router). No tiene backend: cada
-juego y cada botón de contacto abre WhatsApp con un mensaje prearmado.
+Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
+(`/calculadora`) y un panel para administrar todo (`/admin`).
 
 ## Estructura
 
@@ -9,7 +9,26 @@ juego y cada botón de contacto abre WhatsApp con un mensaje prearmado.
   footer vienen TAL CUAL del sitio original (`public/legacy/markup.html`) y se
   inyectan como HTML. Las tarjetas de juegos se renderizan en el servidor
   (`src/components/gamesMarkup.ts`) dentro de `#catalog-root`.
-- `src/components/games.data.ts`: la lista de juegos (nombre, bajada, detalle).
+- `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
+  juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
+- `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
+  guardado o, si no hay nada, los valores de `defaults.ts`.
+- `src/lib/quotes`: los pedidos. El servidor recalcula los precios al guardar.
+- `src/lib/push.ts`, `public/panel/sw.js`: el panel se instala como app y avisa
+  cuando entra un presupuesto. Las claves de los avisos se generan solas y
+  quedan en la base.
+- `src/lib/db.ts`: Turso (SQLite). Las tablas se crean solas la primera vez.
+- `src/components/games.data.ts`: los juegos iniciales del catálogo. Una vez que
+  se guardan juegos en el panel, vale lo del panel.
+- `src/app/calculadora`: calculadora de precios en tres pasos (juegos, evento,
+  presupuesto). Los precios, modalidades y beneficios iniciales están en
+  `src/lib/config/defaults.ts` y el cálculo en `src/lib/quote.ts`. El pedido se
+  manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
+- `src/lib/travel.ts`, `googleMaps.ts`, `travelConfig.ts`: costo de traslado
+  (km en auto desde la base por precio por km). `src/components/LocationPicker.tsx`
+  es el campo de dirección; usa `/api/ubicaciones` y `/api/traslado`.
+- `public/legacy/scripts/games.js`: abre y cierra las fichas de los juegos
+  (link directo `/#juego-<id>`) y mueve las fotos.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
   redes, JSON-LD de LocalBusiness). Se cambian ahí.
 - `src/app/opengraph-image.tsx` / `icon.tsx`: preview al compartir y favicon.
@@ -28,6 +47,22 @@ bun dev
 
 Configurar en el proyecto de Vercel:
 
-No hace falta ninguna variable: el dominio canónico (`recrebr.com.ar`) y el
-WhatsApp tienen valores por defecto. Opcionales: `NEXT_PUBLIC_SITE_URL` y
-`NEXT_PUBLIC_WHATSAPP_NUMBER`.
+- `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`: la base de datos. En Vercel, Storage
+  (Turso) las agrega solas. En local alcanza con `TURSO_DATABASE_URL=file:local.db`.
+  Sin ellas no se guardan pedidos y el panel no abre.
+- `ADMIN_PASSWORD`: contraseña de `/admin`, de 10 caracteres o más. Cambiarla
+  cierra las sesiones abiertas.
+- `GOOGLE_MAPS_API_KEY` (con "Places API (New)" y "Routes API"): para calcular
+  los km. Sin ella el traslado queda "a cotizar". Conviene poner un tope diario
+  de uso a la clave en Google Cloud. La dirección de salida y el precio por km
+  se cargan en `/admin/traslado`. Mientras falte esa dirección, `/calculadora`
+  está cerrada y ofrece WhatsApp.
+
+Para probar en un preview, cada variable tiene que estar activada también en el
+entorno "Preview". Los cambios de variables valen recién en el próximo deploy.
+
+El panel se abre en `dashboard.recrebr.com.ar`: hay que agregar ese dominio al
+mismo proyecto (Settings > Domains) y crear el registro CNAME que indica Vercel.
+También abre en `recrebr.com.ar/admin`, y en `/admin` en local y en los previews.
+
+Opcionales: `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_WHATSAPP_NUMBER`.
