@@ -24,6 +24,11 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   presupuesto). Los precios, modalidades y beneficios iniciales están en
   `src/lib/config/defaults.ts` y el cálculo en `src/lib/quote.ts`. El pedido se
   manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
+- `src/components/island`: la isla 3D que se abre al enviar el pedido, con todos
+  los juegos publicados y el color de su categoría (`CATEGORY_TONES`). Cada juego
+  tiene su miniatura en `models.ts`, por id; uno nuevo cargado en el panel sale
+  como castillo inflable (o pileta, si es acuático) hasta que se le haga la suya.
+  En local y en los previews, `/calculadora/isla` la abre sin mandar un pedido.
 - `src/lib/travel.ts`, `googleMaps.ts`, `travelConfig.ts`: costo de traslado
   (km en auto desde la base por precio por km). `src/components/LocationPicker.tsx`
   es el campo de dirección; usa `/api/ubicaciones` y `/api/traslado`.

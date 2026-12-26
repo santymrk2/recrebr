@@ -37,7 +37,11 @@ export default async function CalculadoraPage() {
       <link rel="stylesheet" href="/legacy/styles.css" />
       <link rel="stylesheet" href="/legacy/calculadora.css" />
       {hasOrigin(travel) ? (
-        <Calculadora games={games.filter((game) => game.inCalculator)} pricing={pricing} />
+        <Calculadora
+          games={games.filter((game) => game.inCalculator)}
+          islandGames={games.filter((game) => game.inCalculator || game.inCatalog)}
+          pricing={pricing}
+        />
       ) : (
         <CalculadoraClosed />
       )}
