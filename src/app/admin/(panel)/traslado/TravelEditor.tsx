@@ -7,11 +7,16 @@ import { saveSection } from "../../actions";
 import { Check, NumberField, SaveBar } from "../fields";
 import { useSave } from "../useSave";
 
+// Guardar la dirección abre la calculadora: "Avenida" sola no alcanza.
+const looksComplete = (address: string) => /\p{L}{3}.*\d.*\p{L}{3}/u.test(address);
+
 export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasMaps: boolean }) {
   const save = useSave();
   const [travel, setTravel] = useState(initial);
   const [picked, setPicked] = useState<EventLocation | null>(null);
   const change = (changes: Partial<TravelConfig>) => { setTravel((t) => ({ ...t, ...changes })); save.touch(); };
+  const setOrigin = (place: EventLocation) => change({ originPlaceId: place.placeId, originLabel: place.address.trim() });
+  const typed = picked && !picked.placeId && picked.address.trim() !== travel.originLabel ? picked : null;
   return (
     <>
       <h1>Traslado</h1>
@@ -24,9 +29,18 @@ export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasM
           purpose="origin" label={travel.originLabel ? "Cambiar dirección" : "Buscar dirección"} value={picked}
           onChange={(place) => {
             setPicked(place);
-            if (place) change({ originPlaceId: place.placeId, originLabel: place.address });
+            // Lo escrito a mano cambia con cada tecla: espera a "Usar esta dirección".
+            if (place?.placeId) setOrigin(place);
           }}
         />
+        {typed && (
+          <div>
+            <button type="button" className="adm-btn adm-btn-alt" disabled={!looksComplete(typed.address)} onClick={() => setOrigin(typed)}>
+              Usar esta dirección
+            </button>
+            {!looksComplete(typed.address) && <p><small>Escribí calle, número y localidad.</small></p>}
+          </div>
+        )}
         {!hasMaps && (
           <p className="adm-muted">Podés escribir la dirección y abrir la calculadora. Para que los km se calculen solos falta GOOGLE_MAPS_API_KEY en Vercel; hasta entonces el traslado sale “a cotizar”.</p>
         )}
