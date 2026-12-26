@@ -136,6 +136,10 @@ body:has(> .adm) { margin: 0; }
 .adm-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; }
 .adm-dl dt { color: var(--text-soft); }
 .adm-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; }
+.adm-day h3 { margin: 0 0 8px; font-size: 1rem; }
+.adm-day h3::first-letter { text-transform: uppercase; }
+.adm-day + .adm-day { margin-top: 28px; }
+.adm-lines-total { margin-top: 20px; border-top: 1px solid var(--line); }
 .adm-lines .adm-total { font-size: 1.1rem; font-weight: 700; }
 .adm-lines .adm-total small { display: block; font-weight: 400; }
 .adm-games > li { padding: 14px 20px; }

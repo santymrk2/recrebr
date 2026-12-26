@@ -6,6 +6,7 @@ import { formatDay, formatMoment, formatPrice } from "@/lib/format";
 import { hasOrigin } from "@/lib/travel";
 import { getPushPublicKey } from "@/lib/push";
 import { listQuotes, listUpcoming } from "@/lib/quotes/store";
+import { gameNames } from "@/lib/quotes/types";
 import { Notifications } from "./Notifications";
 
 export default async function HomePage() {
@@ -45,7 +46,7 @@ export default async function HomePage() {
             <ul className="adm-list">
               {fresh.slice(0, 6).map((q) => (
                 <li key={q.id}><Link href={adminPath(`/presupuestos/${q.id}`)}>
-                  <span><b>{q.customerName}</b><small>{formatMoment(q.createdAt)} · {q.details.items.map((i) => i.name).join(", ")}</small></span>
+                  <span><b>{q.customerName}</b><small>{formatMoment(q.createdAt)} · {q.details.days && "Colonia · "}{gameNames(q.details)}</small></span>
                   <strong>{q.details.total ? formatPrice(q.details.total) : "A cotizar"}</strong>
                 </Link></li>
               ))}
@@ -58,7 +59,7 @@ export default async function HomePage() {
             <ul className="adm-list">
               {upcoming.map((q) => (
                 <li key={q.id}><Link href={adminPath(`/presupuestos/${q.id}`)}>
-                  <span><b>{formatDay(q.eventDate!)}</b><small>{q.customerName}{q.details.location ? ` · ${q.details.location.address}` : ""}</small></span>
+                  <span><b>{formatDay(q.eventDate!)}</b><small>{q.details.days && "Colonia · "}{q.customerName}{q.details.location ? ` · ${q.details.location.address}` : ""}</small></span>
                   <strong>{formatPrice(q.finalPrice ?? q.details.total)}</strong>
                 </Link></li>
               ))}

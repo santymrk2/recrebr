@@ -249,6 +249,10 @@ html:has(.cz) {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 24px;
+}
+.cz-setup {
+  display: grid;
+  gap: 20px;
   margin-top: 1.8rem;
   padding: 20px 22px;
   border: 1px solid var(--line);
@@ -262,7 +266,8 @@ html:has(.cz) {
   display: block;
   font-size: 1.1rem;
 }
-.cz-duration .cz-seg {
+.cz-duration .cz-seg,
+.cz-duration-field {
   flex: 1 1 260px;
 }
 
@@ -334,6 +339,57 @@ html:has(.cz) {
   border-color: var(--orange);
   background: var(--orange);
   color: #fff;
+}
+
+/* ---------- Días de la colonia ---------- */
+.cz-days {
+  position: sticky;
+  top: 0;
+  z-index: 21;
+  margin: 20px -6px 0;
+  padding: 6px 6px 4px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+.cz-days .cz-chips {
+  margin-top: 0;
+}
+.cz-days .cz-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-right: 10px;
+}
+.cz-chip-count {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.8rem;
+}
+.cz-edit[aria-disabled="true"] {
+  opacity: 0.45;
+}
+.cz-catalog[data-days="true"] .cz-toolbar {
+  top: 62px;
+  margin-top: 0;
+}
+/* En el celular quedan fijos solo los días, para no tapar los juegos. */
+@media (max-width: 720px) {
+  .cz-catalog[data-days="true"] .cz-toolbar {
+    position: static;
+  }
+}
+.cz-day-title {
+  margin: 18px 0 0;
+  font-size: 1rem;
+}
+.cz-day-title::first-letter,
+.cz-card-head h2::first-letter {
+  text-transform: uppercase;
 }
 
 /* ---------- Tarjetas ---------- */

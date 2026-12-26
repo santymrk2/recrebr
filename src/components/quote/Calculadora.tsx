@@ -3,22 +3,34 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GameIsland, loadIsland } from "@/components/island/GameIsland";
 import { BudgetStep } from "@/components/quote/BudgetStep";
-import { EventStep } from "@/components/quote/EventStep";
+import { EventStep, isEventFor } from "@/components/quote/EventStep";
 import { GamesStep } from "@/components/quote/GamesStep";
 import type { GameConfig, PricingConfig } from "@/lib/config/types";
-import { buildQuote, type EventDetails, type Selection } from "@/lib/quote";
+import { todayLocal } from "@/lib/calendar";
+import { buildQuote, type EventDetails, type Kind, type QuoteDay, type Selection } from "@/lib/quote";
 
 // El paso vive en el hash: así el botón "atrás" del celular vuelve al paso
 // anterior en vez de salir de la calculadora.
 const steps = [
   { hash: "", label: "Juegos" },
-  { hash: "#evento", label: "Tu evento" },
+  { hash: "#evento", label: "Datos" },
   { hash: "#presupuesto", label: "Presupuesto" },
 ];
 
 const STORAGE_KEY = "br-calculadora";
 
-type Saved = { selection: Selection; minutes: number; event: EventDetails | null };
+// Juegos de cada día de la colonia. Puede tener días que se desmarcaron: si se
+// vuelven a marcar, recuperan sus juegos.
+type DaySelections = Record<string, Selection>;
+
+type Saved = {
+  kind: Kind;
+  selection: Selection;
+  days: string[];
+  daySelections: DaySelections;
+  minutes: number;
+  event: EventDetails | null;
+};
 
 function readSaved(games: GameConfig[]): Saved | null {
   try {
@@ -26,14 +38,26 @@ function readSaved(games: GameConfig[]): Saved | null {
     if (!saved) return null;
     // Los juegos y modalidades pueden haber cambiado desde que se guardó: se
     // descarta lo que ya no existe.
-    const selection: Selection = {};
-    for (const game of games) {
-      const mode = saved.selection?.[game.id];
-      if (mode === undefined) continue;
-      const stillExists = game.modes.some((item) => item.name === mode);
-      selection[game.id] = stillExists ? mode : (game.modes[0]?.name ?? null);
-    }
-    return { selection, minutes: saved.minutes, event: saved.event ?? null };
+    const refresh = (old: Selection | undefined) => {
+      const selection: Selection = {};
+      for (const game of games) {
+        const mode = old?.[game.id];
+        if (mode === undefined) continue;
+        const stillExists = game.modes.some((item) => item.name === mode);
+        selection[game.id] = stillExists ? mode : (game.modes[0]?.name ?? null);
+      }
+      return selection;
+    };
+    return {
+      kind: saved.kind === "colonia" ? "colonia" : "evento",
+      selection: refresh(saved.selection),
+      days: (saved.days ?? []).filter((day) => day >= todayLocal()),
+      daySelections: Object.fromEntries(
+        Object.entries(saved.daySelections ?? {}).map(([day, selection]) => [day, refresh(selection)]),
+      ),
+      minutes: saved.minutes,
+      event: saved.event ?? null,
+    };
   } catch {
     return null;
   }
@@ -59,7 +83,11 @@ type Sent = { number: number | string; chosen: string[] };
 export function Calculadora({ games, islandGames, pricing }: Props) {
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState(0);
+  const [kind, setKind] = useState<Kind>("evento");
   const [selection, setSelection] = useState<Selection>({});
+  const [days, setDays] = useState<string[]>([]);
+  const [daySelections, setDaySelections] = useState<DaySelections>({});
+  const [pickedDay, setPickedDay] = useState("");
   const [minutes, setMinutes] = useState(pricing.durations[0]);
   const [event, setEvent] = useState<EventDetails | null>(null);
   // El pedido recién enviado.
@@ -71,7 +99,10 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
   useEffect(() => {
     const saved = readSaved(games);
     if (saved) {
+      setKind(saved.kind);
       setSelection(saved.selection);
+      setDays(saved.days);
+      setDaySelections(saved.daySelections);
       if (pricing.durations.includes(saved.minutes)) setMinutes(saved.minutes);
       setEvent(saved.event);
     }
@@ -93,22 +124,27 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
   useEffect(() => {
     if (!ready) return;
     try {
-      const saved: Saved = { selection, minutes, event };
+      const saved: Saved = { kind, selection, days, daySelections, minutes, event };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch {
       // Sin almacenamiento (modo privado): la calculadora funciona igual.
     }
-  }, [ready, selection, minutes, event]);
+  }, [ready, kind, selection, days, daySelections, minutes, event]);
 
   // En el último paso ya se va bajando el 3D, así el loader dura poco.
   useEffect(() => {
     if (step === 2) loadIsland().catch(() => {});
   }, [step]);
 
-  const quote = useMemo(
-    () => buildQuote(games, pricing, selection, minutes),
-    [games, pricing, selection, minutes],
-  );
+  const quoteDays = useMemo<QuoteDay[]>(() => {
+    const build = (chosen: Selection) => buildQuote(games, pricing, chosen, minutes);
+    if (kind === "evento") return [{ date: "", quote: build(selection) }];
+    return days.map((date) => ({ date, quote: build(daySelections[date] ?? {}) }));
+  }, [games, pricing, kind, selection, days, daySelections, minutes]);
+
+  const isColonia = kind === "colonia";
+  const activeDay = days.includes(pickedDay) ? pickedDay : (days[0] ?? "");
+  const readyEvent = event && isEventFor(kind, event) ? event : null;
 
   const goTo = (index: number) => {
     window.location.hash = steps[index].hash || "#juegos";
@@ -154,16 +190,31 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
           <GamesStep
             games={games}
             pricing={pricing}
-            selection={selection}
-            onSelectionChange={setSelection}
+            kind={kind}
+            onKindChange={setKind}
+            days={quoteDays}
+            onDaysChange={setDays}
+            activeDay={activeDay}
+            onActiveDayChange={setPickedDay}
+            onRepeatGames={() => {
+              const empty = quoteDays.filter((day) => !day.quote.items.length);
+              setDaySelections({
+                ...daySelections,
+                ...Object.fromEntries(empty.map((day) => [day.date, daySelections[activeDay]])),
+              });
+            }}
+            selection={isColonia ? (daySelections[activeDay] ?? {}) : selection}
+            onSelectionChange={(next, date = activeDay) =>
+              isColonia ? setDaySelections({ ...daySelections, [date]: next }) : setSelection(next)
+            }
             minutes={minutes}
             onMinutesChange={setMinutes}
-            quote={quote}
             onNext={() => goTo(1)}
           />
         )}
         {sent === null && step === 1 && (
           <EventStep
+            kind={kind}
             initial={event}
             onBack={() => goTo(0)}
             onDone={(details) => {
@@ -174,16 +225,24 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
         )}
         {sent === null && step === 2 && (
           <BudgetStep
-            quote={quote}
+            kind={kind}
+            days={quoteDays}
             pricing={pricing}
             minutes={minutes}
-            event={event}
-            onEditGames={() => goTo(0)}
+            event={readyEvent}
+            onEditGames={(date) => {
+              if (date) setPickedDay(date);
+              goTo(0);
+            }}
             onEditEvent={() => goTo(1)}
             onSent={(number) => {
-              setSent({ number, chosen: Object.keys(selection) });
+              const chosen = quoteDays.flatMap((day) => day.quote.items.map((item) => item.game.id));
+              setSent({ number, chosen: [...new Set(chosen)] });
               // Se vacía la selección para no pedir dos veces lo mismo.
-              setSelection({});
+              if (isColonia) {
+                setDays([]);
+                setDaySelections({});
+              } else setSelection({});
               window.scrollTo({ top: 0, behavior: "instant" });
               main.current?.focus({ preventScroll: true });
             }}

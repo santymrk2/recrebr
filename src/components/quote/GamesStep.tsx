@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DatePicker } from "@/components/DatePicker";
 import { CategoryIcon, CheckIcon, CloseIcon, GiftIcon, LockIcon, SearchIcon } from "@/components/quote/icons";
 import { QuoteLines } from "@/components/quote/QuoteLines";
+import { formatLongDay, formatShortDay, todayLocal } from "@/lib/calendar";
 import {
   CATEGORIES,
   CATEGORY_TONES,
@@ -14,11 +16,16 @@ import {
 import {
   applyDiscount,
   buildQuote,
+  formatEventDate,
   formatMinutes,
   formatPrice,
+  MAX_DAYS,
   modePrice,
   sortedBenefits,
+  sumDays,
+  type Kind,
   type Quote,
+  type QuoteDay,
   type Selection,
 } from "@/lib/quote";
 
@@ -28,27 +35,55 @@ const normalize = (text: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
+const kinds: { id: Kind; name: string; detail: string }[] = [
+  { id: "evento", name: "Evento", detail: "Un día" },
+  { id: "colonia", name: "Colonia", detail: "Varios días" },
+];
+
 type Props = {
   games: GameConfig[];
   pricing: PricingConfig;
+  kind: Kind;
+  onKindChange: (kind: Kind) => void;
+  /** Un evento tiene un solo día, sin fecha. */
+  days: QuoteDay[];
+  onDaysChange: (dates: string[]) => void;
+  /** El día de la colonia al que se le están eligiendo juegos. */
+  activeDay: string;
+  onActiveDayChange: (date: string) => void;
+  /** Copia los juegos del día activo a los días que no tienen. */
+  onRepeatGames: () => void;
   selection: Selection;
-  onSelectionChange: (selection: Selection) => void;
+  onSelectionChange: (selection: Selection, date?: string) => void;
   minutes: number;
   onMinutesChange: (minutes: number) => void;
-  quote: Quote;
   onNext: () => void;
 };
 
 export function GamesStep({
   games,
   pricing,
+  kind,
+  onKindChange,
+  days,
+  onDaysChange,
+  activeDay,
+  onActiveDayChange,
+  onRepeatGames,
   selection,
   onSelectionChange,
   minutes,
   onMinutesChange,
-  quote,
   onNext,
 }: Props) {
+  const isColonia = kind === "colonia";
+  // Los precios y beneficios que se ven son los del día activo.
+  const quote = useMemo(
+    () => days.find((day) => day.date === activeDay)?.quote ?? days[0]?.quote ?? buildQuote(games, pricing, {}, minutes),
+    [days, activeDay, games, pricing, minutes],
+  );
+  const sum = sumDays(days, null);
+  const emptyDay = days.find((day) => !day.quote.items.length);
   const benefits = sortedBenefits(pricing);
   // La barra termina un poco después del último beneficio.
   const trackMax = (benefits[benefits.length - 1]?.above ?? 0) * 1.08;
@@ -66,10 +101,11 @@ export function GamesStep({
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const remove = (game: GameConfig) => {
-    const { [game.id]: removed, ...rest } = selection;
+  const remove = (game: GameConfig, day?: QuoteDay) => {
+    const from = day ? Object.fromEntries(day.quote.items.map((item) => [item.game.id, item.mode])) : selection;
+    const { [game.id]: removed, ...rest } = from;
     setDraftModes({ ...draftModes, [game.id]: removed });
-    onSelectionChange(rest);
+    onSelectionChange(rest, day?.date);
     setToast(`Quitaste ${game.name}`);
   };
 
@@ -93,7 +129,7 @@ export function GamesStep({
     setCategory(id);
     // Si la lista ya se scrolleó, volver a su comienzo.
     const bar = toolbar.current;
-    if (bar && bar.getBoundingClientRect().top <= 0) bar.parentElement?.scrollIntoView();
+    if (bar && bar.getBoundingClientRect().top <= (parseFloat(getComputedStyle(bar).top) || 0)) bar.parentElement?.scrollIntoView();
   };
 
   const words = normalize(query.trim());
@@ -107,7 +143,26 @@ export function GamesStep({
     }))
     .filter((group) => group.games.length > 0);
 
-  const count = quote.items.length;
+  const count = sum.gamesCount;
+
+  const repeatGames = () => {
+    if (!quote.items.length) setToast("Primero elegí juegos para este día");
+    else if (!emptyDay) setToast("Todos los días ya tienen juegos");
+    else {
+      onRepeatGames();
+      setToast("Copiaste los juegos a los días vacíos");
+    }
+  };
+
+  const next = () => {
+    if (isColonia && !days.length) setToast("Elegí los días de la colonia para seguir");
+    else if (days.length > MAX_DAYS) setToast(`Podés elegir hasta ${MAX_DAYS} días`);
+    else if (!count) setToast("Elegí al menos un juego para seguir");
+    else if (emptyDay) {
+      onActiveDayChange(emptyDay.date);
+      setToast(`Faltan los juegos del ${formatShortDay(emptyDay.date)}`);
+    } else onNext();
+  };
 
   return (
     <>
@@ -119,27 +174,99 @@ export function GamesStep({
           </p>
         )}
 
-        <fieldset className="cz-duration">
-          <legend className="sr-only">Tiempo de juego</legend>
-          <div className="cz-duration-text">
-            <strong>Tiempo de juego</strong>
-          </div>
-          <div className="cz-seg">
-            {pricing.durations.map((item) => (
-              <label key={item}>
-                <input
-                  type="radio"
-                  name="duracion"
-                  checked={item === minutes}
-                  onChange={() => onMinutesChange(item)}
+        <div className="cz-setup">
+          <fieldset className="cz-duration">
+            <legend className="sr-only">Tipo de pedido</legend>
+            <div className="cz-duration-text">
+              <strong>¿Es un evento o una colonia?</strong>
+            </div>
+            <div className="cz-seg">
+              {kinds.map((item) => (
+                <label key={item.id}>
+                  <input
+                    type="radio"
+                    name="tipo-de-pedido"
+                    checked={item.id === kind}
+                    onChange={() => onKindChange(item.id)}
+                  />
+                  <span>
+                    {item.name}
+                    <small>{item.detail}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {isColonia && (
+            <div className="cz-duration">
+              <div className="cz-duration-text">
+                <strong>Días</strong>
+              </div>
+              <div className="cz-duration-field">
+                <DatePicker
+                  multiple
+                  label="Días de la colonia"
+                  className="cz-input"
+                  min={todayLocal()}
+                  value={days.map((day) => day.date)}
+                  onChange={onDaysChange}
                 />
-                <span>{formatMinutes(item)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+              </div>
+            </div>
+          )}
+          <fieldset className="cz-duration">
+            <legend className="sr-only">Tiempo de juego</legend>
+            <div className="cz-duration-text">
+              <strong>Tiempo de juego{isColonia && " por día"}</strong>
+            </div>
+            <div className="cz-seg">
+              {pricing.durations.map((item) => (
+                <label key={item}>
+                  <input
+                    type="radio"
+                    name="duracion"
+                    checked={item === minutes}
+                    onChange={() => onMinutesChange(item)}
+                  />
+                  <span>{formatMinutes(item)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
 
-        <div className="cz-catalog">
+        {isColonia && !days.length && <p className="cz-empty">Elegí los días para ver los juegos.</p>}
+
+        <div className="cz-catalog" data-days={isColonia} hidden={!days.length}>
+          {isColonia && (
+            <div className="cz-days">
+              <div className="cz-chips" role="group" aria-label="Día">
+                {days.map(({ date, quote: { items } }) => (
+                  <button
+                    key={date}
+                    type="button"
+                    className="cz-chip"
+                    aria-pressed={date === activeDay}
+                    aria-label={`${formatLongDay(date)}, ${items.length === 1 ? "1 juego" : `${items.length} juegos`}`}
+                    onClick={() => onActiveDayChange(date)}
+                  >
+                    {formatShortDay(date)}
+                    <span className="cz-chip-count">{items.length}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {days.length > 1 && (
+            <button
+              type="button"
+              className="cz-edit"
+              aria-disabled={!quote.items.length || !emptyDay}
+              onClick={repeatGames}
+            >
+              Repetir estos juegos en los días vacíos
+            </button>
+          )}
           <div className="cz-toolbar" ref={toolbar}>
             <label className="cz-search">
               <span className="sr-only">Buscar juego</span>
@@ -226,7 +353,7 @@ export function GamesStep({
         <div className="wrap">
           {benefits.length > 0 && (
             <>
-              <Goal quote={quote} />
+              <Goal quote={quote} day={isColonia ? activeDay : ""} />
               <div className="cz-track" aria-hidden="true">
                 <span
                   className="cz-track-fill"
@@ -255,13 +382,13 @@ export function GamesStep({
               <span className="cz-count">{count}</span>
               <span className="cz-sum-text">
                 <strong>
-                  {quote.pricedCount || !count ? formatPrice(quote.total) : "A cotizar"}
-                  {quote.pricedCount > 0 && quote.pendingCount > 0 && " +"}
+                  {sum.pricedCount || !count ? formatPrice(sum.total) : "A cotizar"}
+                  {sum.pricedCount > 0 && sum.pendingCount > 0 && " +"}
                 </strong>
                 <span>
                   {count === 0 && "Todavía no elegiste juegos"}
-                  {quote.saving > 0 && <b>Ahorrás {formatPrice(quote.saving)} · </b>}
-                  {quote.pendingCount > 0 && `${quote.pendingCount} a cotizar · `}
+                  {sum.saving > 0 && <b>Ahorrás {formatPrice(sum.saving)} · </b>}
+                  {sum.pendingCount > 0 && `${sum.pendingCount} a cotizar · `}
                   {count > 0 && "Ver detalle"}
                 </span>
               </span>
@@ -269,8 +396,8 @@ export function GamesStep({
             <button
               type="button"
               className="cz-btn"
-              aria-disabled={count === 0}
-              onClick={() => (count ? onNext() : setToast("Elegí al menos un juego para seguir"))}
+              aria-disabled={count === 0 || Boolean(emptyDay)}
+              onClick={next}
             >
               Siguiente
             </button>
@@ -298,32 +425,44 @@ export function GamesStep({
             </button>
           </div>
           {count === 0 && <p className="cz-note">Todavía no agregaste juegos.</p>}
-          <QuoteLines quote={quote} pricing={pricing} onRemove={remove} />
-          {quote.pricedCount > 0 && (
+          {days
+            .filter((day) => day.quote.items.length > 0)
+            .map((day) => (
+              <div key={day.date}>
+                {isColonia && <h3 className="cz-day-title">{formatEventDate(day.date)}</h3>}
+                <QuoteLines
+                  quote={day.quote}
+                  pricing={pricing}
+                  onRemove={(game) => remove(game, isColonia ? day : undefined)}
+                />
+              </div>
+            ))}
+          {sum.pricedCount > 0 && (
             <dl className="cz-totals">
               <div>
                 <dt>Subtotal</dt>
-                <dd>{formatPrice(quote.subtotal)}</dd>
+                <dd>{formatPrice(sum.subtotal)}</dd>
               </div>
-              {quote.saving > 0 && (
+              {sum.saving > 0 && (
                 <div className="cz-saving">
                   <dt>Descuento combo</dt>
-                  <dd>−{formatPrice(quote.saving)}</dd>
+                  <dd>−{formatPrice(sum.saving)}</dd>
                 </div>
               )}
               <div className="cz-total">
                 <dt>Total estimado</dt>
-                <dd>{formatPrice(quote.total)}</dd>
+                <dd>{formatPrice(sum.total)}</dd>
               </div>
             </dl>
           )}
-          {quote.pendingCount > 0 && (
+          {sum.pendingCount > 0 && (
             <p className="cz-note">
-              {quote.pendingCount === 1
+              {sum.pendingCount === 1
                 ? "1 juego se cotiza aparte y no está incluido en el total."
-                : `${quote.pendingCount} juegos se cotizan aparte y no están incluidos en el total.`}
+                : `${sum.pendingCount} juegos se cotizan aparte y no están incluidos en el total.`}
             </p>
           )}
+          {isColonia && activeDay && <h3 className="cz-day-title">Beneficios del {formatEventDate(activeDay)}</h3>}
           <ul className="cz-benefits">
             {benefits.map((benefit) => {
               const on = quote.total > benefit.above;
@@ -344,13 +483,14 @@ export function GamesStep({
   );
 }
 
-function Goal({ quote }: { quote: Quote }) {
+function Goal({ quote, day }: { quote: Quote; day: string }) {
   const { next, total } = quote;
+  const prefix = day && `${formatShortDay(day)}: `;
   if (!next) {
     return (
       <p className="cz-goal">
         <GiftIcon />
-        <strong>Tenés todos los beneficios</strong>
+        <strong>{prefix}{day ? "tenés" : "Tenés"} todos los beneficios</strong>
       </p>
     );
   }
@@ -362,11 +502,11 @@ function Goal({ quote }: { quote: Quote }) {
         {/* El beneficio pide SUPERAR el monto: con el total justo falta sumar algo. */}
         {missing > 0 ? (
           <>
-            Te faltan <strong>{formatPrice(missing)}</strong> para {next.short}
+            {prefix}{day ? "te" : "Te"} faltan <strong>{formatPrice(missing)}</strong> para {next.short}
           </>
         ) : (
           <>
-            Superá los <strong>{formatPrice(next.above)}</strong> para {next.short}
+            {prefix}{day ? "superá" : "Superá"} los <strong>{formatPrice(next.above)}</strong> para {next.short}
           </>
         )}
       </span>

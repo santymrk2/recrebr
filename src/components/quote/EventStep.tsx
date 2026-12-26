@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
 import { LocationPicker } from "@/components/LocationPicker";
 import { todayLocal } from "@/lib/calendar";
-import type { EventDetails } from "@/lib/quote";
+import type { EventDetails, Kind } from "@/lib/quote";
 import type { EventLocation } from "@/lib/travel";
 
 const eventTypes = ["Cumpleaños", "Escuela", "Empresa", "Campamento", "Iglesia", "Otro"];
@@ -24,8 +24,12 @@ type Form = {
 };
 
 const PHONE_PREFIX = "+54 ";
+const COLONIA = "Colonia";
 
-function toForm(event: EventDetails | null): Form {
+/** Los datos cargados sirven para un tipo de pedido: el otro pide otras cosas. */
+export const isEventFor = (kind: Kind, event: EventDetails) => (event.type === COLONIA) === (kind === "colonia");
+
+function toForm(event: EventDetails | null, kind: Kind): Form {
   if (!event) {
     return {
       type: "",
@@ -40,25 +44,25 @@ function toForm(event: EventDetails | null): Form {
     };
   }
   return {
-    type: event.type,
+    type: kind === "evento" && event.type === COLONIA ? "" : event.type,
     ages: event.ages,
     people: event.people,
     place: event.place,
     noPlace: !event.place,
     date: event.date,
-    noDate: !event.date,
+    noDate: !event.date && event.type !== COLONIA,
     name: event.name,
     phone: event.phone.replace(PHONE_PREFIX, ""),
   };
 }
 
-function toEvent(form: Form): EventDetails {
+function toEvent(form: Form, kind: Kind): EventDetails {
   return {
-    type: form.type,
+    type: kind === "colonia" ? COLONIA : form.type,
     ages: ageRanges.filter((age) => form.ages.includes(age)),
     people: form.people,
     place: form.noPlace ? null : form.place,
-    date: form.noDate ? "" : form.date,
+    date: form.noDate || kind === "colonia" ? "" : form.date,
     name: form.name.trim(),
     phone: PHONE_PREFIX + form.phone.trim(),
   };
@@ -66,7 +70,9 @@ function toEvent(form: Form): EventDetails {
 
 type Field = "type" | "ages" | "people" | "place" | "date" | "contact";
 
-const parts: { title: string; lead?: string; fields: Field[] }[] = [
+type Part = { title: string; lead?: string; fields: Field[] };
+
+const eventParts: Part[] = [
   { title: "Tu evento", fields: ["type", "ages", "people"] },
   { title: "Lugar y fecha", fields: ["place", "date"] },
   {
@@ -74,6 +80,13 @@ const parts: { title: string; lead?: string; fields: Field[] }[] = [
     lead: "Te escribimos por WhatsApp con la disponibilidad y el precio final.",
     fields: ["contact"],
   },
+];
+
+// Los días de una colonia ya se eligieron con los juegos.
+const coloniaParts: Part[] = [
+  { title: "Tu colonia", fields: ["ages", "people"] },
+  { title: "Lugar", fields: ["place"] },
+  eventParts[2],
 ];
 
 const isValid: Record<Field, (form: Form) => boolean> = {
@@ -86,13 +99,15 @@ const isValid: Record<Field, (form: Form) => boolean> = {
 };
 
 type Props = {
+  kind: Kind;
   initial: EventDetails | null;
   onBack: () => void;
   onDone: (event: EventDetails) => void;
 };
 
-export function EventStep({ initial, onBack, onDone }: Props) {
-  const [form, setForm] = useState(() => toForm(initial));
+export function EventStep({ kind, initial, onBack, onDone }: Props) {
+  const [form, setForm] = useState(() => toForm(initial, kind));
+  const parts = kind === "colonia" ? coloniaParts : eventParts;
   const [part, setPart] = useState(0);
   const [errors, setErrors] = useState<Field[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
@@ -133,7 +148,7 @@ export function EventStep({ initial, onBack, onDone }: Props) {
     const invalid = current.fields.filter((field) => !isValid[field](form));
     if (invalid.length) setErrors(invalid);
     else if (part < parts.length - 1) showPart(part + 1);
-    else onDone(toEvent(form));
+    else onDone(toEvent(form, kind));
   };
 
   const fieldProps = (field: Field, message: string) => ({
@@ -161,20 +176,22 @@ export function EventStep({ initial, onBack, onDone }: Props) {
 
       {part === 0 && (
         <>
-          <Fieldset legend="¿Qué festejan?" {...fieldProps("type", "Elegí una opción.")}>
-            <div className="cz-options">
-              {eventTypes.map((value) => (
-                <Option
-                  key={value}
-                  name="tipo"
-                  checked={form.type === value}
-                  onChange={() => update("type", { type: value })}
-                >
-                  {value}
-                </Option>
-              ))}
-            </div>
-          </Fieldset>
+          {current.fields.includes("type") && (
+            <Fieldset legend="¿Qué festejan?" {...fieldProps("type", "Elegí una opción.")}>
+              <div className="cz-options">
+                {eventTypes.map((value) => (
+                  <Option
+                    key={value}
+                    name="tipo"
+                    checked={form.type === value}
+                    onChange={() => update("type", { type: value })}
+                  >
+                    {value}
+                  </Option>
+                ))}
+              </div>
+            </Fieldset>
+          )}
           <Fieldset
             legend="¿Qué edades tienen?"
             hint="Podés marcar varias."
@@ -241,29 +258,31 @@ export function EventStep({ initial, onBack, onDone }: Props) {
               </Option>
             </div>
           </Fieldset>
-          <Fieldset
-            legend="¿Cuándo?"
-            {...fieldProps("date", "Elegí una fecha desde hoy o marcá “Todavía no tengo fecha”.")}
-          >
-            <DatePicker
-              label="Fecha del evento"
-              className="cz-input"
-              min={todayLocal()}
-              disabled={form.noDate}
-              value={form.date}
-              onChange={(date) => update("date", { date })}
-            />
-            <div className="cz-options">
-              <Option
-                type="checkbox"
-                name="sin-fecha"
-                checked={form.noDate}
-                onChange={() => update("date", { noDate: !form.noDate, date: "" })}
-              >
-                Todavía no tengo fecha
-              </Option>
-            </div>
-          </Fieldset>
+          {current.fields.includes("date") && (
+            <Fieldset
+              legend="¿Cuándo?"
+              {...fieldProps("date", "Elegí una fecha desde hoy o marcá “Todavía no tengo fecha”.")}
+            >
+              <DatePicker
+                label="Fecha del evento"
+                className="cz-input"
+                min={todayLocal()}
+                disabled={form.noDate}
+                value={form.date}
+                onChange={(date) => update("date", { date })}
+              />
+              <div className="cz-options">
+                <Option
+                  type="checkbox"
+                  name="sin-fecha"
+                  checked={form.noDate}
+                  onChange={() => update("date", { noDate: !form.noDate, date: "" })}
+                >
+                  Todavía no tengo fecha
+                </Option>
+              </div>
+            </Fieldset>
+          )}
         </>
       )}
 

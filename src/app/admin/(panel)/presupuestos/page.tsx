@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { adminPath } from "@/lib/adminPath.server";
 import { requireAdmin } from "@/lib/auth";
+import { formatDays } from "@/lib/calendar";
 import { formatDay, formatPrice } from "@/lib/format";
 import { listQuotes } from "@/lib/quotes/store";
-import { STATUSES } from "@/lib/quotes/types";
+import { gameNames, STATUSES } from "@/lib/quotes/types";
 import { StatusSelect } from "./StatusSelect";
 
 type Search = { estado?: string | string[]; q?: string | string[] };
@@ -41,10 +42,14 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
             <li key={q.id} className="adm-card">
               <Link className="adm-quote-main" href={adminPath(`/presupuestos/${q.id}`)}>
                 <span><b>{q.customerName}</b> <small>Nº {q.id}</small></span>
-                <span>{q.details.items.map((i) => i.name).join(", ")}</span>
+                <span>{gameNames(q.details)}</span>
               </Link>
               <div className="adm-quote-event">
-                <span>{q.eventDate ? formatDay(q.eventDate) : "Sin fecha"}</span>
+                <span>
+                  {q.details.days
+                    ? `Colonia: ${formatDays(q.details.days.map((day) => day.date))}`
+                    : q.eventDate ? formatDay(q.eventDate) : "Sin fecha"}
+                </span>
                 <small>{q.details.location?.address ?? "Sin lugar"}</small>
               </div>
               <strong>{q.finalPrice ?? q.details.total ? formatPrice(q.finalPrice ?? q.details.total) : "A cotizar"}</strong>

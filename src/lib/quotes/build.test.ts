@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { dayRange } from "@/lib/calendar";
 import { defaultConfig } from "@/lib/config/defaults";
 import { parseGames, parsePricing, parseTravel } from "@/lib/config/validate";
 import { buildDetails, parseQuoteRequest } from "./build";
 import { whatsappTo } from "./reply";
+import { gameNames } from "./types";
 
 const body = (changes = {}) => ({
   durationMinutes: 90,
@@ -38,6 +40,32 @@ describe("presupuesto guardado", () => {
     assert.throws(() => build({ items: [{ gameId: "gel-blaster", mode: "Gratis" }] }));
     assert.throws(() => build({ event: { date: "2027-02-31" } }));
     assert.throws(() => parseQuoteRequest(null));
+  });
+});
+
+describe("colonia", () => {
+  const days = [
+    { date: "2027-01-07", items: [{ gameId: "gel-blaster", mode: "Pro" }] },
+    { date: "2027-01-04", items: [{ gameId: "gel-blaster", mode: "Pro" }, { gameId: "burbu-futbol", mode: "Medio" }] },
+  ];
+  test("cada día tiene sus juegos, su descuento y su traslado", () => {
+    const d = build({ days, items: undefined });
+    assert.deepEqual(d.days!.map((day) => [day.date, day.items.length, day.travelCost]), [["2027-01-04", 2, 10000], ["2027-01-07", 1, 10000]]);
+    assert.equal(d.gamesTotal, 675000 + 540000 + 675000);
+    assert.equal(d.location!.travelCost, 20000);
+    assert.equal(d.total, d.gamesTotal + 20000);
+    assert.equal(gameNames(d), "Gel Blaster, Burbu Fútbol");
+  });
+  test("si falta cotizar el traslado de un día, no se muestra como completo", () => {
+    assert.equal(build({ days }, { km: null, travelCost: null }).location!.travelCost, null);
+  });
+  test("un evento no lleva días", () => assert.equal(build().days, undefined));
+  test("rechaza días vacíos, repetidos, sin fecha o de más", () => {
+    assert.throws(() => build({ days: [] }));
+    assert.throws(() => build({ days: [days[0], days[0]] }));
+    assert.throws(() => build({ days: [{ ...days[0], items: [] }] }));
+    assert.throws(() => build({ days: [{ ...days[0], date: "" }] }));
+    assert.throws(() => build({ days: dayRange("2027-01-01", "2027-03-02").map((date) => ({ ...days[0], date })) }));
   });
 });
 
