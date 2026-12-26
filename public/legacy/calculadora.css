@@ -64,9 +64,17 @@ html:has(.cz) {
   min-height: 64px;
 }
 .cz-brand {
-  color: var(--orange);
-  font-size: 1.8rem;
-  text-decoration: none;
+  flex-shrink: 0;
+}
+.cz-brand img {
+  display: block;
+}
+/* En pantallas muy angostas, lugar para "Presupuesto" en los pasos. */
+@media (max-width: 350px) {
+  .cz-brand img {
+    width: auto;
+    height: 26px;
+  }
 }
 .cz-stepper {
   display: flex;
