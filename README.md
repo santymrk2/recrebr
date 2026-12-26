@@ -51,6 +51,7 @@ Configurar en el proyecto de Vercel:
 - `GOOGLE_MAPS_API_KEY` (con "Places API (New)" y "Routes API"): para calcular
   los km. Sin ella el traslado queda "a cotizar". Conviene poner un tope diario
   de uso a la clave en Google Cloud. La dirección de salida y el precio por km
-  se cargan en `/admin/traslado`.
+  se cargan en `/admin/traslado`. Mientras falte esa dirección, `/calculadora`
+  está cerrada y ofrece WhatsApp.
 
 Opcionales: `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_WHATSAPP_NUMBER`.

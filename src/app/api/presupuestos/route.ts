@@ -5,7 +5,7 @@ import { MapsUnavailableError, quoteTravel } from "@/lib/googleMaps";
 import { buildDetails, parseQuoteRequest, QuoteError } from "@/lib/quotes/build";
 import { createQuote } from "@/lib/quotes/store";
 import { allowAttempt, clientKey } from "@/lib/rateLimit";
-import type { TravelConfig } from "@/lib/travel";
+import { hasOrigin, type TravelConfig } from "@/lib/travel";
 
 // Si Google no responde, el pedido se guarda igual y el traslado se cotiza a mano.
 async function getTravel(placeId: string | null | undefined, travel: TravelConfig) {
@@ -40,6 +40,7 @@ export async function POST(request: Request) {
       return fail("Recibimos muchos pedidos seguidos. Probá de nuevo en un rato.", 429);
     }
     const config = await getConfig();
+    if (!hasOrigin(config.travel)) return fail("Todavía no podemos recibir pedidos por acá.", 503);
     const details = buildDetails(quote, config, await getTravel(quote.location?.placeId, config.travel));
     const number = await createQuote({
       customerName: quote.customer.name,

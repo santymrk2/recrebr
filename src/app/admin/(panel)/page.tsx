@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getConfig } from "@/lib/config/store";
 import { formatDay, formatMoment, formatPrice } from "@/lib/format";
+import { hasOrigin } from "@/lib/travel";
 import { getSummary, listQuotes } from "@/lib/quotes/store";
 
 export default async function SummaryPage() {
@@ -9,15 +10,25 @@ export default async function SummaryPage() {
   const [summary, fresh, config] = await Promise.all([getSummary(), listQuotes({ status: "nuevo" }), getConfig()]);
   const unpriced = config.games.filter((g) => g.inCalculator && !g.modes.length).length;
   const { travel } = config;
+  const open = hasOrigin(travel);
   const todo = [
     !travel.costPerKm && { href: "/admin/traslado", text: "Cargá el costo por km para que el traslado se calcule solo." },
-    !travel.originPlaceId && { href: "/admin/traslado", text: "Cargá desde dónde salen, así se calculan los km." },
+    open && !travel.originPlaceId && { href: "/admin/traslado", text: "Elegí de la lista la dirección de salida, así se calculan los km." },
     unpriced > 0 && { href: "/admin/juegos", text: `${unpriced} juegos de la calculadora no tienen precio y salen “a cotizar”.` },
   ].filter((t): t is { href: string; text: string } => Boolean(t));
 
   return (
     <>
       <h1>Resumen</h1>
+      {!open && (
+        <section className="adm-card adm-alert" role="alert">
+          <div>
+            <h2>La calculadora está cerrada</h2>
+            <p>Falta cargar la dirección desde donde salen. Hasta entonces los clientes no pueden pedir presupuestos.</p>
+          </div>
+          <Link className="adm-btn" href="/admin/traslado">Cargar dirección</Link>
+        </section>
+      )}
       <div className="adm-stats">
         <div className="adm-stat"><span>Pedidos sin atender</span><b>{fresh.length}</b></div>
         <div className="adm-stat"><span>Ventas por cerrar</span><b>{formatPrice(summary.open)}</b></div>

@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
 import { Calculadora } from "@/components/quote/Calculadora";
+import { CalculadoraClosed } from "@/components/quote/CalculadoraClosed";
 import { getConfig } from "@/lib/config/store";
 import { site } from "@/lib/site";
+import { hasOrigin } from "@/lib/travel";
 
 const title = "Calculadora de precios de juegos para eventos";
 const description =
@@ -28,13 +30,17 @@ export default async function CalculadoraPage() {
   // Igual que en la home: el CSS crítico va inlineado para que las variables
   // y la tipografía estén en el primer paint.
   const criticalCss = fs.readFileSync(path.join(process.cwd(), "public", "legacy", "critical.css"), "utf-8");
-  const { games, pricing } = await getConfig();
+  const { games, pricing, travel } = await getConfig();
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: criticalCss }} />
       <link rel="stylesheet" href="/legacy/styles.css" />
       <link rel="stylesheet" href="/legacy/calculadora.css" />
-      <Calculadora games={games.filter((game) => game.inCalculator)} pricing={pricing} />
+      {hasOrigin(travel) ? (
+        <Calculadora games={games.filter((game) => game.inCalculator)} pricing={pricing} />
+      ) : (
+        <CalculadoraClosed />
+      )}
     </>
   );
 }

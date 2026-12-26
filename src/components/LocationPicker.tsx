@@ -13,12 +13,14 @@ type Props = {
   value: EventLocation | null;
   onChange: (value: EventLocation | null) => void;
   label?: string;
+  /** "origin": la usa el panel para la dirección de salida, sin textos de cotización. */
+  purpose?: "event" | "origin";
 };
 
 const SEARCH_DELAY_MS = 300;
 const MIN_CHARS = 3;
 
-export function LocationPicker({ value, onChange, label = "¿Dónde es el evento?" }: Props) {
+export function LocationPicker({ value, onChange, label = "¿Dónde es el evento?", purpose = "event" }: Props) {
   const id = useId();
   const [text, setText] = useState(value?.address ?? "");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -177,7 +179,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
         </div>
       </div>
       <p className={styles.status} id={`${id}-status`} role="status">
-        {statusText(status, value, text)}
+        {statusText(status, value, text, purpose)}
       </p>
     </div>
   );
@@ -187,7 +189,13 @@ function statusText(
   status: "idle" | "quoting" | "empty" | "unavailable",
   value: EventLocation | null,
   text: string,
+  purpose: "event" | "origin",
 ) {
+  if (purpose === "origin" && status !== "empty") {
+    if (status === "quoting") return "Buscando la dirección…";
+    if (status === "unavailable") return "El buscador no está disponible. Escribí la dirección completa.";
+    if (value) return "";
+  }
   if (status === "quoting") return "Calculando la distancia…";
   if (status === "empty") return "No encontramos ese lugar. Probá con la calle y la localidad.";
   if (status === "unavailable") {

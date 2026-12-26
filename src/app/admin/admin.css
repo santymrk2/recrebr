@@ -83,6 +83,8 @@ body:has(> .adm) { margin: 0; }
 .adm-stat { padding: 16px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); display: grid; gap: 4px; }
 .adm-stat span { font-size: 0.9rem; color: var(--text-soft); }
 .adm-stat b { font-size: 1.6rem; line-height: 1.1; }
+.adm-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border: 2px solid #b3261e; }
+.adm-alert > div { flex: 1 1 320px; }
 .adm-todo { background: color-mix(in srgb, #ffca05 22%, var(--card)); }
 .adm-todo ul { display: grid; gap: 6px; }
 .adm-cols { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; }

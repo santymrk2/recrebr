@@ -16,6 +16,9 @@ export type TravelConfig = {
   roundTrip: boolean;
 };
 
+// Sin dirección de salida no se toman pedidos: la calculadora queda cerrada.
+export const hasOrigin = (travel: TravelConfig) => travel.originLabel.trim() !== "";
+
 // Lugar elegido por el cliente. `km` es solo de ida. `km` y `travelCost` en
 // null significan "a cotizar"; `placeId` en null, que la dirección se escribió
 // a mano porque el buscador no estaba disponible.

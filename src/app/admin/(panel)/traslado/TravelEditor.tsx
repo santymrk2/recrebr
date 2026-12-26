@@ -18,6 +18,25 @@ export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasM
     <>
       <h1>Traslado</h1>
       <section className="adm-card adm-stack">
+        <h2>Desde dónde salen</h2>
+        {travel.originLabel
+          ? <p><b>{travel.originLabel}</b></p>
+          : <p className="adm-error">Falta la dirección. La calculadora está cerrada hasta que la guardes.</p>}
+        <LocationPicker
+          purpose="origin" label={travel.originLabel ? "Cambiar la dirección" : "Dirección de salida"} value={picked}
+          onChange={(place) => {
+            setPicked(place);
+            if (place) change({ originPlaceId: place.placeId, originLabel: place.address });
+          }}
+        />
+        {!hasMaps && (
+          <p className="adm-muted">Podés escribir la dirección y abrir la calculadora. Para que los km se calculen solos falta GOOGLE_MAPS_API_KEY en Vercel; hasta entonces el traslado sale “a cotizar”.</p>
+        )}
+        {hasMaps && travel.originLabel && !travel.originPlaceId && (
+          <p className="adm-muted">Esta dirección se escribió a mano: elegila de la lista para que se calculen los km.</p>
+        )}
+      </section>
+      <section className="adm-card adm-stack">
         <h2>Costo</h2>
         <div className="adm-grid">
           <NumberField label="Costo por km" prefix="$" value={travel.costPerKm || null} onChange={(v) => change({ costPerKm: v ?? 0 })} hint="Vacío = el traslado sale “a cotizar”." />
@@ -25,22 +44,6 @@ export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasM
         </div>
         <Check label="Cobrar ida y vuelta" checked={travel.roundTrip} onChange={(roundTrip) => change({ roundTrip })} />
         {example > 0 && <p>Un evento a 20 km paga <b>{formatPrice(example)}</b> de traslado.</p>}
-      </section>
-      <section className="adm-card adm-stack">
-        <h2>Desde dónde salen</h2>
-        {travel.originPlaceId && <p><b>{travel.originLabel}</b></p>}
-        {!hasMaps && (
-          <p className="adm-muted">Para buscar la dirección y calcular los km falta GOOGLE_MAPS_API_KEY en Vercel. Mientras tanto el traslado sale “a cotizar”.</p>
-        )}
-        {hasMaps && (
-          <LocationPicker
-            label={travel.originPlaceId ? "Cambiar la dirección" : "Buscá la dirección"} value={picked}
-            onChange={(place) => {
-              setPicked(place);
-              if (place?.placeId) change({ originPlaceId: place.placeId, originLabel: place.address });
-            }}
-          />
-        )}
       </section>
       <SaveBar state={save} onSave={() => save.run(() => saveSection("travel", travel))} />
     </>
