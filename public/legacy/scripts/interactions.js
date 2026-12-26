@@ -49,16 +49,16 @@
 
       /* -------- Ocultar el navbar al llegar al footer -------- */
       (function hideNavOnFooter() {
-        const hud = document.querySelector(".hud");
+        const nav = document.querySelector(".bottom-nav");
         const navToggle = document.getElementById("navToggle");
         const footer = document.getElementById("contacto");
-        if (!hud || !footer) return;
+        if (!nav || !footer) return;
         const observer = new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
               const footerIn = entry.isIntersecting;
               window.__footerShown = footerIn;
-              hud.classList.toggle("is-hidden", footerIn);
+              nav.classList.toggle("is-hidden", footerIn);
               if (!navToggle) return;
               const heroH =
                 document.querySelector(".hero-wrap")?.offsetHeight ?? 0;

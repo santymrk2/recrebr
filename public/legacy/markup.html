@@ -36,11 +36,6 @@
           <span class="scroll-cue-label">Desliza</span>
         </div>
       </div>
-      <!-- Fuera de .hero-pin: adentro quedaría debajo del canvas 3D, que se
-           lleva los toques. -->
-      <p class="hero-cta">
-        <a class="faq-cta" href="/calculadora">Calculá tu presupuesto</a>
-      </p>
     </div>
 
     <div id="scene"></div>
@@ -207,9 +202,6 @@
           Para cumpleaños, colegios, iglesias, campamentos, empresas, Family Days
           e instituciones. Tocá un juego para ver fotos y detalles.
         </p>
-        <p class="quote-cta reveal">
-          <a class="faq-cta" href="/calculadora">Calculá tu presupuesto</a>
-        </p>
 
         <div class="games-grid" id="catalog-root" data-catalog-root="true"></div>
       </div>
@@ -317,32 +309,31 @@
       </div>
     </footer>
 
-    <!-- ================= NAV + WHATSAPP FLOTANTES ================= -->
+    <!-- ================= NAV + PRESUPUESTO + WHATSAPP FLOTANTES ================= -->
     <div class="hud">
       <nav class="bottom-nav" aria-label="Navegación principal">
         <a href="#hero-wrap" data-nav="hero-wrap">Inicio</a>
         <a href="#nosotros" data-nav="nosotros">Nosotros</a>
         <a href="#proceso" data-nav="proceso">Cómo funciona</a>
         <a href="#juegos" data-nav="juegos">Juegos</a>
-        <a href="/calculadora">Calculadora</a>
       </nav>
+      <button
+        class="nav-toggle"
+        id="navToggle"
+        type="button"
+        aria-label="Abrir menú"
+        aria-expanded="false"
+        aria-controls="mobileMenu"
+      >
+        <span class="nav-burger" aria-hidden="true"
+          ><i></i><i></i><i></i
+        ></span>
+        <span class="nav-x" aria-hidden="true">✕</span>
+      </button>
+      <a class="quote-pill" href="/calculadora">Calculá tu presupuesto</a>
     </div>
 
-    <!-- ================= MENÚ HAMBURGUESA (MÓVIL) ================= -->
-    <button
-      class="nav-toggle"
-      id="navToggle"
-      type="button"
-      aria-label="Abrir menú"
-      aria-expanded="false"
-      aria-controls="mobileMenu"
-    >
-      <span class="nav-burger" aria-hidden="true"
-        ><i></i><i></i><i></i
-      ></span>
-      <span class="nav-x" aria-hidden="true">✕</span>
-    </button>
-
+    <!-- ================= MENÚ (MÓVIL) ================= -->
     <div class="nav-backdrop" id="navBackdrop"></div>
 
     <aside class="nav-drawer" id="mobileMenu" aria-label="Navegación móvil">
@@ -362,7 +353,6 @@
         <a href="#nosotros" data-nav="nosotros">Nosotros</a>
         <a href="#proceso" data-nav="proceso">Cómo funciona</a>
         <a href="#juegos" data-nav="juegos">Juegos</a>
-        <a href="/calculadora">Calculadora</a>
       </nav>
     </aside>
 
