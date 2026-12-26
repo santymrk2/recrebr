@@ -17,7 +17,7 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/lib/push.ts`, `public/panel/sw.js`: el panel se instala como app y avisa
   cuando entra un presupuesto. Las claves de los avisos se generan solas y
   quedan en la base.
-- `src/lib/db.ts`: Postgres. Las tablas se crean solas la primera vez.
+- `src/lib/db.ts`: Turso (SQLite). Las tablas se crean solas la primera vez.
 - `src/components/games.data.ts`: los juegos iniciales del catálogo. Una vez que
   se guardan juegos en el panel, vale lo del panel.
 - `src/app/calculadora`: calculadora de precios en tres pasos (juegos, evento,
@@ -52,8 +52,9 @@ bun dev
 
 Configurar en el proyecto de Vercel:
 
-- `DATABASE_URL`: base Postgres. En Vercel, Storage > Create Database > Neon la
-  agrega sola. Sin ella no se guardan pedidos y el panel no abre.
+- `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`: la base de datos. En Vercel, Storage
+  (Turso) las agrega solas. En local alcanza con `TURSO_DATABASE_URL=file:local.db`.
+  Sin ellas no se guardan pedidos y el panel no abre.
 - `ADMIN_PASSWORD`: contraseña de `/admin`, de 10 caracteres o más. Cambiarla
   cierra las sesiones abiertas.
 - `GOOGLE_MAPS_API_KEY` (con "Places API (New)" y "Routes API"): para calcular

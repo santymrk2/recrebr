@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { db } from "@/lib/db";
+import { now, query } from "@/lib/db";
 
 export const MAX_PHOTO_BYTES = 3_000_000;
 
@@ -16,13 +16,11 @@ export async function savePhoto(bytes: Buffer) {
   const type = detectType(bytes);
   if (!type || bytes.length > MAX_PHOTO_BYTES) return null;
   const id = randomUUID();
-  const sql = await db();
-  await sql`insert into photos (id, type, bytes) values (${id}, ${type}, ${bytes})`;
+  await query("insert into photos (id, type, bytes, created_at) values (?, ?, ?, ?)", [id, type, bytes, now()]);
   return `/fotos/${id}`;
 }
 
 export async function readPhoto(id: string) {
-  const sql = await db();
-  const [row] = await sql<{ type: string; bytes: Buffer }[]>`select type, bytes from photos where id = ${id}`;
+  const [row] = await query<{ type: string; bytes: ArrayBuffer }>("select type, bytes from photos where id = ?", [id]);
   return row ?? null;
 }

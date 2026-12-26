@@ -29,6 +29,10 @@ yarn-error.log*
 # local env files
 .env*.local
 
+# base de datos local
+*.db
+*.db-*
+
 # vercel
 .vercel
 
