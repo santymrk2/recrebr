@@ -73,7 +73,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                   <b>{g.name || "Juego nuevo"}</b><small>{priceLabel(g)}</small>
                 </button>
                 <Check label="En el catálogo" checked={g.inCatalog} onChange={(v) => update(g.key, { inCatalog: v })} />
-                <Check label="En el cotizador" checked={g.inCalculator} onChange={(v) => update(g.key, { inCalculator: v })} />
+                <Check label="En la calculadora" checked={g.inCalculator} onChange={(v) => update(g.key, { inCalculator: v })} />
                 <span className="adm-move">
                   <button type="button" aria-label={`Subir ${g.name}`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
                   <button type="button" aria-label={`Bajar ${g.name}`} disabled={index === games.length - 1} onClick={() => move(index, 1)}>↓</button>
@@ -107,7 +107,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                     onChange={([photo, ...gallery]) => update(g.key, { photo, gallery })}
                   />
                   <h3>Precio por hora</h3>
-                  {!g.modes.length && <p className="adm-muted">Sin precio: en el cotizador sale “a cotizar”.</p>}
+                  {!g.modes.length && <p className="adm-muted">Sin precio: en la calculadora sale “a cotizar”.</p>}
                   {g.modes.map((m, i) => {
                     const set = (changes: Partial<typeof m>) =>
                       update(g.key, { modes: g.modes.map((x, k) => (k === i ? { ...x, ...changes } : x)) });

@@ -2,7 +2,8 @@ import {
   BENEFIT_KINDS, CATEGORIES, TONES,
   type GameConfig, type Photo, type PricingConfig, type SiteConfig, type Tone, type TravelConfig,
 } from "./types";
-import { slugify } from "./defaults";
+import { isInstagramUrl } from "@/lib/instagram";
+import { slugify } from "@/lib/slug";
 
 // Los datos llegan del navegador como JSON: se revisa cada campo y se arma un
 // objeto nuevo, sin copiar nada que no se conozca.
@@ -39,12 +40,9 @@ function parsePhoto(value: unknown, gameName: string): Photo | undefined {
 function parseInstagram(value: unknown, gameName: string) {
   const raw = text(value, `${gameName}: link de Instagram`, 300);
   if (!raw) return "";
-  try {
-    const url = new URL(/^https?:/i.test(raw) ? raw : `https://${raw}`);
-    if (/^(www\.)?instagram\.com$/.test(url.hostname) && url.pathname.length > 1) {
-      return `https://www.instagram.com${url.pathname}`; // sin parámetros de seguimiento
-    }
-  } catch {}
+  const link = raw.replace(/^(https?:\/\/)?/i, "https://");
+  // Sin los parámetros de seguimiento (?igsh=…).
+  if (isInstagramUrl(link) && new URL(link).pathname.length > 1) return link.split(/[?#]/)[0];
   throw new ConfigError(`${gameName}: el link tiene que ser de instagram.com.`);
 }
 

@@ -53,7 +53,7 @@ describe("configuración", () => {
   });
   test("solo acepta Instagram y fotos del sitio", () => {
     const sumo = defaultConfig.games.find((g) => g.id === "sumo")!;
-    assert.deepEqual(parseGames([{ ...sumo, instagramUrl: "instagram.com/reel/abc/?igsh=1" }])[0].instagramUrl, "https://www.instagram.com/reel/abc/");
+    assert.deepEqual(parseGames([{ ...sumo, instagramUrl: "instagram.com/reel/abc/?igsh=1" }])[0].instagramUrl, "https://instagram.com/reel/abc/");
     assert.throws(() => parseGames([{ ...sumo, instagramUrl: "https://evil.com/instagram.com" }]));
     assert.equal(parseGames([{ ...sumo, photo: { src: "https://evil.com/x.png", alt: "" } }])[0].photo, undefined);
   });

@@ -12,6 +12,7 @@ body:has(> .adm) { margin: 0; }
 .adm h1, .adm h2, .adm h3, .adm p, .adm ul, .adm dl, .adm dd, .adm fieldset { margin: 0; padding: 0; }
 .adm ul { list-style: none; }
 .adm h1 { font: 400 clamp(2rem, 5vw, 2.8rem)/1 var(--display); letter-spacing: -0.01em; text-transform: uppercase; }
+.adm h1 + p { margin-top: 6px; }
 .adm h2 { font-size: 1.15rem; }
 .adm h3 { font-size: 1rem; margin-top: 8px; }
 .adm a { color: var(--ink); }
@@ -71,14 +72,17 @@ body:has(> .adm) { margin: 0; }
   padding: 10px 12px 10px 20px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); box-shadow: 0 8px 24px rgba(36, 21, 5, 0.12);
 }
 
+.adm-savebar[data-idle="true"] { visibility: hidden; }
+.adm-card .adm-savebar { position: static; padding: 0; border: 0; background: none; box-shadow: none; }
+
 .adm-login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
 .adm-login .adm-card { width: min(400px, 100%); display: grid; gap: 16px; }
 .adm-login ul { list-style: disc; padding-left: 20px; }
 
-.adm-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.adm-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .adm-stat { padding: 16px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); display: grid; gap: 4px; }
 .adm-stat span { font-size: 0.9rem; color: var(--text-soft); }
-.adm-stat b { font-size: 1.8rem; line-height: 1.1; }
+.adm-stat b { font-size: 1.6rem; line-height: 1.1; }
 .adm-todo { background: color-mix(in srgb, #ffca05 22%, var(--card)); }
 .adm-todo ul { display: grid; gap: 6px; }
 .adm-cols { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; }
@@ -142,7 +146,10 @@ body:has(> .adm) { margin: 0; }
   .adm-top { flex-wrap: wrap; }
   .adm-nav { order: 3; width: 100%; }
   .adm-cols-sale { grid-template-columns: minmax(0, 1fr); }
-  .adm-quotes > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .adm-quotes > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow-wrap: anywhere; }
+  .adm-quote-main, .adm-quote-event { grid-column: 1 / -1; }
+  .adm-game-row .adm-check { font-size: 0.82rem; }
+  .adm-game-row { column-gap: 12px; }
   .adm-game-row { flex-wrap: wrap; }
   .adm-game-name { flex-basis: calc(100% - 80px); }
   .adm-move { margin-left: auto; }

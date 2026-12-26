@@ -12,7 +12,7 @@ export default async function SummaryPage() {
   const todo = [
     !travel.costPerKm && { href: "/admin/traslado", text: "Cargá el costo por km para que el traslado se calcule solo." },
     !travel.originPlaceId && { href: "/admin/traslado", text: "Cargá desde dónde salen, así se calculan los km." },
-    unpriced > 0 && { href: "/admin/juegos", text: `${unpriced} juegos del cotizador no tienen precio y salen “a cotizar”.` },
+    unpriced > 0 && { href: "/admin/juegos", text: `${unpriced} juegos de la calculadora no tienen precio y salen “a cotizar”.` },
   ].filter((t): t is { href: string; text: string } => Boolean(t));
 
   return (
@@ -20,7 +20,7 @@ export default async function SummaryPage() {
       <h1>Resumen</h1>
       <div className="adm-stats">
         <div className="adm-stat"><span>Pedidos sin atender</span><b>{fresh.length}</b></div>
-        <div className="adm-stat"><span>En conversación</span><b>{formatPrice(summary.open)}</b></div>
+        <div className="adm-stat"><span>Ventas por cerrar</span><b>{formatPrice(summary.open)}</b></div>
         <div className="adm-stat"><span>Eventos de este mes</span><b>{formatPrice(summary.month)}</b></div>
         <div className="adm-stat"><span>Falta cobrar</span><b>{formatPrice(summary.owed)}</b></div>
       </div>

@@ -68,6 +68,9 @@ function toSelection({ items, durationMinutes }: QuoteRequest, config: SiteConfi
       const game = config.games.find((g) => g.id === gameId && g.inCalculator);
       if (!game) throw new QuoteError("Uno de los juegos ya no está disponible. Volvé a elegirlos.");
       if (!game.modes.length) return [gameId, null];
+      // Con un solo precio no hay nada que elegir: la página pudo quedar abierta
+      // desde antes de que el dueño lo cargara.
+      if (game.modes.length === 1) return [gameId, game.modes[0].name];
       if (!game.modes.some((m) => m.name === mode)) throw new QuoteError(`Elegí la modalidad de ${game.name}.`);
       return [gameId, mode];
     }),

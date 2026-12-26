@@ -50,7 +50,7 @@ export type GameConfig = {
   category: CategoryId;
   /** Se muestra en el catálogo de la home. */
   inCatalog: boolean;
-  /** Se puede elegir en el cotizador. */
+  /** Se puede elegir en la calculadora. */
   inCalculator: boolean;
   /** Precios por hora en ARS. Lista vacía = "a cotizar". */
   modes: GameMode[];

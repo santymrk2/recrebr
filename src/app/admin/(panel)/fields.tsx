@@ -53,7 +53,7 @@ export function Check({ label, checked, onChange }: { label: string; checked: bo
 
 export function SaveBar({ state, onSave }: { state: ReturnType<typeof useSave>; onSave: () => void }) {
   return (
-    <div className="adm-savebar">
+    <div className="adm-savebar" data-idle={!state.dirty && !state.message}>
       <span role="status" className={state.message && !state.message.ok ? "adm-error" : ""}>
         {state.message?.text ?? (state.dirty ? "Hay cambios sin guardar" : "")}
       </span>

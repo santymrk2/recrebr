@@ -76,6 +76,7 @@ export default async function HomePage() {
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" />
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" />
       <script dangerouslySetInnerHTML={{ __html: interactionsJs }} />
+      <script src="/legacy/scripts/games.js" defer />
     </>
   );
 }

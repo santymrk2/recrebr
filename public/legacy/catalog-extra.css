@@ -6,23 +6,23 @@
   overflow: hidden;
   background: var(--card);
 }
-/* ---------- Tarjetas de juegos (home): toda la card abre WhatsApp ---------- */
-.game-card-wa {
+/* ---------- Tarjetas de juegos (home): toda la card abre su ficha ---------- */
+.game-card-link {
   display: block;
   text-decoration: none;
   color: inherit;
 }
-.game-card-wa .game-photo {
+.game-card-link .game-photo {
   background: linear-gradient(
     150deg,
     color-mix(in srgb, var(--tone) 30%, var(--card)),
     color-mix(in srgb, var(--tone) 58%, var(--bg))
   );
 }
-.game-card-wa .game-body h3 {
+.game-card-link .game-body h3 {
   margin-bottom: 6px;
 }
-.game-card-wa .game-body p {
+.game-card-link .game-body p {
   margin: 0 0 10px;
 }
 /* Con foto: la imagen llena la card y el número queda como sticker arriba. */
@@ -37,7 +37,7 @@
   object-fit: cover;
   transition: transform 400ms ease;
 }
-.game-card-wa:hover .game-photo img {
+.game-card-link:hover .game-photo img {
   transform: scale(1.05);
 }
 .game-photo.has-photo .game-photo-index {
@@ -53,8 +53,197 @@
   box-shadow: 3px 4px 0 rgba(32, 18, 5, 0.18);
 }
 @media (prefers-reduced-motion: reduce) {
-  .game-card-wa:hover .game-photo img {
+  .game-card-link:hover .game-photo img {
     transform: none;
+  }
+}
+
+.game-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.game-more {
+  flex: none;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.game-card-link:hover .game-more {
+  text-decoration: underline;
+}
+.game-card-link:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* ---------- Ficha de cada juego (<dialog>) ---------- */
+.game-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 28px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 30px 80px rgba(32, 18, 5, 0.35);
+}
+.game-dialog[open] {
+  animation: game-dialog-in 240ms ease-out;
+}
+.game-dialog::backdrop {
+  background: rgba(24, 12, 0, 0.55);
+}
+@keyframes game-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+/* Sticky con alto 0: queda a mano aunque la ficha se scrollee. */
+.game-dialog-close {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 12px 12px -56px auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.game-gallery {
+  position: relative;
+  background: color-mix(in srgb, var(--tone) 40%, var(--card));
+}
+.game-gallery.is-empty {
+  display: grid;
+  place-items: center;
+  height: 180px;
+}
+.game-gallery-track {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.game-gallery-track::-webkit-scrollbar {
+  display: none;
+}
+.game-gallery-track li {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* contain: las fotos verticales se ven enteras, sobre el color del juego. */
+.game-gallery-track img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  max-height: 55dvh;
+  object-fit: contain;
+}
+.game-gallery-btn {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.game-gallery-btn.is-prev {
+  left: 12px;
+}
+.game-gallery-btn.is-next {
+  right: 12px;
+}
+.game-gallery-btn:disabled {
+  visibility: hidden;
+}
+.game-gallery-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.game-dialog :is(button, a, ul):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.game-dialog-body {
+  padding: 24px 26px 28px;
+}
+.game-dialog-body h3 {
+  margin: 0 0 8px;
+  font-size: 2.2rem;
+  font-weight: 400;
+}
+.game-dialog-tagline {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+.game-dialog-text {
+  margin: 16px 0 0;
+  color: var(--text-soft);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.game-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.game-ig {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 2px solid var(--orange);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.game-ig:hover {
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+}
+@media (max-width: 600px) {
+  .game-dialog-actions > a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-dialog[open] {
+    animation: none;
   }
 }
 

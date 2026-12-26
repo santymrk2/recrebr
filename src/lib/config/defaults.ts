@@ -1,17 +1,9 @@
 import { games as catalogGames } from "@/components/games.data";
+import { slugify } from "@/lib/slug";
 import type { CategoryId, GameConfig, GameMode, SiteConfig, Tone } from "./types";
 
 // Valores iniciales: rigen hasta que se guarda algo desde /admin, y también si
 // la base de datos no está configurada.
-
-export function slugify(name: string) {
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 const modes = (...list: [string, number][]): GameMode[] =>
   list.map(([name, pricePerHour]) => ({ name, pricePerHour }));
@@ -36,7 +28,7 @@ const catalogExtras: Record<string, { category: CategoryId; modes?: GameMode[] }
   "combo-a-medida": { category: "custom" },
 };
 
-// Juegos que hoy solo están en el cotizador (sin foto en el catálogo).
+// Juegos que hoy solo están en la calculadora (sin foto en el catálogo).
 function calculatorOnly(
   name: string,
   category: CategoryId,
@@ -68,6 +60,9 @@ const defaultGames: GameConfig[] = [
       detail: game.detail,
       tone: game.tone as Tone,
       ...(game.photo ? { photo: game.photo } : {}),
+      ...(game.gallery ? { gallery: game.gallery } : {}),
+      ...(game.instagramUrl ? { instagramUrl: game.instagramUrl } : {}),
+      ...(game.description ? { description: game.description } : {}),
       category: extra?.category ?? "custom",
       inCatalog: true,
       inCalculator: true,

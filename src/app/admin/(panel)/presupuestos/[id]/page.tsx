@@ -53,7 +53,7 @@ export default async function QuotePage({ params }: { params: { id: string } }) 
             </ul>
           </section>
         </div>
-        <SaleForm key={`${quote.id}-${quote.status}`} quote={quote} />
+        <SaleForm quote={quote} />
       </div>
     </>
   );
