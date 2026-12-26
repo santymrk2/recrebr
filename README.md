@@ -1,7 +1,7 @@
 # B&R Recreación e Inflables — sitio
 
 Landing de una sola página en Next.js (App Router). No tiene backend: cada
-juego y cada botón de contacto abre WhatsApp con un mensaje prearmado.
+botón de contacto abre WhatsApp con un mensaje prearmado.
 
 ## Estructura
 
@@ -10,6 +10,10 @@ juego y cada botón de contacto abre WhatsApp con un mensaje prearmado.
   inyectan como HTML. Las tarjetas de juegos se renderizan en el servidor
   (`src/components/gamesMarkup.ts`) dentro de `#catalog-root`.
 - `src/components/games.data.ts`: la lista de juegos (nombre, bajada, detalle).
+  Cada juego tiene una ficha que se abre al tocar su tarjeta, con link directo
+  `/#juego-<id>`. Para la ficha se puede cargar `gallery` (más fotos),
+  `description` (texto largo) e `instagramUrl` (post o reel del juego).
+- `public/legacy/scripts/games.js`: abre y cierra las fichas y mueve las fotos.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
   redes, JSON-LD de LocalBusiness). Se cambian ahí.
 - `src/app/opengraph-image.tsx` / `icon.tsx`: preview al compartir y favicon.

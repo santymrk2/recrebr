@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { renderFaqMarkup } from "@/components/faqMarkup";
+import { games } from "@/components/games.data";
 import { renderGamesMarkup } from "@/components/gamesMarkup";
 import { buildFaqJsonLd, buildLocalBusinessJsonLd } from "@/lib/site";
 
@@ -18,7 +19,8 @@ function fillMount(markup: string, mount: string, html: string) {
   if (!markup.includes(mount)) {
     throw new Error(`markup.html: no se encontró el mount point ${mount}`);
   }
-  return markup.replace(mount, mount.replace("></div>", `>${html}</div>`));
+  // Con funciones: en un string de reemplazo, un "$" del contenido se interpreta.
+  return markup.replace(mount, () => mount.replace("></div>", () => `>${html}</div>`));
 }
 
 // Las tarjetas de juegos y las preguntas frecuentes se renderizan en el
@@ -27,7 +29,7 @@ function fillMount(markup: string, mount: string, html: string) {
 // ejecutar JS para ver el catálogo.
 function buildMarkup() {
   let markup = readLegacyFile("markup.html");
-  markup = fillMount(markup, CATALOG_MOUNT, renderGamesMarkup());
+  markup = fillMount(markup, CATALOG_MOUNT, renderGamesMarkup(games));
   markup = fillMount(markup, FAQ_MOUNT, renderFaqMarkup());
   return markup;
 }
@@ -72,6 +74,7 @@ export default function HomePage() {
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" />
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" />
       <script dangerouslySetInnerHTML={{ __html: interactionsJs }} />
+      <script src="/legacy/scripts/games.js" defer />
     </>
   );
 }
