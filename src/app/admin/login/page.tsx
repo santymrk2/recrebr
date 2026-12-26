@@ -10,6 +10,8 @@ export default function LoginPage() {
     !hasDatabase() && "TURSO_DATABASE_URL (la base de datos de Turso)",
     !hasAdminPassword() && "ADMIN_PASSWORD (tu contraseña, de 10 caracteres o más)",
   ].filter(Boolean);
+  // Cada variable de Vercel se activa por entorno: se nombra el que falta.
+  const environment = { preview: "Preview", production: "Production" }[process.env.VERCEL_ENV ?? ""];
   if (!missing.length && isAdmin()) redirect("/admin");
   return (
     <main className="adm-login">
@@ -18,8 +20,9 @@ export default function LoginPage() {
         <h1>Panel</h1>
         {missing.length ? (
           <>
-            <p>Para usar el panel falta configurar en Vercel:</p>
+            <p>Para usar el panel falta configurar en Vercel{environment && `, en el entorno ${environment}`}:</p>
             <ul>{missing.map((m) => <li key={String(m)}>{m}</li>)}</ul>
+            <p>Después hay que volver a deployar.</p>
           </>
         ) : (
           <LoginForm />
