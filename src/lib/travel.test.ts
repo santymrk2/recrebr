@@ -77,3 +77,13 @@ test("sin clave avisa que el buscador no está disponible", async () => {
   delete process.env.GOOGLE_MAPS_API_KEY;
   await assert.rejects(searchPlaces("Pilar", "session-1"), MapsUnavailableError);
 });
+
+test("informa el motivo que da Google cuando rechaza la clave", async () => {
+  const reject = (error: object) => {
+    globalThis.fetch = (async () => Response.json({ error }, { status: 403 })) as typeof fetch;
+  };
+  reject({ status: "PERMISSION_DENIED", details: [{ reason: "SERVICE_DISABLED" }] });
+  await assert.rejects(searchPlaces("Pilar", "session-1"), { reason: "SERVICE_DISABLED" });
+  reject({ status: "PERMISSION_DENIED" });
+  await assert.rejects(searchPlaces("Pilar", "session-1"), { reason: "PERMISSION_DENIED" });
+});

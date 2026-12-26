@@ -7,7 +7,31 @@ import {
 
 // Solo servidor: usa GOOGLE_MAPS_API_KEY, que nunca tiene que llegar al navegador.
 
-export class MapsUnavailableError extends Error {}
+export class MapsUnavailableError extends Error {
+  // Código corto para que el panel explique qué hay que corregir en Google Cloud.
+  constructor(
+    readonly reason: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const mapsErrorReason = (error: unknown) =>
+  error instanceof MapsUnavailableError ? error.reason : "UNKNOWN";
+
+// Google manda el motivo exacto en details (API_KEY_INVALID, SERVICE_DISABLED…)
+// y, si no, uno más general en status (PERMISSION_DENIED, RESOURCE_EXHAUSTED…).
+function readReason(body: string) {
+  try {
+    const { error } = JSON.parse(body) as {
+      error?: { status?: string; details?: { reason?: string }[] };
+    };
+    return error?.details?.find((detail) => detail.reason)?.reason ?? error?.status ?? "UNKNOWN";
+  } catch {
+    return "UNKNOWN";
+  }
+}
 
 type LatLng = { latitude: number; longitude: number };
 
@@ -16,8 +40,9 @@ const AMBA_CENTER: LatLng = { latitude: -34.6, longitude: -58.45 };
 const BIAS_RADIUS_M = 50_000;
 
 async function callGoogle<T>(url: string, fieldMask: string, body?: unknown): Promise<T> {
-  const key = process.env.GOOGLE_MAPS_API_KEY;
-  if (!key) throw new MapsUnavailableError("Falta GOOGLE_MAPS_API_KEY");
+  // trim: al pegar la clave en Vercel es fácil sumar un espacio o un salto de línea.
+  const key = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  if (!key) throw new MapsUnavailableError("MISSING_KEY", "Falta GOOGLE_MAPS_API_KEY");
 
   let res: Response;
   try {
@@ -33,10 +58,11 @@ async function callGoogle<T>(url: string, fieldMask: string, body?: unknown): Pr
       signal: AbortSignal.timeout(8000),
     });
   } catch (error) {
-    throw new MapsUnavailableError(`Google Maps no respondió: ${String(error)}`);
+    throw new MapsUnavailableError("NO_RESPONSE", `Google Maps no respondió: ${String(error)}`);
   }
   if (!res.ok) {
-    throw new MapsUnavailableError(`Google Maps respondió ${res.status}: ${await res.text()}`);
+    const body = await res.text();
+    throw new MapsUnavailableError(readReason(body), `Google Maps respondió ${res.status}: ${body}`);
   }
   return (await res.json()) as T;
 }
@@ -111,7 +137,7 @@ export async function quoteTravel(
     `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?${params}`,
     "formattedAddress,location",
   );
-  if (!place.location) throw new MapsUnavailableError("El lugar no tiene coordenadas");
+  if (!place.location) throw new MapsUnavailableError("NO_LOCATION", "El lugar no tiene coordenadas");
 
   // Si solo falla la ruta, el lugar sigue siendo válido y el traslado se cotiza a mano.
   let km: number | null = null;

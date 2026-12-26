@@ -23,6 +23,12 @@ type Props = {
 const SEARCH_DELAY_MS = 300;
 const MIN_CHARS = 3;
 
+class RequestError extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+  }
+}
+
 export function LocationPicker({ value, onChange, label = "¿Dónde es el evento?", hideLabel, disabled, purpose = "event" }: Props) {
   const id = useId();
   const [text, setText] = useState(value?.address ?? "");
@@ -30,6 +36,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [status, setStatus] = useState<"idle" | "searching" | "quoting" | "empty" | "unavailable">("idle");
+  const [reason, setReason] = useState("");
   // Google agrupa la búsqueda y la elección en una sesión para facturarlas juntas.
   const session = useRef<string | null>(null);
   const search = useRef<AbortController | null>(null);
@@ -61,7 +68,8 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
     return session.current;
   }
 
-  function fallBackToManual(address: string) {
+  function fallBackToManual(address: string, error: unknown) {
+    setReason(error instanceof RequestError ? error.reason : "NO_RESPONSE");
     setOpen(false);
     setSuggestions([]);
     setStatus("unavailable");
@@ -72,7 +80,10 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
     const controller = new AbortController();
     search.current = controller;
     const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { reason?: string } | null;
+      throw new RequestError(body?.reason ?? "UNKNOWN");
+    }
     const data = (await res.json()) as T;
     controller.signal.throwIfAborted();
     return data;
@@ -91,7 +102,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
       setOpen(data.suggestions.length > 0);
       setStatus(data.suggestions.length ? "idle" : "empty");
     } catch (error) {
-      if ((error as Error).name !== "AbortError") fallBackToManual(query);
+      if ((error as Error).name !== "AbortError") fallBackToManual(query, error);
     }
   }
 
@@ -127,7 +138,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
       // Se conserva el nombre elegido: formattedAddress pierde el del salón o club.
       onChange({ ...location, address });
     } catch (error) {
-      if ((error as Error).name !== "AbortError") fallBackToManual(address);
+      if ((error as Error).name !== "AbortError") fallBackToManual(address, error);
     }
   }
 
@@ -194,7 +205,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
         </div>
       </div>
       <p className={styles.status} id={`${id}-status`} role="status">
-        {statusText(status, value, text, purpose)}
+        {statusText(status, value, text, purpose, reason)}
       </p>
     </div>
   );
@@ -205,11 +216,12 @@ function statusText(
   value: EventLocation | null,
   text: string,
   purpose: "event" | "origin",
+  reason: string,
 ) {
   if (status === "searching") return "Buscando…";
   if (purpose === "origin" && status !== "empty") {
     if (status === "quoting") return "Buscando la dirección…";
-    if (status === "unavailable") return "El buscador no está disponible. Escribí la dirección completa.";
+    if (status === "unavailable") return `El buscador no funciona: ${explainReason(reason)} Mientras tanto, podés escribir la dirección completa.`;
     if (value) return "";
   }
   if (status === "quoting") return "Calculando la distancia…";
@@ -221,4 +233,30 @@ function statusText(
   if (value.km === null) return "Traslado: a cotizar.";
   if (value.travelCost === null) return `A ${formatKm(value.km)}. Traslado: a cotizar.`;
   return `A ${formatKm(value.km)}. Traslado: $${value.travelCost.toLocaleString("es-AR")}.`;
+}
+
+// Solo se muestra en el panel: qué tiene que corregir el dueño en Google o Vercel.
+function explainReason(reason: string) {
+  switch (reason) {
+    case "MISSING_KEY":
+      return "falta GOOGLE_MAPS_API_KEY en Vercel, o se agregó después del último deploy.";
+    case "API_KEY_INVALID":
+      return "Google no reconoce la clave. Revisá que esté bien copiada en Vercel.";
+    case "SERVICE_DISABLED":
+      return "falta habilitar “Places API (New)” en Google Cloud.";
+    case "API_KEY_SERVICE_BLOCKED":
+      return "la clave no tiene permitida “Places API (New)” en sus restricciones de API.";
+    case "API_KEY_HTTP_REFERRER_BLOCKED":
+    case "API_KEY_IP_ADDRESS_BLOCKED":
+    case "API_KEY_ANDROID_APP_BLOCKED":
+    case "API_KEY_IOS_APP_BLOCKED":
+      return "la clave está restringida por aplicación. En Google Cloud elegí “Ninguna” en ese tipo de restricción.";
+    case "BILLING_DISABLED":
+      return "falta asociar una cuenta de facturación al proyecto de Google Cloud.";
+    case "RATE_LIMIT_EXCEEDED":
+    case "RESOURCE_EXHAUSTED":
+      return "se llegó al límite de uso que pusiste en las cuotas de Google Cloud.";
+    default:
+      return `hubo un error de conexión con Google (${reason}).`;
+  }
 }
