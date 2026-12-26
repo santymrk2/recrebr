@@ -14,6 +14,9 @@ juego y cada botón de contacto abre WhatsApp con un mensaje prearmado.
   presupuesto). Los precios, modalidades y beneficios iniciales están en
   `src/lib/config/defaults.ts` y el cálculo en `src/lib/quote.ts`. El pedido se
   manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
+- `src/lib/travel.ts`, `googleMaps.ts`, `travelConfig.ts`: costo de traslado
+  (km en auto desde la base por precio por km). `src/components/LocationPicker.tsx`
+  es el campo de dirección; usa `/api/ubicaciones` y `/api/traslado`.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
   redes, JSON-LD de LocalBusiness). Se cambian ahí.
 - `src/app/opengraph-image.tsx` / `icon.tsx`: preview al compartir y favicon.
@@ -35,3 +38,8 @@ Configurar en el proyecto de Vercel:
 No hace falta ninguna variable: el dominio canónico (`recrebr.com.ar`) y el
 WhatsApp tienen valores por defecto. Opcionales: `NEXT_PUBLIC_SITE_URL` y
 `NEXT_PUBLIC_WHATSAPP_NUMBER`.
+
+Para cobrar el traslado por distancia: `GOOGLE_MAPS_API_KEY` (con "Places API
+(New)" y "Routes API"), `TRAVEL_ORIGIN_LAT`, `TRAVEL_ORIGIN_LNG`,
+`TRAVEL_ORIGIN_LABEL` y `TRAVEL_COST_PER_KM`. Si falta algo, el traslado queda
+"a cotizar". Conviene poner un tope diario de uso a la clave en Google Cloud.

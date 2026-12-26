@@ -112,7 +112,8 @@ export function travelFor(quote: Quote, place: EventLocation | null): Travel {
   const km = place?.km ?? null;
   const isFree = benefits.some(({ maxKm }) => maxKm === undefined || (km !== null && km <= maxKm));
   if (isFree) return { status: "free", cost: 0, maybeFree: undefined };
-  if (place && place.travelCost !== null) return { status: "priced", cost: place.travelCost, maybeFree: undefined };
+  if (place && place.travelCost !== null)
+    return { status: "priced", cost: place.travelCost, maybeFree: undefined };
   return { status: "pending", cost: 0, maybeFree: km === null ? benefits[0] : undefined };
 }
 

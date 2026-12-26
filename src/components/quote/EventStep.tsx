@@ -237,7 +237,10 @@ export function EventStep({ initial, onBack, onDone }: Props) {
 
       {part === 1 && (
         <>
-          <Fieldset legend="¿Dónde es?" {...fieldProps("place", "Elegí un lugar de la lista o marcá “Todavía no sé”.")}>
+          <Fieldset
+            legend="¿Dónde es?"
+            {...fieldProps("place", "Elegí un lugar de la lista o marcá “Todavía no sé”.")}
+          >
             {!form.noPlace && (
               <LocationPicker
                 label="Dirección, salón o barrio"
