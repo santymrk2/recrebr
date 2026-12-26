@@ -148,6 +148,7 @@ body:has(> .adm) { margin: 0; }
 .adm-game-edit { display: grid; gap: 16px; margin-top: 14px; padding: 20px 0 6px; border-top: 1px solid var(--line); }
 .adm-mode { align-items: end; justify-items: start; }
 .adm-mode > .adm-field { width: 100%; }
+.adm-mode > .adm-field:last-child { grid-column: 1 / -1; } /* "Qué incluye" va debajo, a todo el ancho */
 .adm-mode .adm-link { min-height: 44px; }
 .adm-game-edit > h3 { margin-top: 8px; }
 .adm-game-edit > .adm-btn, .adm-game-edit > .adm-link { justify-self: start; }

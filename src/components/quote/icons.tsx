@@ -76,6 +76,13 @@ export const CloseIcon = () => (
   </Svg>
 );
 
+export const InfoIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-5M12 8h.01" />
+  </Svg>
+);
+
 export const LockIcon = () => (
   <Svg size={18}>
     <rect x="5" y="11" width="14" height="10" rx="2" />

@@ -40,7 +40,12 @@ export const CATEGORY_TONES: Record<CategoryId, Tone> = {
 /** `src` es siempre una ruta del sitio: /games/… o /fotos/<id> (subida en /admin). */
 export type Photo = { src: string; alt: string };
 
-export type GameMode = { name: string; pricePerHour: number };
+export type GameMode = {
+  name: string;
+  pricePerHour: number;
+  /** Qué incluye. Sin texto, la calculadora no muestra el ícono de info. */
+  description?: string;
+};
 
 export type GameConfig = {
   /** Slug estable: es la referencia que guardan los presupuestos. */

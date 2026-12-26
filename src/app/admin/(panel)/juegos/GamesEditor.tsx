@@ -116,6 +116,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                         <TextField label="Modalidad" maxLength={40} value={m.name} onChange={(name) => set({ name })} />
                         <NumberField label="Precio" prefix="$" value={m.pricePerHour || null} onChange={(v) => set({ pricePerHour: v ?? 0 })} />
                         <button type="button" className="adm-link adm-danger" onClick={() => update(g.key, { modes: g.modes.filter((_, k) => k !== i) })}>Quitar</button>
+                        <TextField label="Qué incluye" maxLength={200} value={m.description ?? ""} onChange={(description) => set({ description })} />
                       </div>
                     );
                   })}
