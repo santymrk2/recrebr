@@ -77,10 +77,8 @@ export function BudgetStep({ quote, pricing, minutes, event, onEditGames, onEdit
             date: details.date || null,
           },
           location: details.place && {
-            placeId: details.place.placeId,
-            address: details.place.address,
-            lat: details.place.lat,
-            lng: details.place.lng,
+            localityId: details.place.localityId,
+            street: details.place.street,
           },
           customer: { name: details.name, phone: details.phone },
           website: honeypot.current?.value ?? "",

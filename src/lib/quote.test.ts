@@ -7,10 +7,10 @@ import type { EventLocation } from "./travel";
 const { games, pricing } = defaultConfig;
 const quote = (selection: Selection, minutes = 60) => buildQuote(games, pricing, selection, minutes);
 const place = (km: number | null, travelCost: number | null): EventLocation => ({
-  placeId: "p",
-  address: "Calle 1",
-  lat: null,
-  lng: null,
+  localityId: "06638040",
+  locality: "Pilar",
+  street: "",
+  address: "Pilar",
   km,
   travelCost,
 });

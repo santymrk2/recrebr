@@ -104,7 +104,6 @@ export function EventStep({ initial, onBack, onDone }: Props) {
   const current = parts[part];
 
   const update = (field: Field, changes: Partial<Form>) => {
-    // Con función: el buscador de direcciones avisa después de esperar a la red.
     setForm((latest) => ({ ...latest, ...changes }));
     setErrors((latest) => latest.filter((item) => item !== field));
   };
@@ -127,7 +126,7 @@ export function EventStep({ initial, onBack, onDone }: Props) {
     if (!errors.length) return;
     const field = formRef.current?.querySelector(`[data-field="${errors[0]}"]`);
     field?.scrollIntoView({ block: "center" });
-    field?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus({ preventScroll: true });
+    field?.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled)")?.focus({ preventScroll: true });
     // Solo al intentar avanzar: corregir un campo no debe mover el foco.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errors.length > 0]);
@@ -225,11 +224,9 @@ export function EventStep({ initial, onBack, onDone }: Props) {
         <>
           <Fieldset
             legend="¿Dónde es?"
-            {...fieldProps("place", "Elegí un lugar de la lista o marcá “Todavía no sé”.")}
+            {...fieldProps("place", "Elegí la provincia y la localidad, o marcá “Todavía no sé”.")}
           >
             <LocationPicker
-              label="Dirección del evento"
-              hideLabel
               disabled={form.noPlace}
               value={form.place}
               onChange={(place) => update("place", { place })}
