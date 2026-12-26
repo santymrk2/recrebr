@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { formatDay, formatMoment, formatPrice } from "@/lib/format";
-import { countByStatus, listQuotes } from "@/lib/quotes/store";
+import { formatDay, formatPrice } from "@/lib/format";
+import { listQuotes } from "@/lib/quotes/store";
 import { STATUSES } from "@/lib/quotes/types";
 import { StatusSelect } from "./StatusSelect";
 
@@ -12,8 +12,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
   requireAdmin();
   const status = STATUSES.find((s) => s.id === one(searchParams.estado))?.id;
   const search = one(searchParams.q).slice(0, 80);
-  const [quotes, counts] = await Promise.all([listQuotes({ status, search }), countByStatus()]);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const quotes = await listQuotes({ status, search });
   const tab = (id?: string) => {
     const params = new URLSearchParams({ ...(id ? { estado: id } : {}), ...(search ? { q: search } : {}) });
     return `/admin/presupuestos${params.size ? `?${params}` : ""}`;
@@ -28,10 +27,10 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
         </form>
       </div>
       <nav className="adm-tabs" aria-label="Etapas">
-        <Link href={tab()} aria-current={status ? undefined : "page"}>Todos <small>{total}</small></Link>
+        <Link href={tab()} aria-current={status ? undefined : "page"}>Todos</Link>
         {STATUSES.map((s) => (
           <Link key={s.id} href={tab(s.id)} aria-current={status === s.id ? "page" : undefined}>
-            {s.name} <small>{counts[s.id] ?? 0}</small>
+            {s.name}
           </Link>
         ))}
       </nav>
@@ -40,8 +39,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
           {quotes.map((q) => (
             <li key={q.id} className="adm-card">
               <Link className="adm-quote-main" href={`/admin/presupuestos/${q.id}`}>
-                <b>{q.customerName}</b>
-                <small>Nº {q.id} · {formatMoment(q.createdAt)}</small>
+                <span><b>{q.customerName}</b> <small>Nº {q.id}</small></span>
                 <span>{q.details.items.map((i) => i.name).join(", ")}</span>
               </Link>
               <div className="adm-quote-event">
@@ -55,7 +53,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
         </ul>
       ) : (
         <p className="adm-card adm-muted">
-          {search || status ? "No hay presupuestos con ese filtro." : "Cuando un cliente pida un presupuesto en la web, aparece acá."}
+          {search || status ? "No hay presupuestos que coincidan." : "Todavía no hay presupuestos."}
         </p>
       )}
       {quotes.length === 300 && <p className="adm-muted">Se muestran los últimos 300. Usá el buscador para encontrar anteriores.</p>}

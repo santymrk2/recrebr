@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { Benefit, PricingConfig } from "@/lib/config/types";
 import { formatMinutes } from "@/lib/format";
@@ -23,7 +24,7 @@ export function PricingEditor({ initial }: { initial: PricingConfig }) {
   return (
     <>
       <h1>Precios</h1>
-      <p className="adm-muted">El precio de cada juego se cambia en Juegos. Acá van las reglas generales.</p>
+      <p className="adm-muted">El precio de cada juego se cambia en <Link href="/admin/juegos">Juegos</Link>.</p>
       <section className="adm-card adm-stack">
         <h2>Descuento por combo</h2>
         <NumberField
@@ -51,17 +52,16 @@ export function PricingEditor({ initial }: { initial: PricingConfig }) {
       </section>
       <section className="adm-card adm-stack">
         <h2>Beneficios</h2>
-        <p className="adm-muted">Se desbloquean cuando el total de juegos supera el monto.</p>
         {pricing.benefits.map((b, i) => (
           <div className="adm-benefit" key={i}>
             <div className="adm-grid">
-              <NumberField label="Superando" prefix="$" value={b.above} onChange={(v) => benefit(i, { above: v ?? 0 })} />
+              <NumberField label="Si los juegos suman más de" prefix="$" value={b.above} onChange={(v) => benefit(i, { above: v ?? 0 })} />
               <label className="adm-field"><span>Tipo</span>
                 <select value={b.kind} onChange={(e) => benefit(i, { kind: e.target.value as Benefit["kind"] })}>
                   {Object.entries(KINDS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
               </label>
-              <TextField label="Qué se lleva" maxLength={100} value={b.label} onChange={(label) => benefit(i, { label })} />
+              <TextField label="Qué recibe el cliente" maxLength={100} value={b.label} onChange={(label) => benefit(i, { label })} />
               <TextField label="Nombre corto" maxLength={40} value={b.short} onChange={(short) => benefit(i, { short })} />
               {b.kind === "freeTravel" && (
                 <NumberField label="Hasta" suffix="km" value={b.maxKm ?? null} onChange={(v) => benefit(i, { maxKm: v ?? undefined })} hint="Vacío = a cualquier distancia." />

@@ -13,6 +13,9 @@ type Props = {
   value: EventLocation | null;
   onChange: (value: EventLocation | null) => void;
   label?: string;
+  /** Cuando el título del campo ya dice lo mismo: queda solo para lectores de pantalla. */
+  hideLabel?: boolean;
+  disabled?: boolean;
   /** "origin": la usa el panel para la dirección de salida, sin textos de cotización. */
   purpose?: "event" | "origin";
 };
@@ -20,13 +23,13 @@ type Props = {
 const SEARCH_DELAY_MS = 300;
 const MIN_CHARS = 3;
 
-export function LocationPicker({ value, onChange, label = "¿Dónde es el evento?", purpose = "event" }: Props) {
+export function LocationPicker({ value, onChange, label = "¿Dónde es el evento?", hideLabel, disabled, purpose = "event" }: Props) {
   const id = useId();
   const [text, setText] = useState(value?.address ?? "");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [status, setStatus] = useState<"idle" | "quoting" | "empty" | "unavailable">("idle");
+  const [status, setStatus] = useState<"idle" | "searching" | "quoting" | "empty" | "unavailable">("idle");
   // Google agrupa la búsqueda y la elección en una sesión para facturarlas juntas.
   const session = useRef<string | null>(null);
   const search = useRef<AbortController | null>(null);
@@ -37,6 +40,16 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
     search.current?.abort();
   }
   useEffect(() => cancelPending, []);
+
+  // Al marcar "Todavía no sé" se descarta lo escrito y la búsqueda en curso.
+  useEffect(() => {
+    if (!disabled) return;
+    cancelPending();
+    setText("");
+    setSuggestions([]);
+    setOpen(false);
+    setStatus("idle");
+  }, [disabled]);
 
   // El padre puede restaurar una ubicación guardada después del primer render.
   useEffect(() => {
@@ -94,6 +107,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
     }
     const query = next.trim();
     if (query.length >= MIN_CHARS) {
+      if (status !== "unavailable") setStatus("searching");
       timer.current = setTimeout(() => runSearch(query), SEARCH_DELAY_MS);
     }
   }
@@ -133,7 +147,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
 
   return (
     <div className={styles.picker}>
-      <label className={styles.label} htmlFor={id}>
+      <label className={hideLabel ? "sr-only" : styles.label} htmlFor={id}>
         {label}
       </label>
       <div className={styles.field}>
@@ -149,6 +163,7 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
           aria-describedby={`${id}-status`}
           autoComplete="off"
           placeholder="Calle y número, club, salón o barrio"
+          disabled={disabled}
           value={text}
           onChange={(event) => handleInput(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -186,11 +201,12 @@ export function LocationPicker({ value, onChange, label = "¿Dónde es el evento
 }
 
 function statusText(
-  status: "idle" | "quoting" | "empty" | "unavailable",
+  status: "idle" | "searching" | "quoting" | "empty" | "unavailable",
   value: EventLocation | null,
   text: string,
   purpose: "event" | "origin",
 ) {
+  if (status === "searching") return "Buscando…";
   if (purpose === "origin" && status !== "empty") {
     if (status === "quoting") return "Buscando la dirección…";
     if (status === "unavailable") return "El buscador no está disponible. Escribí la dirección completa.";

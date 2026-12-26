@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { GiftIcon } from "@/components/quote/icons";
 import { QuoteLines } from "@/components/quote/QuoteLines";
 import type { PricingConfig } from "@/lib/config/types";
 import {
@@ -53,17 +52,12 @@ export function BudgetStep({ quote, pricing, minutes, event, onEditGames, onEdit
     quote.pendingCount > 0 && (quote.pendingCount === 1 ? "1 juego" : `${quote.pendingCount} juegos`),
     travel.status === "pending" && "el traslado",
   ].filter(Boolean);
-  // El traslado gratis no se ofrece como meta si el lugar queda fuera del límite.
-  const km = event?.place?.km ?? null;
-  const next = quote.next;
-  const nextIsReachable = !(next?.maxKm !== undefined && km !== null && km > next.maxKm);
-
   const travelNote = {
-    free: "Beneficio desbloqueado",
-    priced: event?.place ? formatPlace(event.place) : "",
+    free: "",
+    priced: "",
     pending: travel.maybeFree
       ? `Gratis hasta ${travel.maybeFree.maxKm} km: lo confirmamos con tu dirección`
-      : "Lo calculamos según la distancia",
+      : "",
   }[travel.status];
 
   const send = async (details: EventDetails) => {
@@ -104,7 +98,6 @@ export function BudgetStep({ quote, pricing, minutes, event, onEditGames, onEdit
 
   return (
     <div className="wrap cz-narrow">
-      <p className="kicker">Último paso</p>
       <h1 className="cz-title display">Tu presupuesto</h1>
 
       <div className="cz-card">
@@ -143,7 +136,6 @@ export function BudgetStep({ quote, pricing, minutes, event, onEditGames, onEdit
             <li key={benefit.label} className="cz-saving">
               <span className="cz-line-name">
                 <strong>{benefit.label}</strong>
-                <small>Beneficio desbloqueado</small>
               </span>
               <span className="cz-line-price">Gratis</span>
             </li>
@@ -151,7 +143,7 @@ export function BudgetStep({ quote, pricing, minutes, event, onEditGames, onEdit
           <li className={travel.status === "free" ? "cz-saving" : undefined}>
             <span className="cz-line-name">
               <strong>Traslado</strong>
-              <small>{travelNote}</small>
+              {travelNote && <small>{travelNote}</small>}
             </span>
             <span className="cz-line-price">
               {travel.status === "free" && "Gratis"}
@@ -178,18 +170,6 @@ export function BudgetStep({ quote, pricing, minutes, event, onEditGames, onEdit
           <p className="cz-note">Falta sumar {pending.join(" y ")}: te lo confirmamos nosotros.</p>
         )}
       </div>
-
-      {next && nextIsReachable && (
-        <p className="cz-nudge">
-          <GiftIcon />
-          <span>
-            Superando <strong>{formatPrice(next.above)}</strong> en juegos te llevás: {next.label}.{" "}
-            <button type="button" onClick={onEditGames}>
-              Ver juegos
-            </button>
-          </span>
-        </p>
-      )}
 
       <input
         ref={honeypot}

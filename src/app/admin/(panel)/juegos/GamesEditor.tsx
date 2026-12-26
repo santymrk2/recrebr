@@ -55,7 +55,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
       <div className="adm-head">
         <div>
           <h1>Juegos</h1>
-          <p className="adm-muted">El orden de esta lista es el orden en que se ven en la web.</p>
+          <p className="adm-muted">En la web se ven en este orden.</p>
         </div>
         <button type="button" className="adm-btn adm-btn-alt" onClick={add}>Agregar juego</button>
       </div>
@@ -88,18 +88,17 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                         {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
                     </label>
-                    <TextField label="Bajada" maxLength={160} value={g.tagline} onChange={(tagline) => update(g.key, { tagline })} />
+                    <TextField label="Resumen" maxLength={160} value={g.tagline} onChange={(tagline) => update(g.key, { tagline })} />
                     <TextField label="Detalle" maxLength={120} value={g.detail} onChange={(detail) => update(g.key, { detail })} hint="Ej.: Exterior · por equipos" />
                     <label className="adm-field"><span>Color</span>
                       <select value={g.tone} onChange={(e) => update(g.key, { tone: e.target.value as Tone })}>
                         {Object.entries(TONE_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                       </select>
                     </label>
-                    <TextField label="Link de Instagram" maxLength={300} value={g.instagramUrl ?? ""} onChange={(instagramUrl) => update(g.key, { instagramUrl })} hint="Un post o reel con el juego en acción." />
+                    <TextField label="Link de Instagram" maxLength={300} value={g.instagramUrl ?? ""} onChange={(instagramUrl) => update(g.key, { instagramUrl })} />
                   </div>
                   <label className="adm-field"><span>Descripción</span>
                     <textarea rows={4} maxLength={2000} value={g.description ?? ""} onChange={(e) => update(g.key, { description: e.target.value })} />
-                    <small>Se lee en la ficha del juego.</small>
                   </label>
                   <h3>Fotos</h3>
                   <PhotosField

@@ -205,14 +205,12 @@ function SentStep({
 }) {
   return (
     <div className="wrap cz-narrow">
-      <p className="kicker">Pedido enviado</p>
-      <h1 className="cz-title display">¡Ya lo tenemos!</h1>
+      <h1 className="cz-title display">Pedido enviado</h1>
       <div className="cz-card">
-        <p className="cz-hint">Tu número de presupuesto</p>
+        <p className="cz-hint">Número de presupuesto</p>
         <p className="cz-sent-number display">{number}</p>
         <p className="cz-event">
-          Lo revisamos y te escribimos al {phone} con la disponibilidad y el precio final. Todavía no es una
-          reserva.
+          Te escribimos al {phone} con la disponibilidad y el precio final. Todavía no es una reserva.
         </p>
       </div>
       <button type="button" className="cz-btn cz-btn-soft cz-btn-send" onClick={onRestart}>
