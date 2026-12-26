@@ -29,7 +29,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   beneficios y el traslado se calculan por día (`sumDays`). El pedido se
   manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
 - `src/components/island`: la isla 3D. Está en la sección "Juegos" de la home
-  (los del catálogo) y se abre al enviar el pedido (todos los publicados), con el color de su categoría (`CATEGORY_TONES`). Cada juego
+  (los del catálogo) y se abre al enviar el pedido (todos los publicados), con el
+  color de su categoría (`CATEGORY_TONES`). Cada juego
   tiene su miniatura en `models.ts`, por id; uno nuevo cargado en el panel sale
   como castillo inflable (o pileta, si es acuático) hasta que se le haga la suya.
   En local y en los previews, `/calculadora/isla` la abre sin mandar un pedido.
