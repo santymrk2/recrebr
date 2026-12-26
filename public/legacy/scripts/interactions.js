@@ -222,8 +222,8 @@
           ".bottom-nav a, .drawer-nav a",
         );
         // "preguntas" no tiene link en el nav: está en la lista para que al llegar
-        // ahí se apague el activo anterior en vez de quedar "Experiencias".
-        ["hero-wrap", "nosotros", "proceso", "servicios", "juegos", "preguntas"].forEach(
+        // ahí se apague el activo anterior en vez de quedar "Juegos".
+        ["hero-wrap", "nosotros", "proceso", "juegos", "preguntas"].forEach(
           (id) => {
             const target = document.getElementById(id);
             if (!target) return;
