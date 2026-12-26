@@ -58,6 +58,9 @@ Configurar en el proyecto de Vercel:
   se cargan en `/admin/traslado`. Mientras falte esa dirección, `/calculadora`
   está cerrada y ofrece WhatsApp.
 
+Para probar en un preview, cada variable tiene que estar activada también en el
+entorno "Preview". Los cambios de variables valen recién en el próximo deploy.
+
 El panel se abre en `dashboard.recrebr.com.ar`: hay que agregar ese dominio al
 mismo proyecto (Settings > Domains) y crear el registro CNAME que indica Vercel.
 `recrebr.com.ar/admin` redirige ahí (ver `next.config.mjs`). En local y en los
