@@ -1,52 +1,43 @@
 "use client";
 
 import { useState } from "react";
-import { LocationPicker } from "@/components/LocationPicker";
-import type { EventLocation, TravelConfig } from "@/lib/travel";
+import type { TravelConfig } from "@/lib/travel";
 import { saveSection } from "../../actions";
-import { Check, NumberField, SaveBar } from "../fields";
+import { Check, NumberField, SaveBar, TextField } from "../fields";
 import { useSave } from "../useSave";
+import { KmTable } from "./KmTable";
 
-// Guardar la dirección abre la calculadora: "Avenida" sola no alcanza.
-const looksComplete = (address: string) => /\p{L}{3}.*\d.*\p{L}{3}/u.test(address);
+/** "-34.6037, -58.3816", tal como las copia Google Maps. */
+function parseCoordinates(raw: string) {
+  const [lat, lng, ...rest] = raw.split(",").map((part) => (part.trim() ? Number(part) : NaN));
+  return rest.length ? { originLat: NaN, originLng: NaN } : { originLat: lat, originLng: lng ?? NaN };
+}
 
-export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasMaps: boolean }) {
+export function TravelEditor({ initial }: { initial: TravelConfig }) {
   const save = useSave();
   const [travel, setTravel] = useState(initial);
-  const [picked, setPicked] = useState<EventLocation | null>(null);
+  const [coordinates, setCoordinates] = useState(`${initial.originLat}, ${initial.originLng}`);
   const change = (changes: Partial<TravelConfig>) => { setTravel((t) => ({ ...t, ...changes })); save.touch(); };
-  const setOrigin = (place: EventLocation) => change({ originPlaceId: place.placeId, originLabel: place.address.trim() });
-  const typed = picked && !picked.placeId && picked.address.trim() !== travel.originLabel ? picked : null;
+  const changeKm = (id: string, km: number | null) => {
+    const { [id]: _, ...others } = travel.kmOverrides;
+    change({ kmOverrides: km === null ? others : { ...others, [id]: km } });
+  };
   return (
     <>
       <h1>Traslado</h1>
       <section className="adm-card adm-stack">
-        <h2>Dirección de salida</h2>
-        {travel.originLabel
-          ? <p><b>{travel.originLabel}</b></p>
-          : <p className="adm-error">Falta la dirección. La calculadora está cerrada hasta que la guardes.</p>}
-        <LocationPicker
-          purpose="origin" label={travel.originLabel ? "Cambiar dirección" : "Buscar dirección"} value={picked}
-          onChange={(place) => {
-            setPicked(place);
-            // Lo escrito a mano cambia con cada tecla: espera a "Usar esta dirección".
-            if (place?.placeId) setOrigin(place);
-          }}
-        />
-        {typed && (
-          <div>
-            <button type="button" className="adm-btn adm-btn-alt" disabled={!looksComplete(typed.address)} onClick={() => setOrigin(typed)}>
-              Usar esta dirección
-            </button>
-            {!looksComplete(typed.address) && <p><small>Escribí calle, número y localidad.</small></p>}
-          </div>
+        <h2>Salida</h2>
+        {!initial.originLabel && (
+          <p className="adm-error">Falta la dirección. La calculadora está cerrada hasta que la guardes.</p>
         )}
-        {!hasMaps && (
-          <p className="adm-muted">Podés escribir la dirección y abrir la calculadora. Para que los km se calculen solos falta GOOGLE_MAPS_API_KEY en Vercel; hasta entonces el traslado sale “a cotizar”.</p>
-        )}
-        {hasMaps && travel.originLabel && !travel.originPlaceId && (
-          <p className="adm-muted">Esta dirección se escribió a mano: elegila de la lista para que se calculen los km.</p>
-        )}
+        <div className="adm-grid">
+          <TextField label="Dirección" value={travel.originLabel} maxLength={250} onChange={(originLabel) => change({ originLabel })} />
+          <TextField
+            label="Coordenadas" value={coordinates} maxLength={60}
+            hint="Los km se miden desde acá. En Google Maps: clic derecho en el lugar y tocá los números para copiarlos."
+            onChange={(raw) => { setCoordinates(raw); change(parseCoordinates(raw)); }}
+          />
+        </div>
       </section>
       <section className="adm-card adm-stack">
         <h2>Costo</h2>
@@ -55,6 +46,13 @@ export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasM
           <NumberField label="Km sin cargo" suffix="km" value={travel.freeKm} onChange={(v) => change({ freeKm: v ?? 0 })} />
         </div>
         <Check label="Cobrar ida y vuelta" checked={travel.roundTrip} onChange={(roundTrip) => change({ roundTrip })} />
+      </section>
+      <section className="adm-card adm-stack">
+        <h2>Km por localidad</h2>
+        <KmTable
+          key={`${initial.originLat},${initial.originLng}`}
+          overrides={travel.kmOverrides} onChange={changeKm}
+        />
       </section>
       <SaveBar state={save} onSave={() => save.run(() => saveSection("travel", travel))} />
     </>
