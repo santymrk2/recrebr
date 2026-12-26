@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/auth";
+import { formatDay, formatDuration, formatMoment, formatPrice } from "@/lib/format";
+import { buildReply, whatsappTo } from "@/lib/quotes/reply";
+import { getQuote } from "@/lib/quotes/store";
+import { SaleForm } from "./SaleForm";
+
+export default async function QuotePage({ params }: { params: { id: string } }) {
+  requireAdmin();
+  const id = Number(params.id);
+  const quote = Number.isInteger(id) && id > 0 && id < 2 ** 31 ? await getQuote(id) : null;
+  if (!quote) notFound();
+  const { details: d } = quote;
+  const price = (n: number | null) => (n === null ? "A cotizar" : formatPrice(n));
+  return (
+    <>
+      <p><Link href="/admin/presupuestos">← Presupuestos</Link></p>
+      <div className="adm-head">
+        <div>
+          <h1>{quote.customerName}</h1>
+          <p className="adm-muted">Presupuesto Nº {quote.id} · pedido el {formatMoment(quote.createdAt)}</p>
+        </div>
+        <a className="adm-btn" href={whatsappTo(quote.customerPhone, buildReply(quote))} target="_blank" rel="noreferrer">
+          Responder por WhatsApp
+        </a>
+      </div>
+      <div className="adm-cols adm-cols-sale">
+        <div className="adm-stack">
+          <section className="adm-card">
+            <h2>El evento</h2>
+            <dl className="adm-dl">
+              <dt>Teléfono</dt><dd>{quote.customerPhone}</dd>
+              <dt>Fecha</dt><dd>{quote.eventDate ? formatDay(quote.eventDate) : "Todavía sin fecha"}</dd>
+              <dt>Lugar</dt><dd>{d.location?.address ?? "Sin definir"}{d.location?.km != null && ` · ${d.location.km.toLocaleString("es-AR")} km`}</dd>
+              <dt>Festejo</dt><dd>{d.event.type || "—"}</dd>
+              <dt>Edades</dt><dd>{d.event.ages.join(", ") || "—"}</dd>
+              <dt>Personas</dt><dd>{d.event.people || "—"}</dd>
+              <dt>Duración</dt><dd>{formatDuration(d.durationMinutes)}</dd>
+            </dl>
+          </section>
+          <section className="adm-card">
+            <h2>Lo que pidió</h2>
+            <ul className="adm-lines">
+              {d.items.map((i) => (
+                <li key={i.gameId}><span>{i.name}{i.mode && <small> {i.mode}</small>}</span><b>{price(i.finalPrice)}</b></li>
+              ))}
+              <li><span>Traslado</span><b>{d.location?.travelCost === 0 ? "Gratis" : price(d.location?.travelCost ?? null)}</b></li>
+              {d.benefits.filter((b) => b.kind !== "freeTravel").map((b) => (
+                <li key={b.label}><span>{b.label}</span><b>De regalo</b></li>
+              ))}
+              <li className="adm-total"><span>Total calculado{d.saving > 0 && <small> con {formatPrice(d.saving)} de descuento</small>}</span><b>{d.total ? formatPrice(d.total) : "A cotizar"}</b></li>
+            </ul>
+          </section>
+        </div>
+        <SaleForm key={`${quote.id}-${quote.status}`} quote={quote} />
+      </div>
+    </>
+  );
+}

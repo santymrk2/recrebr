@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+import { getConfig } from "@/lib/config/store";
+import { hasDatabase } from "@/lib/db";
+import { buildDetails, parseQuoteRequest, QuoteError } from "@/lib/quotes/build";
+import { createQuote } from "@/lib/quotes/store";
+import { allowAttempt, clientKey } from "@/lib/rateLimit";
+
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+
+export async function POST(request: Request) {
+  if (!hasDatabase()) return fail("Todavía no podemos recibir pedidos por acá.", 503);
+  const raw = await request.text();
+  if (raw.length > 20_000) return fail("El pedido es demasiado grande.", 400);
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return fail("El pedido no se pudo leer.", 400);
+  }
+  // Campo trampa: una persona no lo ve, así que solo lo completa un bot.
+  if ((body as { website?: unknown } | null)?.website) return fail("El pedido no se pudo leer.", 400);
+
+  try {
+    const quote = parseQuoteRequest(body);
+    if (!(await allowAttempt(clientKey("quote"), 10, 60))) {
+      return fail("Recibimos muchos pedidos seguidos. Probá de nuevo en un rato.", 429);
+    }
+    const config = await getConfig();
+    // TODO(distancia): km y costo salen de quoteTravel() cuando se sume ese cambio.
+    const details = buildDetails(quote, config, { km: null, travelCost: null });
+    const number = await createQuote({
+      customerName: quote.customer.name,
+      customerPhone: quote.customer.phone,
+      eventDate: quote.event.date,
+      details,
+    });
+    return NextResponse.json({ number }, { status: 201 });
+  } catch (error) {
+    if (error instanceof QuoteError) return fail(error.message, 400);
+    console.error("No se pudo guardar el presupuesto", error);
+    return fail("No pudimos guardar tu pedido.", 503);
+  }
+}
