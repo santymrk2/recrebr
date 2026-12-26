@@ -1,4 +1,5 @@
 import type { SiteConfig } from "@/lib/config/types";
+import { quoteLocality } from "@/lib/localities";
 import { buildQuote, giftsOf, travelFor, type Selection } from "@/lib/quote";
 import type { QuoteDetails } from "./types";
 
@@ -10,7 +11,7 @@ export type QuoteRequest = {
   durationMinutes: number;
   items: { gameId: string; mode: string | null }[];
   event: { type: string; ages: string[]; people: string; date: string | null };
-  location: { address: string; placeId: string | null } | null;
+  location: { localityId: string; street: string } | null;
   customer: { name: string; phone: string };
 };
 
@@ -40,7 +41,7 @@ export function parseQuoteRequest(input: unknown): QuoteRequest {
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 60) {
     throw new QuoteError("Elegí al menos un juego.");
   }
-  const address = asText(location.address, 250);
+  const localityId = asText(location.localityId, 40);
   return {
     durationMinutes: typeof body.durationMinutes === "number" ? body.durationMinutes : 0,
     items: body.items.map((item) => {
@@ -53,7 +54,7 @@ export function parseQuoteRequest(input: unknown): QuoteRequest {
       people: asText(event.people, 40),
       date: date || null,
     },
-    location: address ? { address, placeId: asText(location.placeId, 400) || null } : null,
+    location: localityId ? { localityId, street: asText(location.street, 150) } : null,
     customer: { name, phone },
   };
 }
@@ -80,11 +81,12 @@ function toSelection({ items, durationMinutes }: QuoteRequest, config: SiteConfi
 export function buildDetails(
   request: QuoteRequest,
   config: SiteConfig,
-  distance: { km: number | null; travelCost: number | null },
 ): QuoteDetails {
-  const { durationMinutes, event, location } = request;
+  const { durationMinutes, event } = request;
+  const location = request.location && quoteLocality(request.location.localityId, request.location.street, config.travel);
+  if (request.location && !location) throw new QuoteError("Elegí la localidad de la lista.");
   const quote = buildQuote(config.games, config.pricing, toSelection(request, config), durationMinutes);
-  const travel = travelFor(quote, location && { ...location, lat: null, lng: null, ...distance });
+  const travel = travelFor(quote, location);
   return {
     durationMinutes,
     items: quote.items.map(({ game, mode, price, final }) => ({
@@ -97,7 +99,6 @@ export function buildDetails(
     event: { type: event.type, ages: event.ages, people: event.people },
     location: location && {
       ...location,
-      km: distance.km,
       travelCost: travel.status === "pending" ? null : travel.cost,
     },
     benefits: [...giftsOf(quote), ...quote.unlocked.filter((b) => b.kind === "freeTravel" && travel.status === "free")],

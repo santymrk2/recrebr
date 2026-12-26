@@ -29,9 +29,19 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   tiene su miniatura en `models.ts`, por id; uno nuevo cargado en el panel sale
   como castillo inflable (o pileta, si es acuático) hasta que se le haga la suya.
   En local y en los previews, `/calculadora/isla` la abre sin mandar un pedido.
-- `src/lib/travel.ts`, `googleMaps.ts`, `travelConfig.ts`: costo de traslado
-  (km en auto desde la base por precio por km). `src/components/LocationPicker.tsx`
-  es el campo de dirección; usa `/api/ubicaciones` y `/api/traslado`.
+- `src/lib/travel.ts`, `localities.ts`: costo de traslado (km aproximados del
+  depósito a la localidad por precio por km). No usa ningún servicio: las
+  localidades están en `src/data/localidades.json` (id, nombre, partido, latitud,
+  longitud) y los km se estiman con la línea recta más un ajuste. El dueño
+  corrige los que quiera en `/admin/traslado`, donde también van las coordenadas
+  exactas de salida (no se guardan en el repo, que es público).
+- `src/lib/localityMap.ts`: el mapa de la calculadora, un SVG propio que arma
+  `/api/mapa/<id>` con los contornos de `src/data/partidos.json`.
+- Fuentes de esos datos: localidades del INDEC publicadas por Georef Argentina
+  (CC BY 4.0; se unieron sus tres listados y se agregaron Nordelta y Manuel
+  Alberti), partidos del IGN y barrios del GCBA (vía `argentina-map-react`, MIT).
+- `src/components/DatePicker.tsx`: el calendario para elegir fechas. Usarlo en vez
+  de `<input type="date">`.
 - `public/legacy/scripts/games.js`: abre y cierra las fichas de los juegos
   (link directo `/#juego-<id>`) y mueve las fotos.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
@@ -57,11 +67,9 @@ Configurar en el proyecto de Vercel:
   Sin ellas no se guardan pedidos y el panel no abre.
 - `ADMIN_PASSWORD`: contraseña de `/admin`, de 10 caracteres o más. Cambiarla
   cierra las sesiones abiertas.
-- `GOOGLE_MAPS_API_KEY` (con "Places API (New)" y "Routes API"): para calcular
-  los km. Sin ella el traslado queda "a cotizar". Conviene poner un tope diario
-  de uso a la clave en Google Cloud. La dirección de salida y el precio por km
-  se cargan en `/admin/traslado`. Mientras falte esa dirección, `/calculadora`
-  está cerrada y ofrece WhatsApp.
+
+La dirección de salida y el precio por km se cargan en `/admin/traslado`. Mientras
+falte esa dirección, `/calculadora` está cerrada y ofrece WhatsApp.
 
 Para probar en un preview, cada variable tiene que estar activada también en el
 entorno "Preview". Los cambios de variables valen recién en el próximo deploy.
