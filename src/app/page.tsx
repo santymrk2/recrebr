@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { renderFaqMarkup } from "@/components/faqMarkup";
 import { renderGamesMarkup } from "@/components/gamesMarkup";
+import { HomeIsland } from "@/components/island/HomeIsland";
 import { getConfig } from "@/lib/config/store";
 import type { GameConfig } from "@/lib/config/types";
 import { buildFaqJsonLd, buildLocalBusinessJsonLd } from "@/lib/site";
@@ -67,6 +68,7 @@ export default async function HomePage() {
       <link rel="stylesheet" href="/legacy/catalog-extra.css" />
 
       <div dangerouslySetInnerHTML={{ __html: markup }} />
+      <HomeIsland games={games.map(({ id, name, category }) => ({ id, name, category }))} />
 
       {/* ===== Scripts, en el mismo orden que el sitio original ===== */}
       <script dangerouslySetInnerHTML={{ __html: loaderJs }} />

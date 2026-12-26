@@ -15,11 +15,23 @@ import { buildTerrain } from "./terrain";
 /** Qué mira la cámara: toda la isla, una categoría o un juego. */
 export type IslandView = { category: CategoryId } | { game: string } | null;
 
+/** Dónde queda libre la escena, en px: el resto lo tapan la ficha o el comprobante. */
+export type Frame = {
+  /** Cuánto se corre el centro respecto del medio del contenedor. */
+  shiftX: number;
+  shiftY: number;
+  width: number;
+  height: number;
+};
+
 type Options = {
   host: HTMLElement;
   games: IslandGame[];
-  /** Juegos del pedido: van en color y con un pin; los demás, en gris. */
-  chosen: string[];
+  /** Juegos del pedido: van en color y con un pin; los demás, en gris. Sin pedido, todos en color. */
+  chosen?: string[];
+  frame: (view: IslandView, width: number, height: number) => Frame;
+  /** La isla es parte de una página que se scrollea: sin zoom, y deslizar en vertical mueve la página. */
+  inPage?: boolean;
   reduceMotion: boolean;
   onProgress: (progress: number) => void;
   onPick: (gameId: string | null) => void;
@@ -104,9 +116,8 @@ export async function createIslandScene(options: Options) {
     await breathe(0.1);
 
     const materials = createMaterials();
-    // Los juegos del pedido van en color y el resto en gris.
-    const chosen = new Set(options.chosen);
-    const isMuted = (spot: Spot) => !chosen.has(spot.game.id);
+    const chosen = options.chosen && new Set(options.chosen);
+    const isMuted = (spot: Spot) => !!chosen && !chosen.has(spot.game.id);
     const groundOf = (spot: Spot) => {
       const ground = mix(toneOf(spot), "#ffffff", 0.42);
       return isMuted(spot) ? mute(ground) : ground;
@@ -135,7 +146,7 @@ export async function createIslandScene(options: Options) {
       island.add(model);
 
       let pin: THREE.Group | null = null;
-      if (!isMuted(spot)) {
+      if (chosen?.has(spot.game.id)) {
         pin = new THREE.Group();
         pin.position.set(spot.x, top + 0.2, spot.z);
         const pinKit = new Kit(paletteFor(TONES.orange));
@@ -191,21 +202,39 @@ export async function createIslandScene(options: Options) {
     controls.autoRotate = !reduceMotion;
     controls.minPolarAngle = 0.3;
     controls.maxPolarAngle = 1.62;
+    if (options.inPage) {
+      controls.enableZoom = false;
+      canvas.style.touchAction = "pan-y";
+    }
     cleanups.push(() => controls.dispose());
 
-    type Pose = { target: THREE.Vector3; azimuth: number; polar: number; distance: number };
+    type Pose = {
+      target: THREE.Vector3; azimuth: number; polar: number; distance: number; shiftX: number; shiftY: number;
+    };
+    /** Medio campo visual (tangente) a lo ancho y a lo alto de la parte libre. */
+    const reach = ({ width, height }: Frame) => {
+      const perPixel = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) / host.clientHeight;
+      return { wide: perPixel * width, tall: perPixel * height };
+    };
     const home = (): Pose => {
-      const vertical = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-      const byWidth = (radius * (camera.aspect > 1 ? 1.06 : 0.98)) / (vertical * camera.aspect);
-      const byHeight = (radius * 0.86) / vertical;
+      const frame = options.frame(null, host.clientWidth, host.clientHeight);
+      const { wide, tall } = reach(frame);
+      const byWidth = (radius * (camera.aspect > 1 ? 1.06 : 0.98)) / wide;
+      const byHeight = (radius * 0.86) / tall;
       return {
         target: new THREE.Vector3(0, -radius * 0.2, 0),
         azimuth: controls.getAzimuthalAngle(),
         polar: camera.aspect > 1 ? HOME_POLAR : HOME_POLAR_TALL,
         distance: Math.max(byWidth, byHeight),
+        shiftX: frame.shiftX,
+        shiftY: frame.shiftY,
       };
     };
+    let shift = { x: 0, y: 0 };
     const place = (pose: Pose) => {
+      const { clientWidth: width, clientHeight: height } = host;
+      shift = { x: pose.shiftX, y: pose.shiftY };
+      camera.setViewOffset(width, height, -shift.x, -shift.y, width, height);
       controls.target.copy(pose.target);
       camera.position.setFromSphericalCoords(pose.distance, pose.polar, pose.azimuth).add(pose.target);
       controls.update();
@@ -225,12 +254,15 @@ export async function createIslandScene(options: Options) {
         .reduce((sum, spot) => sum.add(new THREE.Vector3(spot.x, 0, spot.z)), new THREE.Vector3())
         .divideScalar(group.length);
       const spread = Math.max(...group.map((spot) => Math.hypot(spot.x - center.x, spot.z - center.z))) + 1.7;
-      const vertical = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+      const frame = options.frame(next, host.clientWidth, host.clientHeight);
+      const { wide, tall } = reach(frame);
       return {
         target: center.clone().setY(0.4),
         azimuth: Math.atan2(center.x, center.z),
         polar: "game" in next ? 1.08 : 0.9,
-        distance: Math.max(spread / (vertical * Math.min(camera.aspect, 1.15)), 7),
+        distance: Math.max(spread / Math.min(wide, tall * 1.15), 7),
+        shiftX: frame.shiftX,
+        shiftY: frame.shiftY,
       };
     };
 
@@ -240,10 +272,7 @@ export async function createIslandScene(options: Options) {
       if (!width || !height) return;
       renderer.setSize(width, height);
       camera.aspect = width / height;
-      // La isla se corre del comprobante, que va a la izquierda o, en vertical, arriba.
-      const [shiftX, shiftY] = camera.aspect > 1.2 ? [width * 0.07, 0] : [0, height * 0.03];
-      camera.setViewOffset(width, height, -shiftX, -shiftY, width, height);
-      camera.updateProjectionMatrix();
+      camera.setViewOffset(width, height, -shift.x, -shift.y, width, height);
       const full = home().distance;
       controls.minDistance = 5;
       controls.maxDistance = full * 1.15;
@@ -331,8 +360,13 @@ export async function createIslandScene(options: Options) {
           azimuth: now.theta + turn * ease,
           polar: now.phi + (goal.polar - now.phi) * ease,
           distance: now.radius + (goal.distance - now.radius) * ease,
+          shiftX: shift.x + (goal.shiftX - shift.x) * ease,
+          shiftY: shift.y + (goal.shiftY - shift.y) * ease,
         });
-        const arrived = Math.abs(turn) < 0.004 && Math.abs(goal.distance - now.radius) < 0.03;
+        const arrived =
+          Math.abs(turn) < 0.004 &&
+          Math.abs(goal.distance - now.radius) < 0.03 &&
+          Math.hypot(goal.shiftX - shift.x, goal.shiftY - shift.y) < 0.5;
         if (arrived && controls.target.distanceTo(goal.target) < 0.02) {
           goal = null;
           controls.autoRotate = !view && !reduceMotion;
@@ -414,6 +448,11 @@ export async function createIslandScene(options: Options) {
         clock.update();
         introStart = clock.getElapsed();
         frame = requestAnimationFrame(loop);
+      },
+      /** Frena el dibujo mientras la isla no se ve. */
+      setRunning(running: boolean) {
+        cancelAnimationFrame(frame);
+        if (running && introStart !== null) frame = requestAnimationFrame(loop);
       },
       look(next: IslandView) {
         view = next;

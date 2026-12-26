@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GameIsland, loadIsland } from "@/components/island/GameIsland";
+import { GameIsland } from "@/components/island/GameIsland";
+import { loadIsland } from "@/components/island/useIslandScene";
 import { BrandLink } from "@/components/quote/BrandLink";
 import { BudgetStep } from "@/components/quote/BudgetStep";
 import { EventStep, isEventFor } from "@/components/quote/EventStep";

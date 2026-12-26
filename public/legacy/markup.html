@@ -202,8 +202,21 @@
           Para cumpleaños, colegios, iglesias, campamentos, empresas, Family Days
           e instituciones. Tocá un juego para ver fotos y detalles.
         </p>
-
-        <div class="games-grid" id="catalog-root" data-catalog-root="true"></div>
+      </div>
+      <!-- Con 3D, la isla (HomeIsland) reemplaza a las tarjetas. Se decide acá,
+           antes de pintar, para que la sección no cambie de alto al cargar. -->
+      <div class="games-stage">
+        <script>
+          try {
+            const gl = document.createElement("canvas").getContext("webgl2");
+            if (gl) document.currentScript.parentElement.dataset.island = "";
+            gl?.getExtension("WEBGL_lose_context")?.loseContext();
+          } catch {}
+        </script>
+        <div id="isla-root"></div>
+        <div class="wrap">
+          <div class="games-grid" id="catalog-root" data-catalog-root="true"></div>
+        </div>
       </div>
     </section>
 

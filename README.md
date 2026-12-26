@@ -8,7 +8,9 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/app/page.tsx`: arma la home. El hero 3D, el nav, las secciones y el
   footer vienen TAL CUAL del sitio original (`public/legacy/markup.html`) y se
   inyectan como HTML. Las tarjetas de juegos se renderizan en el servidor
-  (`src/components/gamesMarkup.ts`) dentro de `#catalog-root`.
+  (`src/components/gamesMarkup.ts`) dentro de `#catalog-root`. Si el navegador
+  tiene 3D, la isla (`HomeIsland.tsx`) las reemplaza y la ficha del juego elegido
+  se abre a su lado; las tarjetas quedan para los que no tienen 3D.
 - `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
   juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
@@ -26,8 +28,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   solo día; una colonia tiene varios, cada uno con sus juegos, y el descuento, los
   beneficios y el traslado se calculan por día (`sumDays`). El pedido se
   manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
-- `src/components/island`: la isla 3D que se abre al enviar el pedido, con todos
-  los juegos publicados y el color de su categoría (`CATEGORY_TONES`). Cada juego
+- `src/components/island`: la isla 3D. Está en la sección "Juegos" de la home
+  (los del catálogo) y se abre al enviar el pedido (todos los publicados), con el color de su categoría (`CATEGORY_TONES`). Cada juego
   tiene su miniatura en `models.ts`, por id; uno nuevo cargado en el panel sale
   como castillo inflable (o pileta, si es acuático) hasta que se le haga la suya.
   En local y en los previews, `/calculadora/isla` la abre sin mandar un pedido.
