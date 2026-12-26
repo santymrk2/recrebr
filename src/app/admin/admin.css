@@ -50,7 +50,7 @@ body:has(> .adm) { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px;
   border: 2px solid var(--orange); border-radius: 999px; background: var(--orange); font-weight: 700; text-decoration: none; white-space: nowrap;
 }
-.adm a.adm-btn, .adm button.adm-btn { color: var(--dark); }
+.adm a.adm-btn, .adm button.adm-btn { color: var(--dark); font-weight: 700; }
 .adm-btn:hover:not(:disabled) { filter: brightness(0.95); }
 .adm-btn-alt { background: transparent; }
 .adm-link { min-height: 32px; padding: 0; border: 0; background: none; text-decoration: underline; }
@@ -80,7 +80,7 @@ body:has(> .adm) { margin: 0; }
 .adm-login ul { list-style: disc; padding-left: 20px; }
 
 .adm-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-.adm-stat { padding: 16px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); display: grid; gap: 4px; }
+.adm-stat { padding: 16px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); display: grid; gap: 4px; align-content: space-between; }
 .adm-stat span { font-size: 0.9rem; color: var(--text-soft); }
 .adm-stat b { font-size: 1.6rem; line-height: 1.1; }
 .adm-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border: 2px solid #b3261e; }
@@ -158,4 +158,8 @@ body:has(> .adm) { margin: 0; }
   .adm-game-row { flex-wrap: wrap; }
   .adm-game-name { flex-basis: calc(100% - 80px); }
   .adm-move { margin-left: auto; }
+}
+@media (max-width: 480px) {
+  .adm-stat { padding: 14px 16px; }
+  .adm-stat b { font-size: 1.3rem; }
 }
