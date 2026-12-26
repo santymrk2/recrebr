@@ -11,6 +11,14 @@ export type Palette = { tone: string; light: string; deep: string; cream: string
 export const mix = (a: string, b: string, amount: number) =>
   `#${new THREE.Color(a).lerp(new THREE.Color(b), amount).getHexString()}`;
 
+/** El mismo color casi en gris y más claro, para los juegos que no se eligieron. */
+export function mute(color: string) {
+  const { r, g, b } = new THREE.Color(color);
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const gray = `#${new THREE.Color(light, light, light).getHexString()}`;
+  return mix(mix(color, gray, 0.92), "#dcdad6", 0.3);
+}
+
 export function paletteFor(tone: string): Palette {
   return {
     tone,
@@ -47,7 +55,11 @@ export class Kit {
   private people = 0;
   private matrix = new THREE.Matrix4();
 
-  constructor(readonly palette: Palette) {}
+  /** Con `muted` todas las piezas salen en gris. */
+  constructor(
+    readonly palette: Palette,
+    private readonly muted = false,
+  ) {}
 
   /** Dibuja `build` movido, girado y escalado. */
   at(position: Vec, rotation: Vec | number, scale: number, build: () => void) {
@@ -72,6 +84,11 @@ export class Kit {
     scale: Vec = [1, 1, 1],
     finish: Finish = "solid",
   ) {
+    if (this.muted) {
+      color = mute(color);
+      // Las texturas de madera y agua tienen color propio.
+      if (finish !== "clear") finish = "solid";
+    }
     const geometry = source;
     if (!geometry.index) {
       // Para juntarlas todas tienen que tener índice.
