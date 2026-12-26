@@ -49,6 +49,20 @@ async function createSchema(sql: Sql) {
         created_at timestamptz not null default now()
       )`;
     await tx`
+      create table if not exists push_keys (
+        id integer primary key,
+        public_key text not null,
+        private_key text not null
+      )`;
+    await tx`
+      create table if not exists push_devices (
+        endpoint text primary key,
+        p256dh text not null,
+        auth text not null,
+        session text not null,
+        created_at timestamptz not null default now()
+      )`;
+    await tx`
       create table if not exists rate_events (
         key text not null,
         at timestamptz not null default now()

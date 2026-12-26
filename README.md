@@ -14,6 +14,9 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
   guardado o, si no hay nada, los valores de `defaults.ts`.
 - `src/lib/quotes`: los pedidos. El servidor recalcula los precios al guardar.
+- `src/lib/push.ts`, `public/panel/sw.js`: el panel se instala como app y avisa
+  cuando entra un presupuesto. Las claves de los avisos se generan solas y
+  quedan en la base.
 - `src/lib/db.ts`: Postgres. Las tablas se crean solas la primera vez.
 - `src/components/games.data.ts`: los juegos iniciales del catálogo. Una vez que
   se guardan juegos en el panel, vale lo del panel.
@@ -53,5 +56,10 @@ Configurar en el proyecto de Vercel:
   de uso a la clave en Google Cloud. La dirección de salida y el precio por km
   se cargan en `/admin/traslado`. Mientras falte esa dirección, `/calculadora`
   está cerrada y ofrece WhatsApp.
+
+El panel se abre en `dashboard.recrebr.com.ar`: hay que agregar ese dominio al
+mismo proyecto (Settings > Domains) y crear el registro CNAME que indica Vercel.
+`recrebr.com.ar/admin` redirige ahí (ver `next.config.mjs`). En local y en los
+previews se entra por `/admin`.
 
 Opcionales: `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_WHATSAPP_NUMBER`.

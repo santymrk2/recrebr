@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getConfig } from "@/lib/config/store";
 import { hasDatabase } from "@/lib/db";
+import { formatPrice } from "@/lib/format";
 import { MapsUnavailableError, quoteTravel } from "@/lib/googleMaps";
+import { notify } from "@/lib/push";
 import { buildDetails, parseQuoteRequest, QuoteError } from "@/lib/quotes/build";
 import { createQuote } from "@/lib/quotes/store";
 import { allowAttempt, clientKey } from "@/lib/rateLimit";
@@ -48,6 +50,17 @@ export async function POST(request: Request) {
       eventDate: quote.event.date,
       details,
     });
+    // El pedido ya está guardado: si el aviso falla, no se le muestra al cliente.
+    await notify({
+      title: `Nuevo presupuesto Nº ${number}`,
+      body: [
+        quote.customer.name,
+        details.items.map((item) => item.name).join(", "),
+        details.total ? formatPrice(details.total) : "a cotizar",
+      ].join(" · ").slice(0, 300),
+      url: `/admin/presupuestos/${number}`,
+      tag: `presupuesto-${number}`,
+    }).catch((error) => console.error("[avisos]", error));
     return NextResponse.json({ number }, { status: 201 });
   } catch (error) {
     if (error instanceof QuoteError) return fail(error.message, 400);
