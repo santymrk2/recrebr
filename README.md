@@ -40,6 +40,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - Fuentes de esos datos: localidades del INDEC publicadas por Georef Argentina
   (CC BY 4.0; se unieron sus tres listados y se agregaron Nordelta y Manuel
   Alberti), partidos del IGN y barrios del GCBA (vía `argentina-map-react`, MIT).
+- `src/components/DatePicker.tsx`: el calendario para elegir fechas. Usarlo en vez
+  de `<input type="date">`.
 - `public/legacy/scripts/games.js`: abre y cierra las fichas de los juegos
   (link directo `/#juego-<id>`) y mueve las fotos.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
