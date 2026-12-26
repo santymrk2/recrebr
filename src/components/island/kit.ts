@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Finish, IslandMaterials } from "./materials";
 
 export type Vec = [number, number, number];
 
@@ -20,13 +21,30 @@ export function paletteFor(tone: string): Palette {
   };
 }
 
+const woodColor = (shade: number) => mix("#f0cf9c", "#c08a50", shade);
+
+type Look = {
+  skin?: string;
+  hair?: string;
+  shorts?: string;
+  shoes?: string;
+  /** Sin remera, para la pileta. */
+  bare?: boolean;
+  /** Largo del paso, para los que corren. */
+  stride?: number;
+  /** Separación de los pies. */
+  spread?: number;
+  /** Mano izquierda y derecha (x negativa y positiva). */
+  hands?: [Vec, Vec];
+};
+
 /**
  * Junta piezas simples en una sola malla con color por vértice: cada juego se
  * dibuja de una vez, que es lo que hace que la isla ande fluida en el celular.
  */
 export class Kit {
-  private solid: THREE.BufferGeometry[] = [];
-  private clear: THREE.BufferGeometry[] = [];
+  private parts: Record<Finish, THREE.BufferGeometry[]> = { solid: [], clear: [], wood: [], water: [] };
+  private people = 0;
   private matrix = new THREE.Matrix4();
 
   constructor(readonly palette: Palette) {}
@@ -52,9 +70,13 @@ export class Kit {
     position: Vec = [0, 0, 0],
     rotation: Vec = [0, 0, 0],
     scale: Vec = [1, 1, 1],
-    target = this.solid,
+    finish: Finish = "solid",
   ) {
-    const geometry = source.index ? source.toNonIndexed() : source;
+    const geometry = source;
+    if (!geometry.index) {
+      // Para juntarlas todas tienen que tener índice.
+      geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_, i) => i));
+    }
     geometry.applyMatrix4(
       new THREE.Matrix4().compose(
         new THREE.Vector3(...position),
@@ -63,12 +85,13 @@ export class Kit {
       ),
     );
     geometry.applyMatrix4(this.matrix);
-    geometry.deleteAttribute("uv");
+    // Solo la madera y el agua tienen textura.
+    if (finish === "solid" || finish === "clear") geometry.deleteAttribute("uv");
     const { r, g, b } = new THREE.Color(color);
     const colors = new Float32Array(geometry.attributes.position.count * 3);
     for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i);
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    target.push(geometry);
+    this.parts[finish].push(geometry);
   }
 
   box(size: Vec, color: string, position: Vec, rotation?: Vec, round = 0.05) {
@@ -77,21 +100,21 @@ export class Kit {
   }
 
   ball(radius: number, color: string, position: Vec, scale?: Vec, rotation?: Vec) {
-    this.add(new THREE.SphereGeometry(radius, 20, 14), color, position, rotation, scale);
+    this.add(new THREE.SphereGeometry(radius, ...(radius > 0.06 ? ([26, 18] as const) : ([12, 8] as const))), color, position, rotation, scale);
   }
 
   /** Esfera transparente. */
   bubble(radius: number, color: string, position: Vec) {
-    this.add(new THREE.SphereGeometry(radius, 28, 20), color, position, undefined, undefined, this.clear);
+    this.add(new THREE.SphereGeometry(radius, 28, 20), color, position, undefined, undefined, "clear");
   }
 
   cylinder(top: number, bottom: number, height: number, color: string, position: Vec, rotation?: Vec) {
-    this.add(new THREE.CylinderGeometry(top, bottom, height, 24), color, position, rotation);
+    this.add(new THREE.CylinderGeometry(top, bottom, height, 36), color, position, rotation);
   }
 
   /** Aro acostado; con `rotation` [π/2, 0, 0] queda parado. */
   ring(radius: number, thickness: number, color: string, position: Vec, rotation: Vec = [0, 0, 0]) {
-    const geometry = new THREE.TorusGeometry(radius, thickness, 12, 32).rotateX(Math.PI / 2);
+    const geometry = new THREE.TorusGeometry(radius, thickness, 14, 48).rotateX(Math.PI / 2);
     this.add(geometry, color, position, rotation);
   }
 
@@ -100,7 +123,10 @@ export class Kit {
     const a = new THREE.Vector3(...from);
     const b = new THREE.Vector3(...to);
     const direction = b.clone().sub(a);
-    const geometry = new THREE.CapsuleGeometry(radius, direction.length(), 5, 14);
+    // Hilos y sogas: muchos y muy finos, alcanza con pocas caras.
+    const geometry = radius < 0.013
+      ? new THREE.CylinderGeometry(radius, radius, direction.length(), 5, 1, true)
+      : new THREE.CapsuleGeometry(radius, direction.length(), radius > 0.06 ? 7 : 4, radius > 0.06 ? 20 : 10);
     geometry.applyQuaternion(
       new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()),
     );
@@ -141,33 +167,116 @@ export class Kit {
     this.add(geometry, color, position, rotation);
   }
 
-  /** Jugador de unos 0,62 de alto que mira hacia +z. */
-  person(position: Vec, facing: number, color: string, arms: "down" | "up" | "front" = "down", scale = 1) {
-    const { dark } = this.palette;
-    const skin = "#f0b98d";
+  /** Tabla o bloque de madera; `shade` va de 0 (clara) a 1 (tostada). */
+  wood(size: Vec, position: Vec, rotation?: Vec, shade = 0.3, round = 0.012) {
+    const radius = Math.min(round, Math.min(...size) / 2.01);
+    this.add(new RoundedBoxGeometry(...size, 2, radius), woodColor(shade), position, rotation, undefined, "wood");
+  }
+
+  /** Madera cortada a láser: caras claras y canto quemado. */
+  cutWood(shape: THREE.Shape, depth: number, position: Vec, rotation?: Vec, shade = 0.2) {
+    const edge = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 1, curveSegments: 24,
+    }).translate(0, 0, -depth / 2);
+    const face = new THREE.ExtrudeGeometry(shape, {
+      depth: depth + 0.018, bevelEnabled: false, curveSegments: 24,
+    }).translate(0, 0, -depth / 2 - 0.009);
+    this.add(edge, "#2e2013", position, rotation);
+    this.add(face, woodColor(shade), position, rotation, undefined, "wood");
+  }
+
+  /** Manchas pegadas a un elipsoide: camuflaje, piel de dinosaurio, pelotas. */
+  patches(center: Vec, radii: Vec, colors: string[], count: number, size: number, keep?: (normal: THREE.Vector3) => boolean) {
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (2 * (i + 0.5)) / count;
+      const angle = i * 2.39996;
+      const flat = Math.sqrt(1 - y * y);
+      const normal = new THREE.Vector3(Math.cos(angle) * flat, y, Math.sin(angle) * flat);
+      if (keep && !keep(normal)) continue;
+      const position = new THREE.Vector3(...radii).multiply(normal);
+      const up = normal.clone().divide(new THREE.Vector3(...radii)).normalize();
+      const turn = new THREE.Euler().setFromQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up),
+      );
+      const width = size * (0.75 + ((i * 7) % 5) * 0.13);
+      this.add(
+        new THREE.SphereGeometry(1, 10, 6), colors[i % colors.length],
+        [center[0] + position.x, center[1] + position.y, center[2] + position.z],
+        [turn.x, turn.y, turn.z], [width, size * 0.16, width * (0.6 + ((i * 3) % 4) * 0.15)],
+      );
+    }
+  }
+
+  /** Jugador de unos 0,64 de alto que mira hacia +z. */
+  person(position: Vec, facing: number, color: string, arms: "down" | "up" | "front" = "down", scale = 1, look: Look = {}) {
+    // Cada uno sale distinto, pero siempre igual entre visitas.
+    const index = this.people++ + Math.round(Math.abs(position[0] * 7 + position[2] * 13));
+    const skin = look.skin ?? ["#f0b98d", "#c98a5c", "#e3a577", "#a66a43"][index % 4];
+    const hair = look.hair ?? ["#1d130c", "#2b1a0b", "#4a2c14"][index % 3];
+    const shorts = look.shorts ?? "#23242b";
+    const sleeve = look.bare ? skin : color;
+    const stride = look.stride ?? 0;
+    const hands = look.hands ?? {
+      down: [[-0.17, 0.2, 0.05], [0.17, 0.2, 0.05]] as [Vec, Vec],
+      up: [[-0.2, 0.62, 0.04], [0.2, 0.62, 0.04]] as [Vec, Vec],
+      front: [[-0.09, 0.34, 0.24], [0.09, 0.34, 0.24]] as [Vec, Vec],
+    }[arms];
     this.at(position, facing, scale, () => {
-      this.limb([-0.06, 0.05, 0], [-0.05, 0.2, 0], 0.045, dark);
-      this.limb([0.06, 0.05, 0], [0.05, 0.2, 0], 0.045, dark);
-      this.limb([0, 0.25, 0], [0, 0.36, 0], 0.1, color);
-      this.ball(0.1, skin, [0, 0.54, 0]);
-      this.ball(0.105, dark, [0, 0.565, -0.018], [1, 0.8, 1]);
-      const hands: Record<typeof arms, Vec> = {
-        down: [0.17, 0.2, 0.03],
-        up: [0.19, 0.58, 0.02],
-        front: [0.09, 0.34, 0.22],
-      };
-      const [x, y, z] = hands[arms];
-      for (const side of [-1, 1]) this.limb([side * 0.1, 0.37, 0], [side * x, y, z], 0.035, skin);
+      for (const side of [-1, 1]) {
+        const step = side * stride;
+        const spread = look.spread ?? 0.055;
+        this.limb([side * 0.05, 0.24, 0], [side * spread, 0.17, step * 0.5], 0.052, shorts);
+        this.limb([side * spread, 0.15, step * 0.5], [side * spread, 0.05, step], 0.034, skin);
+        this.ball(0.045, look.shoes ?? "#f4f4f2", [side * spread, 0.03, step + 0.025], [0.85, 0.65, 1.5]);
+      }
+      const torso = look.bare ? skin : color;
+      this.add(new THREE.CapsuleGeometry(0.082, 0.13, 6, 18), torso, [0, 0.33, 0], undefined, [1.12, 1, 0.82]);
+      this.ball(0.09, shorts, [0, 0.245, 0], [1.02, 0.55, 0.85]);
+      this.limb([0, 0.43, 0], [0, 0.47, 0], 0.032, skin);
+      this.ball(0.088, skin, [0, 0.55, 0], [0.92, 1.05, 0.95]);
+      // Pelo: casquete corrido hacia atrás y un mechón adelante.
+      this.ball(0.094, hair, [0, 0.578, -0.016], [0.98, 0.86, 0.98]);
+      this.ball(0.05, hair, [0.02, 0.632, 0.035], [1.25, 0.55, 0.9]);
+      for (const side of [-1, 1]) {
+        this.ball(0.011, "#1b120b", [side * 0.032, 0.545, 0.08]);
+        this.ball(0.018, skin, [side * 0.082, 0.54, 0]);
+        const [x, y, z] = hands[side < 0 ? 0 : 1];
+        const shoulder: Vec = [side * 0.098, 0.4, 0];
+        const reach = Math.hypot(x - shoulder[0], y - shoulder[1], z);
+        // Codo apenas flexionado hacia afuera.
+        const bend = Math.max(0, 0.3 - reach) * 0.55 + 0.012;
+        const elbow: Vec = [(shoulder[0] + x) / 2 + side * bend, (shoulder[1] + y) / 2 - bend * 0.5, z / 2 - bend * 0.3];
+        const cuff: Vec = [
+          shoulder[0] + (elbow[0] - shoulder[0]) * 0.7,
+          shoulder[1] + (elbow[1] - shoulder[1]) * 0.7,
+          elbow[2] * 0.7,
+        ];
+        this.limb(shoulder, cuff, 0.036, sleeve);
+        this.limb(shoulder, elbow, 0.027, skin);
+        this.limb(elbow, [x, y, z], 0.025, skin);
+        this.ball(0.032, skin, [x, y, z]);
+      }
     });
   }
 
-  build() {
-    const merge = (parts: THREE.BufferGeometry[]) => {
-      if (!parts.length) return null;
-      const merged = mergeGeometries(parts);
-      parts.forEach((part) => part.dispose());
-      return merged;
-    };
-    return { solid: merge(this.solid), clear: merge(this.clear) };
+  geometry(finish: Finish) {
+    const parts = this.parts[finish];
+    if (!parts.length) return null;
+    const merged = mergeGeometries(parts);
+    parts.forEach((part) => part.dispose());
+    this.parts[finish] = [];
+    return merged;
+  }
+
+  /** Suma a `parent` una malla por acabado. */
+  addTo(parent: THREE.Object3D, materials: IslandMaterials) {
+    for (const finish of ["solid", "wood", "water", "clear"] as const) {
+      const geometry = this.geometry(finish);
+      if (!geometry) continue;
+      const mesh = new THREE.Mesh(geometry, materials[finish]);
+      mesh.castShadow = finish === "solid" || finish === "wood";
+      mesh.receiveShadow = finish !== "clear";
+      parent.add(mesh);
+    }
   }
 }

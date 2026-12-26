@@ -7,8 +7,10 @@ import { CATEGORY_TONES, TONES, type CategoryId } from "@/lib/config/types";
 import brandFont from "./brand-font.json";
 import { Kit, paletteFor } from "./kit";
 import { layoutIsland, type IslandGame, type Spot } from "./layout";
+import { createMaterials } from "./materials";
 import { buildModel } from "./models";
-import { buildTerrain, seededRandom } from "./terrain";
+import { seededRandom } from "./random";
+import { buildTerrain } from "./terrain";
 
 /** Qué mira la cámara: toda la isla, una categoría o un juego. */
 export type IslandView = { category: CategoryId } | { game: string } | null;
@@ -101,25 +103,10 @@ export async function createIslandScene(options: Options) {
     island.add(sun);
     await breathe(0.1);
 
-    const terrain = buildTerrain(layout, toneOf);
+    const materials = createMaterials();
+    const terrain = buildTerrain(layout, toneOf, materials);
     island.add(terrain.group);
     await breathe(0.3);
-
-    const solidMaterial = new THREE.MeshPhysicalMaterial({
-      vertexColors: true, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.2,
-    });
-    const clearMaterial = new THREE.MeshPhysicalMaterial({
-      vertexColors: true, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false,
-    });
-    const addKit = (kit: Kit, parent: THREE.Object3D) => {
-      const { solid, clear } = kit.build();
-      if (solid) {
-        const mesh = new THREE.Mesh(solid, solidMaterial);
-        mesh.castShadow = mesh.receiveShadow = true;
-        parent.add(mesh);
-      }
-      if (clear) parent.add(new THREE.Mesh(clear, clearMaterial));
-    };
 
     const chosen = new Set(options.chosen);
     const hitAreas: THREE.Mesh[] = [];
@@ -129,7 +116,7 @@ export async function createIslandScene(options: Options) {
       const base = new Kit(palette);
       base.cylinder(1.12, 1.16, PAD_HEIGHT, palette.cream, [spot.x, PAD_HEIGHT / 2, spot.z]);
       base.ring(1.13, 0.05, palette.tone, [spot.x, PAD_HEIGHT * 0.6, spot.z]);
-      addKit(base, island);
+      base.addTo(island, materials);
 
       const model = new THREE.Group();
       model.position.set(spot.x, PAD_HEIGHT, spot.z);
@@ -137,7 +124,7 @@ export async function createIslandScene(options: Options) {
       model.rotation.y = Math.PI / 2 - spot.angle;
       const kit = new Kit(palette);
       buildModel(kit, spot.game.id, spot.game.category);
-      addKit(kit, model);
+      kit.addTo(model, materials);
       const top = PAD_HEIGHT + new THREE.Box3().setFromObject(model).max.y;
       island.add(model);
 
@@ -149,7 +136,7 @@ export async function createIslandScene(options: Options) {
         pinKit.cylinder(0.24, 0, 0.42, TONES.orange, [0, 0.21, 0]);
         pinKit.ball(0.27, TONES.orange, [0, 0.5, 0]);
         pinKit.ball(0.13, "#ffffff", [0, 0.5, 0.2], [1, 1, 0.8]);
-        addKit(pinKit, pin);
+        pinKit.addTo(pin, materials);
         island.add(pin);
       }
 
@@ -184,7 +171,7 @@ export async function createIslandScene(options: Options) {
     const plinth = new Kit(paletteFor(TONES.orange));
     plinth.cylinder(1.72, 1.78, 0.26, "#fff3e0", [0, 0.13, 0]);
     plinth.ring(1.73, 0.07, TONES.orange, [0, 0.18, 0]);
-    addKit(plinth, island);
+    plinth.addTo(island, materials);
 
     const clouds = buildClouds(radius);
     scene.add(clouds);
@@ -370,6 +357,7 @@ export async function createIslandScene(options: Options) {
         island.position.y = Math.sin(time * 0.8) * 0.14;
         clouds.rotation.y = time * 0.012;
         terrain.update(time);
+        materials.update(time);
         entries.forEach(({ pin, spot, top }) => {
           if (!pin) return;
           pin.position.y = top + 0.2 + Math.abs(Math.sin(time * 2.2 + spot.angle)) * 0.16;
@@ -393,8 +381,19 @@ export async function createIslandScene(options: Options) {
         label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       }
     };
-    const loop = () => {
+    // Si el equipo no da abasto, se baja la resolución en vez de ir a los saltos.
+    let slowFrames = 0;
+    let previousFrame = 0;
+    const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
+      const lapse = now - previousFrame;
+      previousFrame = now;
+      // Más de un cuarto de segundo es una pestaña que estuvo oculta, no lentitud.
+      if (introDone && lapse < 250) slowFrames = lapse > 30 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+      if (slowFrames > 25 && renderer.getPixelRatio() > 1) {
+        renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.75));
+        slowFrames = 0;
+      }
       render();
     };
 
@@ -408,7 +407,7 @@ export async function createIslandScene(options: Options) {
       start() {
         clock.update();
         introStart = clock.getElapsed();
-        loop();
+        frame = requestAnimationFrame(loop);
       },
       look(next: IslandView) {
         view = next;
@@ -441,7 +440,7 @@ function buildClouds(radius: number) {
     for (let puff = 0; puff < 5; puff++) {
       kit.ball(0.5 + random() * 0.45, "#ffffff", [(puff - 2) * 0.6, random() * 0.3, random() * 0.5], [1, 0.72, 1]);
     }
-    const mesh = new THREE.Mesh(kit.build().solid!, material);
+    const mesh = new THREE.Mesh(kit.geometry("solid")!, material);
     const angle = (i / 7) * Math.PI * 2 + random() * 0.5;
     const distance = radius * (1.02 + random() * 0.3);
     mesh.position.set(Math.cos(angle) * distance, -radius * (0.28 + random() * 0.35), Math.sin(angle) * distance);

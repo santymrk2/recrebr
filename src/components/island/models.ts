@@ -2,24 +2,48 @@ import * as THREE from "three";
 import type { CategoryId } from "@/lib/config/types";
 import type { Kit, Vec } from "./kit";
 
-// Una miniatura por juego, armada con piezas simples. Ocupan un círculo de
+// Una miniatura por juego, armada con piezas simples. Los que tienen foto en
+// public/games/ copian sus formas y colores; el resto usa los de la categoría. Ocupan un círculo de
 // radio 1 apoyado en y = 0 y miran hacia +z. La clave es el id del juego; un
 // juego nuevo cargado en /admin usa el modelo genérico de más abajo.
 
 const PI = Math.PI;
-const WATER = "#5fd3ee";
+// Colores reales de los inflables y juegos de B&R, tomados de sus fotos.
+const NEON = "#e6ee2b";
+const FLOAT_ORANGE = "#ff9416";
+const FLOAT_BLUE = "#1f6fd6";
+const SUMO_YELLOW = "#dca63a";
 
-/** Pileta redonda; lo que flota va en y ≈ 0,2. */
+/** Pileta con borde de piedra; el agua queda en y ≈ 0,18. */
 function pool(k: Kit) {
-  k.cylinder(0.98, 0.98, 0.16, WATER, [0, 0.1, 0]);
-  k.ring(0.98, 0.1, k.palette.cream, [0, 0.14, 0]);
-  k.ring(0.6, 0.012, "#c9f3fb", [0.1, 0.182, 0.1]);
-  k.ring(0.3, 0.012, "#c9f3fb", [-0.4, 0.182, 0.35]);
+  const water = new THREE.CircleGeometry(0.93, 48).rotateX(-PI / 2);
+  k.add(water, "#35b9dd", [0, 0.18, 0], undefined, undefined, "water");
+  const rim = new THREE.LatheGeometry(
+    [[1.075, 0], [1.075, 0.21], [1.05, 0.235], [0.935, 0.235], [0.92, 0.215], [0.92, 0.08]].map(([x, y]) => new THREE.Vector2(x, y)),
+    56,
+  );
+  k.add(rim, "#efe3d0", [0, 0, 0]);
+  k.ring(0.925, 0.012, "#1c7fa6", [0, 0.2, 0]);
 }
 
 /** Jugador con el agua a la cintura. */
-const swimmer = (k: Kit, x: number, z: number, facing: number, color: string) =>
-  k.person([x, -0.06, z], facing, color, "up", 0.95);
+function swimmer(k: Kit, x: number, z: number, facing: number, hands?: [Vec, Vec], jump = 0) {
+  const scale = 1.05;
+  k.person([x, -0.08 + jump, z], facing, "", "up", scale, { bare: true, shorts: "#22252e", hands });
+  k.ring(0.13, 0.009, "#e8fbff", [x, 0.184, z]);
+  k.ring(0.19, 0.006, "#c9f3fb", [x, 0.182, z]);
+}
+
+function basketball(k: Kit, radius: number, position: Vec) {
+  k.ball(radius, "#e8641f", position);
+  for (const turn of [[0, 0, 0], [PI / 2, 0, 0], [0, 0, PI / 2]] as Vec[]) k.ring(radius * 0.985, radius * 0.045, "#2b1a0b", position, turn);
+}
+
+/** Mesa baja blanca, como las de los juegos de madera. */
+function table(k: Kit, width: number, depth: number, height: number) {
+  k.box([width, 0.05, depth], "#ffffff", [0, height - 0.025, 0], undefined, 0.02);
+  k.box([width * 0.86, height - 0.04, depth * 0.8], "#e6e4e0", [0, (height - 0.04) / 2, 0], undefined, 0.02);
+}
 
 function football(k: Kit, radius: number, position: Vec) {
   k.ball(radius, "#ffffff", position);
@@ -32,102 +56,213 @@ function football(k: Kit, radius: number, position: Vec) {
   }
 }
 
-function net(k: Kit, width: number, height: number, position: Vec, cells = 6) {
-  const [x, y, z] = position;
-  for (let i = 0; i <= cells; i++) {
-    const at = -width / 2 + (i / cells) * width;
-    k.limb([x + at, y, z], [x + at, y + height, z], 0.008, "#ffffff");
-  }
-  const rows = Math.max(2, Math.round((cells * height) / width));
-  for (let i = 0; i <= rows; i++) {
-    const at = y + (i / rows) * height;
-    k.limb([x - width / 2, at, z], [x + width / 2, at, z], 0.008, "#ffffff");
-  }
-}
-
-function dino(k: Kit, body: string, belly: string) {
-  const { dark } = k.palette;
-  k.ball(0.32, body, [0, 0.52, 0], [0.85, 1.1, 0.95]);
-  k.ball(0.25, belly, [0, 0.48, 0.13], [0.8, 1.1, 0.85]);
-  k.limb([0, 0.75, 0.05], [0, 0.98, 0.12], 0.17, body);
-  k.box([0.32, 0.2, 0.46], body, [0, 1.1, 0.26], undefined, 0.09);
-  k.box([0.26, 0.09, 0.36], belly, [0, 0.97, 0.26], undefined, 0.04);
+/** Traje inflable de T-Rex, con la boca abierta hacia arriba. */
+function dino(k: Kit, body: string, spot: string, arms: number) {
+  const black = "#17131a";
+  const tongue = "#f0305c";
   for (const side of [-1, 1]) {
-    k.ball(0.05, "#ffffff", [side * 0.14, 1.18, 0.16]);
-    k.ball(0.028, dark, [side * 0.175, 1.185, 0.18]);
-    k.limb([side * 0.17, 0.28, 0], [side * 0.19, 0.1, 0.02], 0.11, body);
-    k.ball(0.12, body, [side * 0.19, 0.07, 0.1], [0.9, 0.55, 1.4]);
-    k.limb([side * 0.22, 0.68, 0.2], [side * 0.2, 0.62, 0.36], 0.04, body);
+    k.limb([side * 0.1, 0.36, 0], [side * 0.12, 0.13, 0.01], 0.105, body);
+    k.patches([side * 0.115, 0.22, 0.005], [0.113, 0.2, 0.113], [spot], 26, 0.026, (n) => n.x * side > -0.3);
+    k.ball(0.085, body, [side * 0.12, 0.05, 0.05], [1, 0.62, 1.45]);
+    for (const toe of [-1, 0, 1]) k.ball(0.026, black, [side * 0.12 + toe * 0.045, 0.035, 0.165], [0.8, 0.8, 1.5]);
+    // Brazos cortos con garras.
+    const hand: Vec = [side * 0.2, 0.66 + arms, 0.2];
+    k.limb([side * 0.15, 0.68, 0.06], hand, 0.042, body);
+    for (const claw of [-1, 1]) k.ball(0.018, black, [hand[0] + claw * 0.02, hand[1] + 0.02, hand[2] + 0.045], [0.7, 0.7, 1.6]);
   }
-  k.limb([0, 0.42, -0.2], [0, 0.26, -0.5], 0.15, body);
-  k.limb([0, 0.26, -0.5], [0, 0.22, -0.76], 0.08, body);
-  for (let i = 0; i < 4; i++) k.ball(0.06, belly, [0, 1.16 - i * 0.18, -0.02 - i * 0.09], [0.5, 1, 1]);
+  k.ball(0.225, body, [0, 0.46, 0], [0.95, 1.05, 0.95]);
+  k.limb([0, 0.5, 0], [0, 0.72, 0.01], 0.17, body);
+  k.limb([0, 0.74, 0.01], [0, 0.93, 0.02], 0.13, body);
+  // Ventanita por donde mira la persona.
+  k.ball(0.09, "#3a3640", [0, 0.785, 0.092], [0.95, 0.62, 0.68]);
+  // Costura y rayas de la panza.
+  k.limb([0, 0.3, 0.205], [0, 0.72, 0.18], 0.006, black);
+  for (const y of [0.42, 0.5, 0.58]) for (const side of [-1, 1]) {
+    k.limb([side * 0.09, y, 0.2], [side * 0.17, y + 0.045, 0.125], 0.006, black);
+  }
+  k.patches([0, 0.62, -0.01], [0.175, 0.3, 0.175], [spot], 34, 0.024, (n) => n.z < -0.1);
+  // Cola hasta el piso.
+  k.tube([[0, 0.38, -0.12], [0.02, 0.22, -0.32], [0.08, 0.1, -0.5]], 0.09, body);
+  k.limb([0.08, 0.1, -0.5], [0.17, 0.06, -0.68], 0.045, body);
+
+  // Cabeza: mandíbulas separadas, interior negro, lengua y dientes.
+  k.at([0, 1.0, 0.03], 0, 1, () => {
+    k.ball(0.135, body, [0, 0.02, -0.03], [1, 1.1, 1]);
+    k.ball(0.12, black, [0, 0.05, 0.07], [0.88, 1, 0.95]);
+    const jaw = (tilt: number, up: number) =>
+      k.at([0, 0, 0], [tilt, 0, 0], 1, () => {
+        k.add(new THREE.CapsuleGeometry(0.09, 0.17, 8, 20).rotateX(PI / 2), body, [0, up * 0.035, 0.16], undefined, [1.25, 0.62, 1]);
+        k.add(new THREE.CapsuleGeometry(0.075, 0.16, 6, 16).rotateX(PI / 2), up > 0 ? black : tongue, [0, -up * 0.012, 0.165], undefined, [1.2, 0.45, 1]);
+        for (let i = 0; i < 13; i++) {
+          const around = (i / 12) * PI;
+          const x = Math.cos(around) * 0.1;
+          const z = i === 0 || i === 12 ? 0.14 : 0.22 + Math.sin(around) * 0.082;
+          k.add(new THREE.ConeGeometry(0.013, 0.042, 6), "#fffdf5", [x, -up * 0.03, z], [up > 0 ? PI : 0, 0, 0]);
+        }
+        if (up < 0) return;
+        for (const side of [-1, 1]) {
+          k.ball(0.034, "#ffe14a", [side * 0.092, 0.075, 0.085]);
+          k.ball(0.018, black, [side * 0.112, 0.087, 0.095]);
+          k.ball(0.011, black, [side * 0.04, 0.07, 0.285]);
+        }
+      });
+    jaw(-0.98, 1);
+    jaw(-0.06, -1);
+  });
 }
 
-function wrestler(k: Kit, facing: number, z: number, belt: string) {
-  const skin = "#f3c49b";
-  const { dark } = k.palette;
-  k.at([0, 0.1, z], facing, 1, () => {
+/** Traje de sumo acolchado con capucha; adentro va una persona. */
+function sumoSuit(k: Kit, z: number, facing: number, hands: [Vec, Vec]) {
+  const trim = "#1d1a18";
+  const skin = facing ? "#c98a5c" : "#f0b98d";
+  k.at([0, 0.06, z], [0.16, facing, 0], 1, () => {
     for (const side of [-1, 1]) {
-      k.limb([side * 0.16, 0.08, 0], [side * 0.13, 0.22, 0], 0.11, skin);
-      k.limb([side * 0.3, 0.62, 0.05], [side * 0.27, 0.55, 0.34], 0.09, skin);
+      k.limb([side * 0.14, 0.32, 0], [side * 0.18, 0.08, side * 0.1], 0.062, skin);
+      k.limb([side * 0.18, 0.13, side * 0.1], [side * 0.18, 0.07, side * 0.1], 0.066, trim);
+      k.ball(0.075, trim, [side * 0.18, 0.035, side * 0.1 + 0.04], [0.9, 0.6, 1.6]);
+      const [x, y, reach] = hands[side < 0 ? 0 : 1];
+      const elbow: Vec = [side * 0.42, (0.76 + y) / 2, reach * 0.4];
+      k.limb([side * 0.24, 0.76, 0], elbow, 0.105, SUMO_YELLOW);
+      k.limb(elbow, [x * 0.85 + elbow[0] * 0.15, y, reach * 0.85], 0.09, SUMO_YELLOW);
+      k.limb([x, y, reach * 0.88], [x, y, reach], 0.05, skin);
     }
-    k.ball(0.35, skin, [0, 0.48, 0], [1, 0.95, 0.95]);
-    k.ring(0.32, 0.055, belt, [0, 0.34, 0]);
-    k.box([0.16, 0.2, 0.05], belt, [0, 0.26, 0.31]);
-    k.ball(0.17, skin, [0, 0.9, 0.05]);
-    k.ball(0.175, dark, [0, 0.95, 0.01], [1, 0.75, 1]);
-    k.ball(0.07, dark, [0, 1.1, 0]);
+    // Cuerpo de pera con la costura al frente y el borde negro abajo.
+    const profile = [[0, 0.2], [0.26, 0.21], [0.37, 0.3], [0.4, 0.42], [0.37, 0.58], [0.29, 0.74], [0.2, 0.85], [0.12, 0.9], [0, 0.91]];
+    const curve = new THREE.SplineCurve(profile.map(([x, y]) => new THREE.Vector2(x, y)));
+    k.add(new THREE.LatheGeometry(curve.getPoints(36), 40), SUMO_YELLOW, [0, 0, 0]);
+    k.ring(0.345, 0.05, trim, [0, 0.265, 0]);
+    k.tube([[0, 0.31, 0.385], [0, 0.45, 0.4], [0, 0.6, 0.365], [0, 0.78, 0.26]], 0.009, "#9c7220");
+    // Capucha cuadrada con la cara a la vista.
+    k.ball(0.14, skin, [0, 0.99, 0.045], [0.95, 1.05, 1]);
+    for (const side of [-1, 1]) {
+      k.box([0.07, 0.3, 0.27], SUMO_YELLOW, [side * 0.145, 1.02, 0], undefined, 0.035);
+      k.ball(0.017, "#1b120b", [side * 0.05, 1.0, 0.18]);
+    }
+    k.box([0.34, 0.09, 0.3], SUMO_YELLOW, [0, 1.16, 0.01], undefined, 0.04);
+    k.box([0.32, 0.32, 0.1], SUMO_YELLOW, [0, 1.02, -0.11], undefined, 0.045);
+  });
+}
+
+/** Lanzadora de gel de ≈ 1 de largo que apunta a +x, con la mano en el origen. */
+function gelBlaster(k: Kit) {
+  const red = "#ee3d23";
+  const white = "#f7f7f5";
+  const black = "#1a1a1f";
+  const gel = "#2fa8e6";
+  k.box([0.5, 0.15, 0.09], red, [0.16, 0.13, 0], undefined, 0.025);
+  k.box([0.34, 0.055, 0.1], black, [0.08, 0.075, 0], undefined, 0.015);
+  k.box([0.42, 0.035, 0.06], "#ff6a2b", [0.2, 0.215, 0], undefined, 0.012);
+  // Rayas blancas y negras del costado.
+  [-0.02, 0.06, 0.2, 0.28].forEach((x, i) => k.box([0.026, 0.14, 0.096], i % 2 ? black : white, [x, 0.135, 0], [0, 0, -0.6], 0.004));
+  k.cylinder(0.03, 0.03, 0.16, "#ff7a2f", [0.47, 0.15, 0], [0, 0, PI / 2]);
+  k.cylinder(0.042, 0.042, 0.13, "#ff6420", [0.6, 0.15, 0], [0, 0, PI / 2]);
+  k.cylinder(0.024, 0.024, 0.01, black, [0.667, 0.15, 0], [0, 0, PI / 2]);
+  // Culata calada.
+  k.limb([-0.08, 0.15, 0], [-0.42, 0.09, 0], 0.026, white);
+  k.limb([-0.42, 0.09, 0], [-0.38, -0.08, 0], 0.03, white);
+  k.limb([-0.38, -0.08, 0], [-0.07, 0.06, 0], 0.022, red);
+  // Empuñadura, gatillo y cargador con gel.
+  k.limb([0.0, 0.05, 0], [-0.04, -0.09, 0], 0.032, black);
+  k.ring(0.035, 0.008, black, [0.07, 0.03, 0], [PI / 2, 0, 0]);
+  k.box([0.09, 0.13, 0.075], white, [0.32, 0.03, 0], [0, 0, 0.15], 0.02);
+  k.limb([0.18, 0.03, 0], [0.2, -0.12, 0], 0.04, gel);
+  // Tolva transparente llena de bolitas.
+  k.add(new THREE.CapsuleGeometry(0.075, 0.13, 6, 18).rotateZ(PI / 2), "#bfe9ff", [0.14, 0.285, 0], undefined, undefined, "clear");
+  for (let i = 0; i < 26; i++) {
+    const angle = i * 2.4;
+    const spread = Math.sqrt(i / 26);
+    k.ball(0.022, i % 3 ? gel : "#63c8f5", [0.14 + Math.cos(angle) * spread * 0.105, 0.258 + (i % 3) * 0.018, Math.sin(angle) * spread * 0.05]);
+  }
+  k.box([0.12, 0.035, 0.05], white, [0.14, 0.235, 0], undefined, 0.01);
+}
+
+/** Atril de Quién Soy: tarjeta con retrato de un lado, madera lisa del otro. */
+function portrait(k: Kit, x: number, z: number, facing: number, index: number) {
+  const backgrounds = ["#27408f", "#8c1d3f", "#1f7d6b", "#5b2c86", "#c8541e", "#1c6fa8"];
+  const clothes = ["#f5f1e8", "#ffca05", "#e04848", "#2b2b33"];
+  k.at([x, 0, z], facing, 1, () => {
+    k.wood([0.32, 0.035, 0.16], [0, 0.05, 0], undefined, 0.5);
+    k.at([0, 0.06, 0.02], [-0.13, 0, 0], 1, () => {
+      k.wood([0.28, 0.37, 0.022], [0, 0.185, 0], undefined, 0.15 + (index % 3) * 0.12);
+      k.box([0.225, 0.3, 0.012], "#fffdf8", [0, 0.2, 0.013], undefined, 0.004);
+      k.box([0.2, 0.25, 0.012], backgrounds[index % 6], [0, 0.21, 0.017], undefined, 0.004);
+      const skin = ["#f0b98d", "#c98a5c", "#e3a577"][index % 3];
+      const hair = ["#1d130c", "#e2b04a", "#5a3218", "#1d130c"][index % 4];
+      k.ball(0.066, hair, [0, 0.232, 0.022], [1.02, index % 2 ? 1.02 : 1.3, 0.25]);
+      k.ball(0.07, clothes[index % 4], [0, 0.118, 0.024], [1.15, 0.62, 0.25]);
+      k.ball(0.053, skin, [0, 0.212, 0.03], [0.92, 1.12, 0.4]);
+      for (const side of [-1, 1]) k.ball(0.007, "#1b120b", [side * 0.02, 0.222, 0.05]);
+    });
   });
 }
 
 const models: Record<string, (k: Kit) => void> = {
   "gel-blaster"(k) {
-    const { tone, light, deep, cream, dark } = k.palette;
-    k.at([-0.05, 0.12, 0], [0.12, 0.35, 0.16], 1, () => {
-      k.box([1.05, 0.3, 0.24], tone, [0, 0.62, 0], undefined, 0.09);
-      k.box([0.5, 0.12, 0.26], cream, [0.12, 0.6, 0], undefined, 0.05);
-      k.cylinder(0.075, 0.075, 0.5, dark, [0.74, 0.64, 0], [0, 0, PI / 2]);
-      k.cylinder(0.11, 0.11, 0.14, light, [0.95, 0.64, 0], [0, 0, PI / 2]);
-      k.limb([-0.22, 0.45, 0], [-0.32, 0.14, 0], 0.09, deep);
-      k.limb([0.3, 0.42, 0], [0.3, 0.2, 0], 0.07, deep);
-      k.limb([-0.5, 0.62, 0], [-0.82, 0.55, 0], 0.09, deep);
-      k.box([0.12, 0.4, 0.2], deep, [-0.88, 0.5, 0], undefined, 0.05);
-      k.ball(0.22, "#9be8f7", [0.02, 0.95, 0], [1.15, 1, 1]);
-      k.cylinder(0.09, 0.12, 0.12, dark, [0.02, 0.77, 0]);
-    });
-    const gel = ["#9be8f7", light, tone];
-    for (let i = 0; i < 9; i++) {
-      const angle = i * 2.4;
-      k.ball(0.07, gel[i % 3], [Math.cos(angle) * (0.45 + i * 0.05), 0.07, Math.sin(angle) * (0.45 + i * 0.05)]);
+    const { tone } = k.palette;
+    // Trinchera cubierta con red de camuflaje.
+    const camo = ["#4d5b33", "#8a7a55", "#2f3a24", "#b3a079"];
+    const mounds: [Vec, Vec][] = [
+      [[-0.42, 0.04, 0.42], [0.5, 0.4, 0.3]],
+      [[0.42, 0.04, 0.5], [0.52, 0.5, 0.32]],
+      [[0.02, 0.04, 0.5], [0.4, 0.33, 0.28]],
+    ];
+    for (const [center, radii] of mounds) {
+      k.add(new THREE.SphereGeometry(1, 28, 18, 0, PI * 2, 0, PI / 2 + 0.1), "#74704a", center, undefined, radii);
+      k.patches(center, radii, camo, 120, 0.075, (normal) => normal.y > 0.05);
     }
+    // El jugador apunta por encima, de perfil para que se vea la lanzadora.
+    k.at([-0.16, 0, -0.2], PI / 2 - 0.42, 1.85, () => {
+      k.person([0, 0, 0], 0, "#1f57d6", "front", 1, {
+        skin: "#e3a577", stride: 0.05, hands: [[0.03, 0.43, 0.33], [0.075, 0.4, 0.13]],
+      });
+      // Antiparras y máscara verde flúo.
+      k.add(new THREE.SphereGeometry(0.093, 22, 12, 0, PI * 2, 1.15, 0.62), "#2b2f33", [0, 0.553, 0.004]);
+      k.box([0.125, 0.045, 0.03], "#b6f02a", [0, 0.56, 0.082], undefined, 0.014);
+      k.box([0.1, 0.026, 0.03], "#cfe9ea", [0, 0.56, 0.089], undefined, 0.01);
+      k.ball(0.05, "#b6f02a", [0, 0.507, 0.066], [1.05, 0.85, 0.75]);
+      for (const y of [0.495, 0.512]) k.box([0.05, 0.006, 0.02], "#2b2f33", [0, y, 0.098], undefined, 0.002);
+      k.at([0.055, 0.41, 0.16], -PI / 2, 0.5, () => gelBlaster(k));
+    });
+    [[0.5, 0.16], [-0.72, 0.72], [0.1, 0.9], [-0.3, 0.86], [0.75, 0.0]].forEach(([x, z], i) => k.ball(0.04, i % 2 ? tone : "#2fa8e6", [x, 0.04, z]));
   },
 
   sumo(k) {
-    const { tone, deep, cream } = k.palette;
-    k.cylinder(0.95, 0.98, 0.1, cream, [0, 0.05, 0]);
-    k.ring(0.84, 0.045, tone, [0, 0.1, 0]);
-    k.at([0, 0, 0], PI / 2, 1, () => {
-      wrestler(k, 0, -0.4, tone);
-      wrestler(k, PI, 0.4, deep);
+    // Lona blanca con el círculo rojo del centro y el borde marcado.
+    k.cylinder(0.98, 1.0, 0.05, "#f2f3f4", [0, 0.025, 0]);
+    k.cylinder(0.42, 0.42, 0.012, "#d3202c", [0, 0.052, 0]);
+    k.add(new THREE.RingGeometry(0.8, 0.835, 64).rotateX(-PI / 2), "#d3202c", [0, 0.054, 0]);
+    k.at([0, 0, 0], PI / 2 - 0.35, 1, () => {
+      sumoSuit(k, -0.47, 0, [[-0.2, 0.72, 0.52], [0.24, 0.6, 0.5]]);
+      sumoSuit(k, 0.47, PI, [[-0.3, 0.86, 0.46], [0.2, 0.66, 0.5]]);
     });
   },
 
   torpedo(k) {
-    const { tone, light, deep, cream } = k.palette;
-    k.at([0, 0, 0], 0.35, 1, () => {
-      k.limb([-0.66, 0.42, 0], [0.62, 0.42, 0], 0.2, tone);
-      k.ball(0.205, cream, [0.7, 0.42, 0], [1.25, 0.96, 0.96]);
-      for (const x of [-0.45, 0.35]) k.ring(0.2, 0.03, light, [x, 0.42, 0], [0, 0, PI / 2]);
-      for (let i = 0; i < 4; i++) {
-        const angle = PI / 4 + (i * PI) / 2;
-        k.box([0.24, 0.26, 0.07], deep,
-          [-0.8, 0.42 + Math.sin(angle) * 0.22, Math.cos(angle) * 0.22], [PI / 2 - angle, 0, 0], 0.03);
-      }
-      [-0.3, 0, 0.3].forEach((x, i) =>
-        k.at([x, 0.12, 0], PI / 2, 1.2, () => k.person([0, 0, 0], 0, [cream, deep, light][i], "up")),
-      );
-    });
+    // Rollos de lona con manijas; los equipos corren montados.
+    const team = (z: number, x: number, color: string, strap: string, vest: string, phase: number) =>
+      k.at([x, 0, z], [0, 0, 0.03], 1, () => {
+        const y = 0.235;
+        k.cylinder(0.125, 0.125, 1.42, color, [0, y, 0], [0, 0, PI / 2]);
+        for (const end of [-1, 1]) {
+          k.ring(0.108, 0.02, color, [end * 0.71, y, 0], [0, 0, PI / 2]);
+          k.cylinder(0.1, 0.1, 0.012, strap, [end * 0.722, y, 0], [0, 0, PI / 2]);
+          k.cylinder(0.082, 0.082, 0.014, color, [end * 0.725, y, 0], [0, 0, PI / 2]);
+        }
+        [-0.46, 0, 0.46].forEach((at, i) => {
+          k.ring(0.127, 0.012, strap, [at + 0.13, y, 0], [0, 0, PI / 2]);
+          k.tube([[at + 0.13, y + 0.12, -0.05], [at + 0.13, y + 0.19, 0], [at + 0.13, y + 0.12, 0.05]], 0.011, strap);
+          k.person([at, 0.03 + (i % 2) * 0.03, 0], PI / 2, ["#7a5bb5", "#31343c", "#e9e6df"][(i + phase) % 3], "down", 1.12, {
+            stride: (i + phase) % 2 ? 0.12 : -0.12, spread: 0.15, shorts: ["#4b4f5a", "#6a2a63", "#23242b"][(i + phase) % 3],
+            hands: [[-0.05, 0.3, 0.14], [0.05, 0.3, 0.14]],
+          });
+          // Pechera del equipo.
+          k.at([at, 0.03 + (i % 2) * 0.03, 0], PI / 2, 1.12, () => {
+            k.add(new THREE.CapsuleGeometry(0.092, 0.09, 6, 18), vest, [0, 0.355, 0], undefined, [1.16, 0.95, 0.86]);
+          });
+        });
+      });
+    team(-0.4, 0.1, "#1d5fd0", "#17223a", "#14614a", 0);
+    team(0.34, -0.1, "#f5d021", "#7c1f35", "#f2a21a", 1);
   },
 
   "laser-shot"(k) {
@@ -265,175 +400,282 @@ const models: Record<string, (k: Kit) => void> = {
   },
 
   "jenga-xl"(k) {
-    const { tone, light, cream } = k.palette;
-    const colors = [tone, light, cream];
-    for (let level = 0; level < 9; level++) {
+    const { tone } = k.palette;
+    table(k, 0.8, 0.8, 0.3);
+    const height = 0.066;
+    for (let level = 0; level < 17; level++) {
       const turned = level % 2 === 1;
       for (let i = 0; i < 3; i++) {
-        if ((level === 5 && i === 0) || (level === 7 && i === 2)) continue;
-        const offset = (i - 1) * 0.225;
-        const out = level === 4 && i === 1 ? 0.24 : 0;
-        const size: Vec = turned ? [0.21, 0.155, 0.67] : [0.67, 0.155, 0.21];
-        k.box(size, colors[(level + i) % 3], [turned ? offset : out, 0.08 + level * 0.162, turned ? out : offset], undefined, 0.03);
+        if ([[4, 0], [7, 2], [9, 0], [12, 1], [14, 2]].some(([l, at]) => l === level && at === i)) continue;
+        // Una pieza a medio sacar y las demás apenas corridas, como en la vida real.
+        const pulled = level === 11 && i === 2 ? 0.17 : (((level * 7 + i * 5) % 5) - 2) * 0.004;
+        const offset = (i - 1) * 0.142;
+        const size: Vec = turned ? [0.138, height - 0.004, 0.42] : [0.42, height - 0.004, 0.138];
+        const shade = ((level * 5 + i * 3) % 7) / 7;
+        k.wood(size, [turned ? offset : pulled, 0.3 + (level + 0.5) * height, turned ? pulled : offset], undefined, shade, 0.01);
       }
     }
-    k.person([0.74, 0, 0.1], -PI / 2, tone, "front", 1.2);
-    k.box([0.5, 0.15, 0.2], light, [-0.62, 0.075, 0.5], [0, 0.5, 0], 0.03);
+    k.person([0.76, 0, 0.42], -PI / 2 - 0.5, "#7d1f2d", "front", 1.35, { hands: [[-0.09, 0.3, 0.1], [0.1, 0.62, 0.26]] });
+    k.person([-0.72, 0, 0.3], PI / 2 + 0.35, tone, "down", 1.35, { hands: [[-0.06, 0.28, 0.16], [0.06, 0.28, 0.16]] });
+    k.person([-0.35, 0, -0.72], 0.4, "#f4f4f2", "up", 1.35);
   },
 
   "balance-xl"(k) {
-    const { tone, light, deep, cream } = k.palette;
-    k.box([1.3, 0.12, 0.7], deep, [0, 0.06, 0]);
-    k.limb([-0.55, 0.12, 0], [-0.55, 1.42, 0], 0.06, tone);
-    k.limb([-0.55, 1.42, 0], [0.12, 1.42, 0], 0.06, tone);
-    k.at([0.12, 0.5, 0], [0, 0, 0.07], 1, () => {
-      k.cylinder(0.52, 0.48, 0.07, tone, [0, 0, 0]);
-      k.ring(0.52, 0.035, light, [0, 0.03, 0]);
-      for (let i = 0; i < 3; i++) {
-        const angle = (i / 3) * PI * 2 + 0.5;
-        k.limb([Math.cos(angle) * 0.5, 0.03, Math.sin(angle) * 0.5], [0, 0.9, 0], 0.012, cream);
-      }
-      k.box([0.2, 0.2, 0.2], cream, [-0.22, 0.14, 0.12], [0, 0.4, 0], 0.03);
-      k.box([0.4, 0.12, 0.16], light, [0.12, 0.1, 0.1], [0, -0.3, 0], 0.03);
-      k.box([0.16, 0.24, 0.16], deep, [0.14, 0.28, 0.1], [0, 0.2, 0], 0.03);
-      k.cylinder(0.11, 0.11, 0.16, cream, [-0.02, 0.12, -0.24]);
-      k.ball(0.09, light, [0.32, 0.12, -0.14]);
+    const { tone } = k.palette;
+    table(k, 1.0, 1.0, 0.22);
+    // Base redonda de madera cortada a láser.
+    const disc = (radius: number) => {
+      const shape = new THREE.Shape();
+      shape.absarc(0, 0, radius, 0, PI * 2);
+      return shape;
+    };
+    k.cutWood(disc(0.6), 0.03, [0, 0.245, 0], [-PI / 2, 0, 0], 0.15);
+    // Arco alto, terminado en punta, del que cuelga la bandeja.
+    const outer = 0.52;
+    const inner = 0.43;
+    const arch = new THREE.Shape();
+    arch.moveTo(-outer, 0);
+    arch.lineTo(-outer, 0.62);
+    arch.bezierCurveTo(-outer, 0.95, -0.24, 1.14, 0, 1.2);
+    arch.bezierCurveTo(0.24, 1.14, outer, 0.95, outer, 0.62);
+    arch.lineTo(outer, 0);
+    arch.lineTo(inner, 0);
+    arch.lineTo(inner, 0.6);
+    arch.bezierCurveTo(inner, 0.84, 0.2, 1.0, 0, 1.05);
+    arch.bezierCurveTo(-0.2, 1.0, -inner, 0.84, -inner, 0.6);
+    arch.lineTo(-inner, 0);
+    arch.closePath();
+    k.cutWood(arch, 0.035, [0, 0.26, 0], undefined, 0.25);
+    for (const side of [-1, 1]) k.wood([0.1, 0.13, 0.14], [side * 0.475, 0.325, 0], undefined, 0.4);
+    // Soga trenzada.
+    for (let i = 0; i < 26; i++) {
+      const y = 0.7 + i * 0.0232;
+      k.ball(0.016, i % 2 ? "#f6efe2" : "#d9cbb2", [Math.sin(i * 1.3) * 0.005, y, Math.cos(i * 1.3) * 0.005], [1, 1.1, 1]);
+    }
+    k.ball(0.032, "#f6efe2", [0, 1.3, 0]);
+    const pieces: [number, number, number, number, number][] = [
+      [-0.2, 0.035, 0.12, 0.4, 0], [-0.14, 0.035, -0.18, 1.5, 1], [0.16, 0.035, -0.12, 0.2, 2],
+      [0.2, 0.035, 0.12, 1.1, 3], [-0.17, 0.09, 0.02, 1.2, 1], [0.18, 0.09, 0.02, 0.5, 0], [0.02, 0.035, 0.24, 0.1, 2],
+    ];
+    const dots = ["#e23b32", "#2fa84f", "#f2c21b", "#2f7fd6"];
+    const block = (x: number, y: number, z: number, turn: number, dot: number) =>
+      k.at([x, y, z], turn, 1, () => {
+        k.wood([0.19, 0.052, 0.06], [0, 0, 0], undefined, 0.12 + dot * 0.14);
+        for (const side of [-1, 1]) k.cylinder(0.014, 0.014, 0.004, dots[dot], [side * 0.096, 0, 0], [0, 0, PI / 2]);
+      });
+    k.at([0, 0.7, 0], [0.1, 0, -0.13], 1, () => {
+      k.cutWood(disc(0.385), 0.022, [0, 0, 0], [-PI / 2, 0, 0], 0.1);
+      for (const radius of [0.1, 0.2, 0.3]) k.ring(radius, 0.0035, "#a8793f", [0, 0.021, 0]);
+      for (const [x, y, z, turn, dot] of pieces) block(x, y + 0.015, z, turn, dot);
     });
+    for (let i = 0; i < 9; i++) block(Math.cos(i * 2.1) * (0.1 + (i % 3) * 0.08), 0.29 + (i % 3) * 0.045, 0.2 + Math.sin(i * 2.1) * 0.14, i * 0.9, i % 4);
+    k.person([0.86, 0, 0.28], -PI / 2 - 0.3, "#1f57d6", "front", 1.3, { hands: [[-0.08, 0.36, 0.16], [0.08, 0.56, 0.24]] });
+    k.person([-0.86, 0, 0.2], PI / 2 + 0.2, tone, "front", 1.3);
   },
 
   "4-en-linea"(k) {
-    const { tone, light, deep, cream } = k.palette;
-    const cols = 6;
-    const rows = 5;
-    const cell = 0.24;
-    const board = new THREE.Shape();
-    const w = (cols * cell) / 2 + 0.05;
-    const h = rows * cell + 0.1;
-    board.moveTo(-w, 0).lineTo(w, 0).lineTo(w, h).lineTo(-w, h).closePath();
-    const chips = ["......", "..o...", ".xo...", ".oxx..", "oxoxo."];
-    k.at([0, 0.16, 0], -0.15, 1, () => {
+    const { tone } = k.palette;
+    const sage = "#9db892";
+    const cols = 7;
+    const rows = 6;
+    const cell = 0.17;
+    const w = (cols * cell) / 2 + 0.04;
+    const h = rows * cell + 0.09;
+    // De abajo hacia arriba.
+    const chips = ["oxxoxox", ".oxxo.o", "..oxx..", "..xo...", "...o...", "......."];
+    const board = () => {
+      const shape = new THREE.Shape();
+      shape.moveTo(-w, 0).lineTo(w, 0).lineTo(w, h).lineTo(-w, h).closePath();
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
-          const x = (col - (cols - 1) / 2) * cell;
-          const y = h - 0.05 - (row + 0.5) * cell;
           const hole = new THREE.Path();
-          hole.absarc(x, y, 0.085, 0, PI * 2, true);
-          board.holes.push(hole);
-          const chip = chips[row][col];
-          if (chip !== ".") k.cylinder(0.1, 0.1, 0.07, chip === "o" ? "#ffca05" : cream, [x, y, 0], [PI / 2, 0, 0]);
+          hole.absarc((col - (cols - 1) / 2) * cell, 0.045 + (row + 0.5) * cell, 0.066, 0, PI * 2, true);
+          shape.holes.push(hole);
         }
       }
-      k.plate(board, 0.1, tone, [0, 0, 0]);
+      return shape;
+    };
+    table(k, 1.5, 0.62, 0.24);
+    k.at([0, 0.25, 0], -0.12, 1, () => {
+      // Dos tapas de madera con las fichas en el medio.
+      for (const z of [-0.045, 0.045]) k.cutWood(board(), 0.018, [0, 0, z], undefined, 0.35);
+      for (let i = 0; i <= cols; i++) k.wood([0.014, h, 0.06], [(i - cols / 2) * cell, h / 2, 0], undefined, 0.6, 0.004);
       for (const side of [-1, 1]) {
-        k.limb([side * (w + 0.05), -0.08, 0], [side * (w + 0.05), h, 0], 0.06, deep);
-        k.limb([side * (w + 0.05), -0.1, -0.28], [side * (w + 0.05), -0.1, 0.28], 0.06, deep);
+        k.wood([0.04, h + 0.02, 0.13], [side * (w + 0.022), h / 2, 0], undefined, 0.55);
+        k.wood([0.07, 0.05, 0.42], [side * (w + 0.022), 0.02, 0], undefined, 0.55);
       }
+      chips.forEach((line, row) =>
+        [...line].forEach((chip, col) => {
+          if (chip === ".") return;
+          k.cylinder(0.076, 0.076, 0.045, chip === "o" ? sage : tone, [(col - (cols - 1) / 2) * cell, 0.045 + (row + 0.5) * cell, 0], [PI / 2, 0, 0]);
+        }),
+      );
+      // La ficha que está por caer.
+      k.cylinder(0.076, 0.076, 0.045, sage, [cell, h + 0.075, 0], [PI / 2, 0, 0]);
     });
-    k.cylinder(0.12, 0.12, 0.05, "#ffca05", [0.35, 0.03, 0.62]);
-    k.cylinder(0.12, 0.12, 0.05, light, [0.05, 0.03, 0.72]);
+    k.person([0.5, 0, -0.62], -0.35, "#1f57d6", "up", 1.75, { hands: [[-0.16, 0.8, 0.27], [0.17, 0.22, 0.06]] });
+    k.person([-0.5, 0, -0.66], 0.2, "#8fc3ea", "down", 1.6);
+    for (let i = 0; i < 4; i++) k.cylinder(0.076, 0.076, 0.03, i % 2 ? sage : tone, [0.62, 0.255 + i * 0.031, 0.22]);
   },
 
   "quien-soy"(k) {
-    const { tone, light, deep, cream, dark } = k.palette;
-    const faces = ["#ffca05", "#f24e3f", "#00b4d8", "#32a875"];
-    const board = (z: number, facing: number, color: string) =>
-      k.at([0, 0, z], facing, 1, () => {
-        k.box([1.3, 0.12, 0.5], color, [0, 0.06, 0]);
-        k.at([0, 0.1, 0], [-0.35, 0, 0], 1, () => {
-          k.box([1.3, 0.82, 0.08], color, [0, 0.42, -0.05]);
-          for (let row = 0; row < 3; row++) {
-            for (let col = 0; col < 5; col++) {
-              const x = (col - 2) * 0.24;
-              const y = 0.17 + row * 0.25;
-              if ((row * 5 + col * 3) % 7 === 0) {
-                k.box([0.2, 0.02, 0.2], deep, [x, y - 0.1, 0.08]);
-                continue;
-              }
-              k.box([0.2, 0.22, 0.03], cream, [x, y, 0.01], undefined, 0.012);
-              k.ball(0.06, faces[(row + col) % 4], [x, y - 0.01, 0.03], [1, 1.1, 0.5]);
-              k.ball(0.062, dark, [x, y + 0.03, 0.025], [1, 0.7, 0.5]);
-            }
-          }
-        });
-      });
-    board(0.2, 0, tone);
-    board(-0.45, PI, light);
-    k.at([0, 1.02, -0.15], 0, 1, () => {
-      k.tube([[-0.15, 0.3, 0], [-0.08, 0.44, 0], [0.1, 0.44, 0], [0.15, 0.28, 0], [0.02, 0.17, 0], [0, 0.08, 0]], 0.055, tone);
-      k.ball(0.07, tone, [0, -0.08, 0]);
-    });
+    const { tone } = k.palette;
+    // Dos equipos enfrentados: cada uno ve los retratos y el otro, la madera.
+    let index = 0;
+    const rows: [number, number][] = [[0.72, 2], [0.42, 3], [0.12, 4]];
+    for (const [z, count] of rows) {
+      const width = (count - 1) * 0.35;
+      k.wood([width + 0.36, 0.03, 0.05], [0, 0.03, z], undefined, 0.6);
+      for (let i = 0; i < count; i++) portrait(k, -width / 2 + i * 0.35, z, 0, index++);
+    }
+    for (const [z, count] of [[-0.2, 4], [-0.48, 3]]) {
+      const width = (count - 1) * 0.35;
+      for (let i = 0; i < count; i++) portrait(k, -width / 2 + i * 0.35, z, PI, index++);
+    }
+    k.person([0.18, 0, -0.84], 0, "#8fc3ea", "down", 1.45, { hands: [[-0.17, 0.2, 0.05], [0.07, 0.5, 0.13]] });
+    k.person([-0.28, 0, -0.84], 0.2, "#7d1f2d", "front", 1.4);
+    k.person([0.84, 0, 0.48], PI + 0.7, tone, "up", 1.4, { hands: [[-0.12, 0.4, 0.24], [0.17, 0.2, 0.05]] });
   },
 
   "basquet-pileta"(k) {
-    const { tone, light, deep, cream } = k.palette;
     pool(k);
-    k.at([0.25, 0.2, -0.3], -0.35, 1, () => {
-      k.ring(0.34, 0.11, tone, [0, 0.03, 0]);
-      k.limb([0, 0.05, -0.18], [0, 0.95, -0.18], 0.08, light);
-      k.box([0.78, 0.52, 0.1], cream, [0, 1.12, -0.12], undefined, 0.05);
-      k.box([0.3, 0.22, 0.03], deep, [0, 1.08, -0.06], undefined, 0.01);
-      k.ring(0.19, 0.035, "#ff7a00", [0, 0.95, 0.15]);
-      for (let i = 0; i < 8; i++) {
-        const angle = (i / 8) * PI * 2;
-        k.limb([Math.cos(angle) * 0.18, 0.94, 0.15 + Math.sin(angle) * 0.18],
-          [Math.cos(angle) * 0.1, 0.72, 0.15 + Math.sin(angle) * 0.1], 0.009, "#ffffff");
+    k.at([0.24, 0.17, -0.18], -0.25, 1, () => {
+      // Flotador naranja, tres columnas amarillas y el aro inflable.
+      k.ring(0.36, 0.095, FLOAT_ORANGE, [0, 0.05, 0]);
+      k.ring(0.36, 0.006, "#d9730a", [0, 0.147, 0]);
+      k.at([0, 0.72, 0], [0.16, 0, 0], 1, () => {
+        k.ring(0.23, 0.07, FLOAT_ORANGE, [0, 0, 0]);
+        // Respaldo: el borde de atrás es más alto.
+        k.tube([[-0.24, 0.03, -0.04], [-0.17, 0.11, -0.2], [0, 0.14, -0.26], [0.17, 0.11, -0.2], [0.24, 0.03, -0.04]], 0.06, FLOAT_ORANGE);
+      });
+      for (const angle of [PI / 2 + 0.75, PI / 2 - 0.75, -PI / 2]) {
+        k.limb([Math.cos(angle) * 0.34, 0.1, Math.sin(angle) * 0.34], [Math.cos(angle) * 0.24, 0.68, Math.sin(angle) * 0.24], 0.062, NEON);
+      }
+      const at = (i: number, radius: number, y: number): Vec => [Math.cos((i / 12) * PI * 2) * radius, y, Math.sin((i / 12) * PI * 2) * radius];
+      for (let i = 0; i < 12; i++) {
+        k.limb(at(i, 0.18, 0.7), at(i + 1, 0.14, 0.56), 0.007, "#ffffff");
+        k.limb(at(i + 1, 0.18, 0.7), at(i, 0.14, 0.56), 0.007, "#ffffff");
+        k.limb(at(i, 0.14, 0.56), at(i + 1, 0.1, 0.44), 0.007, "#ffffff");
+        k.limb(at(i + 1, 0.14, 0.56), at(i, 0.1, 0.44), 0.007, "#ffffff");
       }
     });
-    k.ball(0.14, "#ff7a00", [-0.12, 1.32, 0.18]);
-    k.ring(0.14, 0.008, k.palette.dark, [-0.12, 1.32, 0.18], [0.4, 0, 0.5]);
-    swimmer(k, -0.4, 0.4, 2.4, deep);
+    // Volcada: uno salta del agua con la pelota en alto.
+    swimmer(k, -0.36, 0.12, PI / 2 + 0.35, [[-0.2, 0.34, 0.1], [0.1, 0.78, 0.12]], 0.24);
+    basketball(k, 0.095, [-0.24, 1.08, 0.02]);
+    for (let i = 0; i < 12; i++) k.ball(0.016 + (i % 3) * 0.006, "#eafaff", [-0.36 + Math.cos(i * 2.4) * 0.17, 0.2 + (i % 4) * 0.045, 0.12 + Math.sin(i * 2.4) * 0.17]);
+    swimmer(k, 0.35, 0.55, PI + 0.4);
+    swimmer(k, -0.45, -0.5, 0.7, [[-0.08, 0.6, 0.02], [0.08, 0.6, 0.02]]);
   },
 
   "voley-pileta"(k) {
-    const { tone, light, deep, cream } = k.palette;
     pool(k);
-    k.at([0, 0, 0], 0.7, 1, () => {
-      for (const x of [-0.72, 0.72]) {
-        k.ring(0.16, 0.07, light, [x, 0.22, 0]);
-        k.limb([x, 0.2, 0], [x, 1.0, 0], 0.075, tone);
+    k.at([0, 0.17, 0], 0.55, 1, () => {
+      // Base naranja en doble T con dos conos amarillos y la red.
+      k.limb([-0.5, 0.05, 0], [0.5, 0.05, 0], 0.07, FLOAT_ORANGE);
+      for (const side of [-1, 1]) {
+        k.limb([side * 0.58, 0.05, -0.2], [side * 0.58, 0.05, 0.2], 0.09, FLOAT_ORANGE);
+        k.limb([side * 0.58, 0.05, 0], [side * 0.45, 0.05, 0], 0.1, FLOAT_ORANGE);
+        k.cylinder(0.045, 0.1, 0.72, NEON, [side * 0.58, 0.45, 0]);
+        k.ball(0.046, NEON, [side * 0.58, 0.81, 0]);
+        for (const y of [0.4, 0.68]) k.ring(y < 0.5 ? 0.086 : 0.06, 0.008, "#ffffff", [side * 0.58, y, 0]);
       }
-      net(k, 1.3, 0.42, [0, 0.52, 0], 9);
-      k.limb([-0.66, 0.96, 0], [0.66, 0.96, 0], 0.035, cream);
-      swimmer(k, -0.2, 0.5, PI, deep);
-      swimmer(k, 0.25, -0.5, 0, tone);
-      k.ball(0.14, "#ffca05", [0.12, 1.28, 0.2]);
-      k.ring(0.135, 0.015, cream, [0.12, 1.28, 0.2], [0.6, 0, 0.3]);
+      // Red que cae en el medio.
+      const sag = (x: number) => 0.09 * (1 - (x / 0.52) ** 2);
+      const strands = 14;
+      for (let i = 0; i <= strands; i++) {
+        const x = -0.52 + (i / strands) * 1.04;
+        k.limb([x, 0.4 - sag(x) * 0.4, 0], [x, 0.7 - sag(x), 0], 0.005, "#ffffff");
+        if (!i) continue;
+        const before = x - 1.04 / strands;
+        for (let row = 0; row <= 4; row++) {
+          const y = (at: number) => 0.4 - sag(at) * 0.4 + (row / 4) * (0.3 - sag(at) * 0.6);
+          k.limb([before, y(before), 0], [x, y(x), 0], row === 4 ? 0.011 : 0.005, "#ffffff");
+        }
+      }
+    });
+    k.at([0, 0, 0], 0.55, 1, () => {
+      swimmer(k, -0.12, -0.36, 0, [[-0.06, 0.8, 0.12], [0.08, 0.8, 0.12]], 0.18);
+      swimmer(k, 0.2, 0.42, PI, [[-0.2, 0.62, 0.06], [0.06, 0.78, 0.1]], 0.08);
+      swimmer(k, -0.36, 0.56, PI - 0.4);
+      swimmer(k, 0.5, -0.5, -0.4, [[-0.18, 0.36, 0.2], [0.18, 0.36, 0.2]]);
+      k.ball(0.105, "#fbfbfb", [-0.11, 1.16, -0.22]);
+      k.patches([-0.11, 1.16, -0.22], [0.103, 0.103, 0.103], ["#ff5c8a", "#38c6e0", "#8ee05a", "#fbfbfb"], 18, 0.042);
     });
   },
 
   "arco-pileta"(k) {
-    const { tone, deep, cream } = k.palette;
     pool(k);
-    k.at([0, 0.2, -0.32], -0.25, 1, () => {
-      k.arch(1.15, 0.82, 0.1, tone);
-      k.limb([-0.57, 0, 0], [-0.4, 0, -0.38], 0.07, cream);
-      k.limb([0.57, 0, 0], [0.4, 0, -0.38], 0.07, cream);
-      k.limb([-0.4, 0, -0.38], [0.4, 0, -0.38], 0.07, cream);
-      net(k, 0.95, 0.66, [0, 0.02, -0.12], 8);
+    k.at([-0.08, 0.17, -0.42], 0.12, 1, () => {
+      // Arco amarillo flúo de esquinas redondas sobre flotador azul.
+      const w = 0.52;
+      const h = 0.7;
+      k.tube([[-w, 0.06, 0.06], [-w, 0.3, 0.03], [-w, h - 0.14, 0], [-w + 0.1, h, 0], [-w + 0.3, h + 0.01, 0], [w - 0.3, h + 0.01, 0], [w - 0.1, h, 0], [w, h - 0.14, 0], [w, 0.3, 0.03], [w, 0.06, 0.06]], 0.075, NEON);
+      k.tube([[-w, 0.04, 0.12], [-w, 0.04, -0.2], [-w + 0.12, 0.04, -0.36], [w - 0.12, 0.04, -0.36], [w, 0.04, -0.2], [w, 0.04, 0.12]], 0.08, FLOAT_BLUE);
+      // Red en rombos, del travesaño al flotador de atrás.
+      const point = (u: number, v: number): Vec => [
+        -w + 0.04 + u * (2 * w - 0.08), h - 0.02 - v * (h - 0.1), -0.02 - Math.sin(v * PI * 0.5) * 0.32,
+      ];
+      const nu = 12;
+      const nv = 7;
+      for (let i = 0; i < nu; i++) {
+        for (let j = 0; j < nv; j++) {
+          k.limb(point(i / nu, j / nv), point((i + 1) / nu, (j + 1) / nv), 0.005, "#ffffff");
+          k.limb(point((i + 1) / nu, j / nv), point(i / nu, (j + 1) / nv), 0.005, "#ffffff");
+        }
+      }
     });
-    swimmer(k, 0.0, -0.18, 0, deep);
-    football(k, 0.15, [0.35, 0.32, 0.45]);
-    swimmer(k, -0.42, 0.5, 2.6, tone);
+    swimmer(k, -0.1, -0.2, 0, [[-0.26, 0.56, 0.06], [0.26, 0.6, 0.06]]);
+    swimmer(k, 0.38, 0.12, -2.1, [[-0.2, 0.62, 0.05], [0.08, 0.72, 0.16]], 0.05);
+    swimmer(k, -0.48, 0.36, 2.5);
+    basketball(k, 0.1, [0.12, 0.86, 0.12]);
+    // Salvavidas celeste suelto en el agua.
+    k.ring(0.13, 0.058, "#3fa9ea", [0.28, 0.215, 0.6]);
+    k.ring(0.13, 0.006, "#ffffff", [0.28, 0.274, 0.6]);
   },
 
   "tejo-pileta"(k) {
-    const { tone, deep, cream } = k.palette;
     pool(k);
-    k.at([0.12, 0.22, -0.1], [0.12, 0, 0], 1, () => {
-      k.ring(0.52, 0.1, tone, [0, 0, 0]);
-      k.ring(0.33, 0.09, cream, [0, 0.01, 0]);
-      k.ring(0.15, 0.08, deep, [0, 0.02, 0]);
-      k.ball(0.09, "#ffca05", [0, 0.02, 0], [1, 0.6, 1]);
+    k.at([0.08, 0.17, 0.1], [0.05, 0.2, 0], 1, () => {
+      // Blanco gigante: anillos amarillo, azul, rojo y centro celeste.
+      const yellow = "#f7dc1c";
+      const navy = "#26388f";
+      const red = "#ef4b32";
+      k.cylinder(0.56, 0.56, 0.08, yellow, [0, 0.07, 0]);
+      k.ring(0.55, 0.115, yellow, [0, 0.09, 0]);
+      k.ring(0.355, 0.075, navy, [0, 0.12, 0]);
+      k.ring(0.205, 0.068, red, [0, 0.12, 0]);
+      k.ball(0.14, "#45b8e8", [0, 0.115, 0], [1, 0.42, 1]);
+      // Franjas del borde.
+      for (const [start, color] of [[2.5, red], [-0.7, navy]] as const) {
+        for (let i = 0; i < 4; i++) {
+          const angle = start + i * 0.12;
+          k.at([Math.cos(angle) * 0.55, 0.09, -Math.sin(angle) * 0.55], angle, 1, () =>
+            k.add(new THREE.TorusGeometry(0.116, 0.009, 8, 30), color, [0, 0, 0], undefined, [1, 1, 2.2]),
+          );
+        }
+      }
     });
-    k.cylinder(0.14, 0.14, 0.07, "#ff7a00", [0.3, 0.36, 0.1], [0.15, 0, 0.1]);
-    k.cylinder(0.14, 0.14, 0.07, "#ffca05", [-0.2, 0.9, 0.35], [0.5, 0, 0.5]);
-    swimmer(k, -0.58, 0.5, 2.2, deep);
+    // Tejo celeste en el aire.
+    k.at([-0.14, 0.72, -0.08], [0.55, 0, 0.5], 1, () => {
+      k.ring(0.1, 0.045, "#2f9fe0", [0, 0, 0]);
+      k.cylinder(0.1, 0.1, 0.03, "#2583c4", [0, 0, 0]);
+    });
+    swimmer(k, -0.42, -0.58, 0.55, [[-0.18, 0.4, 0.12], [0.1, 0.62, 0.22]]);
+    swimmer(k, 0.1, -0.7, 0.1);
+    swimmer(k, 0.62, -0.52, -0.5, [[-0.16, 0.3, 0.14], [0.16, 0.3, 0.14]]);
   },
 
   "dinos-inflables"(k) {
-    const { tone, light, deep, cream } = k.palette;
-    k.at([-0.28, 0, -0.1], 0.35, 1.1, () => dino(k, tone, cream));
-    k.at([0.52, 0, 0.32], -0.5, 0.68, () => dino(k, light, deep));
+    // Los cuatro trajes, en el orden de la foto.
+    const suits: [number, number, number, string, string, number][] = [
+      [-0.66, 0.0, 0.5, "#2f8fe0", "#c2344e", 0.02],
+      [-0.24, 0.3, 0.2, "#e22b3c", "#4a1022", -0.08],
+      [0.22, -0.12, 0, "#c9731f", "#6b3560", 0.14],
+      [0.62, 0.26, -0.35, "#35d65a", "#a03a86", -0.1],
+    ];
+    for (const [x, z, facing, body, spot, arms] of suits) {
+      k.at([x, 0, z], facing, 0.96, () => dino(k, body, spot, arms));
+    }
   },
 
   "plaza-blanda"(k) {
@@ -531,12 +773,12 @@ function castle(k: Kit) {
 
 /** Con pileta, para los juegos acuáticos nuevos. */
 function floatingRings(k: Kit) {
-  const { tone, light, deep } = k.palette;
+  const { tone, light } = k.palette;
   pool(k);
   k.ring(0.28, 0.12, tone, [-0.35, 0.24, -0.2]);
   k.ring(0.24, 0.1, "#ffca05", [0.42, 0.23, 0.25]);
   k.ball(0.2, light, [0.3, 0.36, -0.45]);
-  swimmer(k, -0.35, -0.2, 0.4, deep);
+  swimmer(k, -0.1, 0.45, 0.4);
 }
 
 export function buildModel(kit: Kit, gameId: string, category: CategoryId) {

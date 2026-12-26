@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { Kit, mix, paletteFor } from "./kit";
 import type { IslandLayout, Spot } from "./layout";
+import type { IslandMaterials } from "./materials";
+import { seededRandom } from "./random";
 
 const TAU = Math.PI * 2;
 const GRASS = "#9ccb5c";
@@ -8,16 +10,6 @@ const GRASS_LIGHT = "#acd76c";
 const RIVER = "#5fd3ee";
 
 export type ToneOf = (spot: Spot) => string;
-
-/** Azar repetible: la isla sale igual en cada visita. */
-export function seededRandom(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Borde irregular de la isla. */
 const coast = (angle: number) =>
@@ -118,7 +110,7 @@ function groundTexture(layout: IslandLayout, toneOf: ToneOf, river: number | nul
   return { texture, extent };
 }
 
-export function buildTerrain(layout: IslandLayout, toneOf: ToneOf) {
+export function buildTerrain(layout: IslandLayout, toneOf: ToneOf, materials: IslandMaterials) {
   const { radius } = layout;
   const group = new THREE.Group();
   const random = seededRandom(7);
@@ -222,12 +214,7 @@ export function buildTerrain(layout: IslandLayout, toneOf: ToneOf) {
       kit.ball(0.2, "#6cc36a", [0.12, 0.82, 0.05]);
     });
   }
-  const { solid } = kit.build();
-  if (solid) {
-    const mesh = new THREE.Mesh(solid, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
+  kit.addTo(group, materials);
 
   const waterfall = river === null ? null : buildWaterfall(radius * coast(river), river, depth);
   if (waterfall) group.add(waterfall.mesh);
