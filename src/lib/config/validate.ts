@@ -1,6 +1,6 @@
 import {
   BENEFIT_KINDS, CATEGORIES, TONES,
-  type GameConfig, type PricingConfig, type SiteConfig, type Tone, type TravelConfig,
+  type GameConfig, type Photo, type PricingConfig, type SiteConfig, type Tone, type TravelConfig,
 } from "./types";
 import { slugify } from "./defaults";
 
@@ -30,6 +30,24 @@ function list(value: unknown, field: string, max: number) {
   return value.map((item) => (isObject(item) ? item : {}));
 }
 
+function parsePhoto(value: unknown, gameName: string): Photo | undefined {
+  if (!isObject(value) || typeof value.src !== "string") return undefined;
+  if (!/^\/(games|fotos)\/[\w-]+(\.\w+)?$/.test(value.src)) return undefined;
+  return { src: value.src, alt: text(value.alt, `${gameName}: descripción de la foto`, 200) || gameName };
+}
+
+function parseInstagram(value: unknown, gameName: string) {
+  const raw = text(value, `${gameName}: link de Instagram`, 300);
+  if (!raw) return "";
+  try {
+    const url = new URL(/^https?:/i.test(raw) ? raw : `https://${raw}`);
+    if (/^(www\.)?instagram\.com$/.test(url.hostname) && url.pathname.length > 1) {
+      return `https://www.instagram.com${url.pathname}`; // sin parámetros de seguimiento
+    }
+  } catch {}
+  throw new ConfigError(`${gameName}: el link tiene que ser de instagram.com.`);
+}
+
 const MAX_PRICE = 100_000_000;
 
 export function parseGames(input: unknown): GameConfig[] {
@@ -52,9 +70,12 @@ export function parseGames(input: unknown): GameConfig[] {
     const category = CATEGORIES.find((c) => c.id === row.category)?.id;
     if (!category) throw new ConfigError(`${name}: elegí una categoría.`);
     const tone = typeof row.tone === "string" && Object.hasOwn(TONES, row.tone) ? (row.tone as Tone) : "orange";
-    const photo = isObject(row.photo) && typeof row.photo.src === "string" && /^\/games\/[\w.-]+$/.test(row.photo.src)
-      ? { src: row.photo.src, alt: text(row.photo.alt, `${name}: descripción de la foto`, 200) || name }
-      : undefined;
+    const photo = parsePhoto(row.photo, name);
+    const gallery = list(row.gallery ?? [], `${name}: fotos`, 12)
+      .map((item) => parsePhoto(item, name))
+      .filter((item): item is Photo => item !== undefined && item.src !== photo?.src);
+    const instagramUrl = parseInstagram(row.instagramUrl, name);
+    const description = text(row.description, `${name}: descripción`, 2000);
     const modes = list(row.modes, `${name}: precios`, 10).map((mode) => ({
       name: text(mode.name, `el nombre de cada modalidad de ${name}`, 40, true),
       pricePerHour: Math.round(number(mode.pricePerHour, `${name}: precio por hora`, 1, MAX_PRICE)),
@@ -68,6 +89,9 @@ export function parseGames(input: unknown): GameConfig[] {
       detail: text(row.detail, `${name}: detalle`, 120),
       tone,
       ...(photo ? { photo } : {}),
+      ...(gallery.length ? { gallery } : {}),
+      ...(instagramUrl ? { instagramUrl } : {}),
+      ...(description ? { description } : {}),
       category,
       inCatalog: row.inCatalog === true,
       inCalculator: row.inCalculator === true,
@@ -104,13 +128,12 @@ export function parsePricing(input: unknown): PricingConfig {
 
 export function parseTravel(input: unknown): TravelConfig {
   if (!isObject(input)) throw new ConfigError("Datos inválidos.");
-  const lat = input.originLat ?? null;
-  const lng = input.originLng ?? null;
-  if ((lat === null) !== (lng === null)) throw new ConfigError("Cargá latitud y longitud, o dejá las dos vacías.");
   return {
-    originLabel: text(input.originLabel, "Dirección", 200),
-    originLat: lat === null ? null : number(lat, "Latitud", -90, 90),
-    originLng: lng === null ? null : number(lng, "Longitud", -180, 180),
+    originLabel: text(input.originLabel, "Dirección", 250),
+    originPlaceId: text(input.originPlaceId, "Dirección", 400) || null,
+    // La base se elige del buscador: en el panel no se cargan coordenadas.
+    originLat: null,
+    originLng: null,
     costPerKm: number(input.costPerKm, "Costo por km", 0, 1_000_000),
     freeKm: number(input.freeKm, "Km sin cargo", 0, 2000),
     roundTrip: input.roundTrip === true,

@@ -1,3 +1,5 @@
+import type { TravelConfig } from "@/lib/travel";
+
 // Todo lo que se edita desde /admin. Sin imports de servidor: estos tipos se
 // pueden usar tanto en componentes de cliente como de servidor.
 
@@ -25,6 +27,9 @@ export const TONES = {
 
 export type Tone = keyof typeof TONES;
 
+/** `src` es siempre una ruta del sitio: /games/… o /fotos/<id> (subida en /admin). */
+export type Photo = { src: string; alt: string };
+
 export type GameMode = { name: string; pricePerHour: number };
 
 export type GameConfig = {
@@ -34,7 +39,14 @@ export type GameConfig = {
   tagline: string;
   detail: string;
   tone: Tone;
-  photo?: { src: string; alt: string };
+  /** Portada. No se repite en `gallery`. */
+  photo?: Photo;
+  /** Más fotos para la ficha de detalle. */
+  gallery?: Photo[];
+  /** Link a un post o reel con el juego en acción. */
+  instagramUrl?: string;
+  /** Texto largo para la ficha de detalle. */
+  description?: string;
   category: CategoryId;
   /** Se muestra en el catálogo de la home. */
   inCatalog: boolean;
@@ -64,17 +76,7 @@ export type PricingConfig = {
   benefits: Benefit[];
 };
 
-export type TravelConfig = {
-  originLabel: string;
-  originLat: number | null;
-  originLng: number | null;
-  /** ARS por km. 0 = sin definir: el traslado queda "a cotizar". */
-  costPerKm: number;
-  /** Km que no se cobran. */
-  freeKm: number;
-  /** Cobrar ida y vuelta. */
-  roundTrip: boolean;
-};
+export type { TravelConfig };
 
 export type SiteConfig = {
   games: GameConfig[];

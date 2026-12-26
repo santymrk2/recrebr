@@ -4,6 +4,8 @@
 export type TravelConfig = {
   originLabel: string;
   // null = todavía no se cargó la dirección de salida.
+  // Lugar de Google elegido en /admin. Tiene prioridad sobre las coordenadas.
+  originPlaceId?: string | null;
   originLat: number | null;
   originLng: number | null;
   // En pesos. 0 = todavía no se definió: el traslado queda "a cotizar".

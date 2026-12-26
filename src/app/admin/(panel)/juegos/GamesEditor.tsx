@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { games as photoSource } from "@/components/games.data";
 import { CATEGORIES, TONES, type CategoryId, type GameConfig, type Tone } from "@/lib/config/types";
 import { formatPrice } from "@/lib/format";
 import { saveSection } from "../../actions";
 import { Check, NumberField, SaveBar, TextField } from "../fields";
 import { useSave } from "../useSave";
+import { PhotosField } from "./PhotosField";
 
-const PHOTOS = photoSource.flatMap((g) => (g.photo ? [{ name: g.name, ...g.photo }] : []));
 const TONE_NAMES: Record<Tone, string> = {
   orange: "Naranja", blue: "Celeste", yellow: "Amarillo", pink: "Rosa",
   green: "Verde", purple: "Violeta", red: "Rojo", aqua: "Turquesa",
@@ -96,16 +95,17 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                         {Object.entries(TONE_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                       </select>
                     </label>
-                    <label className="adm-field"><span>Foto</span>
-                      <select value={g.photo?.src ?? ""} onChange={(e) => {
-                        const photo = PHOTOS.find((p) => p.src === e.target.value);
-                        update(g.key, { photo: photo && { src: photo.src, alt: photo.alt } });
-                      }}>
-                        <option value="">Sin foto</option>
-                        {PHOTOS.map((p) => <option key={p.src} value={p.src}>{p.name}</option>)}
-                      </select>
-                    </label>
+                    <TextField label="Link de Instagram" maxLength={300} value={g.instagramUrl ?? ""} onChange={(instagramUrl) => update(g.key, { instagramUrl })} hint="Un post o reel con el juego en acción." />
                   </div>
+                  <label className="adm-field"><span>Descripción</span>
+                    <textarea rows={4} maxLength={2000} value={g.description ?? ""} onChange={(e) => update(g.key, { description: e.target.value })} />
+                    <small>Se lee en la ficha del juego.</small>
+                  </label>
+                  <h3>Fotos</h3>
+                  <PhotosField
+                    gameName={g.name} photos={[...(g.photo ? [g.photo] : []), ...(g.gallery ?? [])]}
+                    onChange={([photo, ...gallery]) => update(g.key, { photo, gallery })}
+                  />
                   <h3>Precio por hora</h3>
                   {!g.modes.length && <p className="adm-muted">Sin precio: en el cotizador sale “a cotizar”.</p>}
                   {g.modes.map((m, i) => {

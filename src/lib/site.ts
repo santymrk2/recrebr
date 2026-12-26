@@ -1,5 +1,5 @@
 import { faqs, northZoneAreas } from "@/components/faq.data";
-import { games } from "@/components/games.data";
+import type { GameConfig } from "@/lib/config/types";
 
 // Fuente única de los datos del negocio para metadata, sitemap, robots y
 // JSON-LD. Si algo cambia (dominio, teléfono, redes), se cambia acá.
@@ -38,7 +38,7 @@ export const site = {
 // Datos estructurados (schema.org) que Google usa para el panel del negocio y
 // los resultados enriquecidos. Solo datos verificables: nada de reseñas ni
 // direcciones inventadas (Google penaliza el markup engañoso).
-export function buildLocalBusinessJsonLd() {
+export function buildLocalBusinessJsonLd(games: GameConfig[]) {
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -76,7 +76,7 @@ export function buildLocalBusinessJsonLd() {
         itemOffered: {
           "@type": "Service",
           name: game.name,
-          description: `${game.tagline}. ${game.detail}.`,
+          description: [game.tagline, game.detail].filter(Boolean).map((t) => `${t}.`).join(" "),
           areaServed: "CABA y Zona Norte",
         },
       })),

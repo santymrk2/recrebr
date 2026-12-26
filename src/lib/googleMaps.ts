@@ -72,15 +72,20 @@ export async function searchPlaces(
   });
 }
 
-async function getDrivingKm(travel: TravelConfig, destination: LatLng): Promise<number | null> {
+function originWaypoint(travel: TravelConfig) {
+  if (travel.originPlaceId) return { placeId: travel.originPlaceId };
   if (travel.originLat === null || travel.originLng === null) return null;
+  return { location: { latLng: { latitude: travel.originLat, longitude: travel.originLng } } };
+}
+
+async function getDrivingKm(travel: TravelConfig, destination: LatLng): Promise<number | null> {
+  const origin = originWaypoint(travel);
+  if (!origin) return null;
   const data = await callGoogle<{ routes?: { distanceMeters?: number }[] }>(
     "https://routes.googleapis.com/directions/v2:computeRoutes",
     "routes.distanceMeters",
     {
-      origin: {
-        location: { latLng: { latitude: travel.originLat, longitude: travel.originLng } },
-      },
+      origin,
       destination: { location: { latLng: destination } },
       travelMode: "DRIVE",
       // Sin tránsito: el mismo lugar da siempre los mismos km, a cualquier hora.

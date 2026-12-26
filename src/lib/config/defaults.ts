@@ -104,6 +104,7 @@ export const defaultConfig: SiteConfig = {
   // El costo por km y el punto de partida los define el dueño en /admin.
   travel: {
     originLabel: "",
+    originPlaceId: null,
     originLat: null,
     originLng: null,
     costPerKm: 0,

@@ -39,6 +39,15 @@ async function createSchema(sql: Sql) {
         notes text not null default ''
       )`;
     await tx`create index if not exists quotes_status_idx on quotes (status, created_at desc)`;
+    // Fotos subidas desde el panel. Ya llegan achicadas (unos 200 KB cada una),
+    // así que entran en la misma base y no hace falta otro servicio.
+    await tx`
+      create table if not exists photos (
+        id text primary key,
+        type text not null,
+        bytes bytea not null,
+        created_at timestamptz not null default now()
+      )`;
     await tx`
       create table if not exists rate_events (
         key text not null,

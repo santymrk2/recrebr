@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import type { TravelConfig } from "@/lib/config/types";
+import { LocationPicker } from "@/components/LocationPicker";
+import { calcTravelCost, type EventLocation, type TravelConfig } from "@/lib/travel";
 import { formatPrice } from "@/lib/format";
 import { saveSection } from "../../actions";
-import { Check, NumberField, SaveBar, TextField } from "../fields";
+import { Check, NumberField, SaveBar } from "../fields";
 import { useSave } from "../useSave";
 
-export function TravelEditor({ initial }: { initial: TravelConfig }) {
+export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasMaps: boolean }) {
   const save = useSave();
   const [travel, setTravel] = useState(initial);
+  const [picked, setPicked] = useState<EventLocation | null>(null);
   const change = (changes: Partial<TravelConfig>) => { setTravel((t) => ({ ...t, ...changes })); save.touch(); };
-  const example = Math.max(20 - travel.freeKm, 0) * (travel.roundTrip ? 2 : 1) * travel.costPerKm;
+  const example = calcTravelCost(20, travel) ?? 0;
   return (
     <>
       <h1>Traslado</h1>
@@ -26,11 +28,19 @@ export function TravelEditor({ initial }: { initial: TravelConfig }) {
       </section>
       <section className="adm-card adm-stack">
         <h2>Desde dónde salen</h2>
-        <TextField label="Dirección" maxLength={200} value={travel.originLabel} onChange={(originLabel) => change({ originLabel })} />
-        <div className="adm-grid">
-          <NumberField label="Latitud" value={travel.originLat} onChange={(originLat) => change({ originLat })} />
-          <NumberField label="Longitud" value={travel.originLng} onChange={(originLng) => change({ originLng })} />
-        </div>
+        {travel.originPlaceId && <p><b>{travel.originLabel}</b></p>}
+        {!hasMaps && (
+          <p className="adm-muted">Para buscar la dirección y calcular los km falta GOOGLE_MAPS_API_KEY en Vercel. Mientras tanto el traslado sale “a cotizar”.</p>
+        )}
+        {hasMaps && (
+          <LocationPicker
+            label={travel.originPlaceId ? "Cambiar la dirección" : "Buscá la dirección"} value={picked}
+            onChange={(place) => {
+              setPicked(place);
+              if (place?.placeId) change({ originPlaceId: place.placeId, originLabel: place.address });
+            }}
+          />
+        )}
       </section>
       <SaveBar state={save} onSave={() => save.run(() => saveSection("travel", travel))} />
     </>

@@ -11,7 +11,7 @@ export default async function SummaryPage() {
   const { travel } = config;
   const todo = [
     !travel.costPerKm && { href: "/admin/traslado", text: "Cargá el costo por km para que el traslado se calcule solo." },
-    travel.originLat === null && { href: "/admin/traslado", text: "Cargá desde dónde salen, así se calculan los km." },
+    !travel.originPlaceId && { href: "/admin/traslado", text: "Cargá desde dónde salen, así se calculan los km." },
     unpriced > 0 && { href: "/admin/juegos", text: `${unpriced} juegos del cotizador no tienen precio y salen “a cotizar”.` },
   ].filter((t): t is { href: string; text: string } => Boolean(t));
 
