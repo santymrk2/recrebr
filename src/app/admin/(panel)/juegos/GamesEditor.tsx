@@ -59,6 +59,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
         </div>
         <button type="button" className="adm-btn adm-btn-alt" onClick={add}>Agregar juego</button>
       </div>
+      {!games.length && <p className="adm-card adm-muted">Todavía no hay juegos.</p>}
       <ul className="adm-games">
         {games.map((g, index) => {
           const isOpen = open === g.key;
@@ -89,7 +90,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                       </select>
                     </label>
                     <TextField label="Resumen" maxLength={160} value={g.tagline} onChange={(tagline) => update(g.key, { tagline })} />
-                    <TextField label="Detalle" maxLength={120} value={g.detail} onChange={(detail) => update(g.key, { detail })} hint="Ej.: Exterior · por equipos" />
+                    <TextField label="Detalle" maxLength={120} value={g.detail} onChange={(detail) => update(g.key, { detail })} placeholder="Exterior · por equipos" />
                     <label className="adm-field"><span>Color</span>
                       <select value={g.tone} onChange={(e) => update(g.key, { tone: e.target.value as Tone })}>
                         {Object.entries(TONE_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -111,17 +112,17 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                     const set = (changes: Partial<typeof m>) =>
                       update(g.key, { modes: g.modes.map((x, k) => (k === i ? { ...x, ...changes } : x)) });
                     return (
-                      <div className="adm-mode" key={i}>
+                      <div className="adm-grid adm-mode" key={i}>
                         <TextField label="Modalidad" maxLength={40} value={m.name} onChange={(name) => set({ name })} />
                         <NumberField label="Precio" prefix="$" value={m.pricePerHour || null} onChange={(v) => set({ pricePerHour: v ?? 0 })} />
-                        <button type="button" className="adm-link" onClick={() => update(g.key, { modes: g.modes.filter((_, k) => k !== i) })}>Quitar</button>
+                        <button type="button" className="adm-link adm-danger" onClick={() => update(g.key, { modes: g.modes.filter((_, k) => k !== i) })}>Quitar</button>
                       </div>
                     );
                   })}
-                  <div className="adm-actions">
-                    <button type="button" className="adm-btn adm-btn-alt" onClick={() => update(g.key, { modes: [...g.modes, { name: g.modes.length ? "" : "Única", pricePerHour: 0 }] })}>
-                      Agregar precio
-                    </button>
+                  <button type="button" className="adm-btn adm-btn-alt" onClick={() => update(g.key, { modes: [...g.modes, { name: g.modes.length ? "" : "Única", pricePerHour: 0 }] })}>
+                    Agregar precio
+                  </button>
+                  <div className="adm-game-remove">
                     <button type="button" className="adm-link adm-danger" onClick={() => { setGames((all) => all.filter((x) => x.key !== g.key)); save.touch(); }}>
                       Eliminar juego
                     </button>
