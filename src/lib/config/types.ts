@@ -27,6 +27,16 @@ export const TONES = {
 
 export type Tone = keyof typeof TONES;
 
+/** Color de cada categoría en la calculadora y en la isla 3D. */
+export const CATEGORY_TONES: Record<CategoryId, Tone> = {
+  accion: "orange",
+  futbol: "green",
+  xl: "purple",
+  agua: "blue",
+  infantil: "pink",
+  custom: "aqua",
+};
+
 /** `src` es siempre una ruta del sitio: /games/… o /fotos/<id> (subida en /admin). */
 export type Photo = { src: string; alt: string };
 

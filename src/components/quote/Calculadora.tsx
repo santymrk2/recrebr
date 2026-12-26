@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { GameIsland, loadIsland } from "@/components/island/GameIsland";
 import { BudgetStep } from "@/components/quote/BudgetStep";
 import { EventStep } from "@/components/quote/EventStep";
 import { GamesStep } from "@/components/quote/GamesStep";
@@ -45,16 +46,26 @@ function readStep() {
   );
 }
 
-type Props = { games: GameConfig[]; pricing: PricingConfig };
+type Props = {
+  /** Los que se pueden elegir. */
+  games: GameConfig[];
+  /** Todos los publicados: los que aparecen en la isla 3D del final. */
+  islandGames: GameConfig[];
+  pricing: PricingConfig;
+};
 
-export function Calculadora({ games, pricing }: Props) {
+type Sent = { number: number | string; chosen: string[] };
+
+export function Calculadora({ games, islandGames, pricing }: Props) {
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState(0);
   const [selection, setSelection] = useState<Selection>({});
   const [minutes, setMinutes] = useState(pricing.durations[0]);
   const [event, setEvent] = useState<EventDetails | null>(null);
-  // Número del pedido recién enviado.
-  const [sent, setSent] = useState<number | string | null>(null);
+  // El pedido recién enviado.
+  const [sent, setSent] = useState<Sent | null>(null);
+  // Sin WebGL queda la confirmación simple.
+  const [has3d, setHas3d] = useState(true);
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -89,6 +100,11 @@ export function Calculadora({ games, pricing }: Props) {
     }
   }, [ready, selection, minutes, event]);
 
+  // En el último paso ya se va bajando el 3D, así el loader dura poco.
+  useEffect(() => {
+    if (step === 2) loadIsland().catch(() => {});
+  }, [step]);
+
   const quote = useMemo(
     () => buildQuote(games, pricing, selection, minutes),
     [games, pricing, selection, minutes],
@@ -100,7 +116,7 @@ export function Calculadora({ games, pricing }: Props) {
 
   return (
     <div className="cz">
-      <header className="cz-top">
+      <header className="cz-top" hidden={sent !== null && has3d}>
         <div className="wrap cz-top-row">
           <a className="cz-brand display" href="/" aria-label="B&R, volver al inicio">
             B&amp;R
@@ -121,7 +137,19 @@ export function Calculadora({ games, pricing }: Props) {
       </header>
 
       <main ref={main} tabIndex={-1} className={ready ? "cz-main" : "cz-main is-pending"}>
-        {sent !== null && <SentStep number={sent} phone={event?.phone ?? ""} onRestart={() => goTo(0)} />}
+        {sent !== null && has3d && (
+          <GameIsland
+            games={islandGames}
+            chosen={sent.chosen}
+            number={sent.number}
+            phone={event?.phone ?? ""}
+            onRestart={() => goTo(0)}
+            onUnavailable={() => setHas3d(false)}
+          />
+        )}
+        {sent !== null && !has3d && (
+          <SentStep number={sent.number} phone={event?.phone ?? ""} onRestart={() => goTo(0)} />
+        )}
         {sent === null && step === 0 && (
           <GamesStep
             games={games}
@@ -153,7 +181,7 @@ export function Calculadora({ games, pricing }: Props) {
             onEditGames={() => goTo(0)}
             onEditEvent={() => goTo(1)}
             onSent={(number) => {
-              setSent(number);
+              setSent({ number, chosen: Object.keys(selection) });
               // Se vacía la selección para no pedir dos veces lo mismo.
               setSelection({});
               window.scrollTo({ top: 0, behavior: "instant" });

@@ -1,0 +1,453 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
+import { Font, type FontData } from "three/examples/jsm/loaders/FontLoader.js";
+import { CATEGORY_TONES, TONES, type CategoryId } from "@/lib/config/types";
+import brandFont from "./brand-font.json";
+import { Kit, paletteFor } from "./kit";
+import { layoutIsland, type IslandGame, type Spot } from "./layout";
+import { buildModel } from "./models";
+import { buildTerrain, seededRandom } from "./terrain";
+
+/** Qué mira la cámara: toda la isla, una categoría o un juego. */
+export type IslandView = { category: CategoryId } | { game: string } | null;
+
+type Options = {
+  host: HTMLElement;
+  games: IslandGame[];
+  /** Juegos del pedido: llevan un pin encima. */
+  chosen: string[];
+  reduceMotion: boolean;
+  onProgress: (progress: number) => void;
+  onPick: (gameId: string | null) => void;
+  onHover: (gameId: string | null) => void;
+  onLost: () => void;
+};
+
+const FOV = 30;
+const HOME_POLAR = 1.13;
+/** En vertical sobra alto: mirando más desde arriba los juegos se ven más grandes. */
+const HOME_POLAR_TALL = 0.86;
+const PAD_HEIGHT = 0.12;
+
+const toneOf = (spot: Spot) => TONES[CATEGORY_TONES[spot.game.category]];
+
+/** Crece pasándose un poco y vuelve, como algo que se infla. */
+const inflate = (t: number) => {
+  if (t <= 0) return 0.001;
+  if (t >= 1) return 1;
+  return 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
+};
+
+export type IslandScene = Awaited<ReturnType<typeof createIslandScene>>;
+
+export async function createIslandScene(options: Options) {
+  const { host, games, reduceMotion, onProgress } = options;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  const canvas = renderer.domElement;
+  const scene = new THREE.Scene();
+  const cleanups: (() => void)[] = [];
+
+  let disposed = false;
+  let frame = 0;
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(frame);
+    cleanups.forEach((cleanup) => cleanup());
+    scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      object.geometry.dispose();
+      const { map } = object.material;
+      map?.dispose();
+      object.material.dispose();
+    });
+    scene.environment?.dispose();
+    renderer.dispose();
+    canvas.remove();
+  };
+
+  // Armar todo de un tirón congelaría el porcentaje: se suelta el hilo entre partes.
+  const breathe = async (progress: number) => {
+    onProgress(progress);
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.42;
+    pmrem.dispose();
+
+    const layout = layoutIsland(games);
+    const { spots, radius } = layout;
+    const island = new THREE.Group();
+    scene.add(island);
+
+    island.add(new THREE.HemisphereLight("#ffffff", "#e8c9a0", 0.5));
+    const sun = new THREE.DirectionalLight("#fff4e2", 1.6);
+    sun.position.set(-radius * 0.8, radius * 1.7, radius * 0.7);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.normalBias = 0.05;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.radius = 4;
+    Object.assign(sun.shadow.camera, {
+      left: -radius * 1.1, right: radius * 1.1, top: radius * 1.1, bottom: -radius * 1.1, near: 1, far: radius * 4,
+    });
+    island.add(sun);
+    await breathe(0.1);
+
+    const terrain = buildTerrain(layout, toneOf);
+    island.add(terrain.group);
+    await breathe(0.3);
+
+    const solidMaterial = new THREE.MeshPhysicalMaterial({
+      vertexColors: true, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.2,
+    });
+    const clearMaterial = new THREE.MeshPhysicalMaterial({
+      vertexColors: true, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false,
+    });
+    const addKit = (kit: Kit, parent: THREE.Object3D) => {
+      const { solid, clear } = kit.build();
+      if (solid) {
+        const mesh = new THREE.Mesh(solid, solidMaterial);
+        mesh.castShadow = mesh.receiveShadow = true;
+        parent.add(mesh);
+      }
+      if (clear) parent.add(new THREE.Mesh(clear, clearMaterial));
+    };
+
+    const chosen = new Set(options.chosen);
+    const hitAreas: THREE.Mesh[] = [];
+    const entries: { spot: Spot; model: THREE.Group; pin: THREE.Group | null; top: number }[] = [];
+    for (const [index, spot] of spots.entries()) {
+      const palette = paletteFor(toneOf(spot));
+      const base = new Kit(palette);
+      base.cylinder(1.12, 1.16, PAD_HEIGHT, palette.cream, [spot.x, PAD_HEIGHT / 2, spot.z]);
+      base.ring(1.13, 0.05, palette.tone, [spot.x, PAD_HEIGHT * 0.6, spot.z]);
+      addKit(base, island);
+
+      const model = new THREE.Group();
+      model.position.set(spot.x, PAD_HEIGHT, spot.z);
+      // Todos miran hacia afuera, que es desde donde se los ve.
+      model.rotation.y = Math.PI / 2 - spot.angle;
+      const kit = new Kit(palette);
+      buildModel(kit, spot.game.id, spot.game.category);
+      addKit(kit, model);
+      const top = PAD_HEIGHT + new THREE.Box3().setFromObject(model).max.y;
+      island.add(model);
+
+      let pin: THREE.Group | null = null;
+      if (chosen.has(spot.game.id)) {
+        pin = new THREE.Group();
+        pin.position.set(spot.x, top + 0.2, spot.z);
+        const pinKit = new Kit(paletteFor(TONES.orange));
+        pinKit.cylinder(0.24, 0, 0.42, TONES.orange, [0, 0.21, 0]);
+        pinKit.ball(0.27, TONES.orange, [0, 0.5, 0]);
+        pinKit.ball(0.13, "#ffffff", [0, 0.5, 0.2], [1, 1, 0.8]);
+        addKit(pinKit, pin);
+        island.add(pin);
+      }
+
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, top, 12));
+      hit.position.set(spot.x, top / 2, spot.z);
+      hit.visible = false; // el raycaster lo encuentra igual
+      hit.userData.gameId = spot.game.id;
+      hitAreas.push(hit);
+      island.add(hit);
+
+      entries.push({ spot, model, pin, top });
+      await breathe(0.3 + 0.55 * ((index + 1) / spots.length));
+      if (disposed) throw new Error("Se cerró la isla antes de terminar de armarla");
+    }
+
+    // Letras B&R en el centro, siempre de frente a la cámara.
+    const brand = new THREE.Group();
+    const letters = new TextGeometry("B&R", {
+      font: new Font(brandFont as unknown as FontData),
+      size: 1.15, depth: 0.3, curveSegments: 8,
+      bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.07, bevelSegments: 5,
+    }).center();
+    letters.computeBoundingBox();
+    const lettersMesh = new THREE.Mesh(
+      letters,
+      new THREE.MeshPhysicalMaterial({ color: TONES.blue, roughness: 0.14, clearcoat: 0.9, clearcoatRoughness: 0.06 }),
+    );
+    lettersMesh.castShadow = true;
+    lettersMesh.position.y = 0.32 - letters.boundingBox!.min.y;
+    brand.add(lettersMesh);
+    island.add(brand);
+    const plinth = new Kit(paletteFor(TONES.orange));
+    plinth.cylinder(1.72, 1.78, 0.26, "#fff3e0", [0, 0.13, 0]);
+    plinth.ring(1.73, 0.07, TONES.orange, [0, 0.18, 0]);
+    addKit(plinth, island);
+
+    const clouds = buildClouds(radius);
+    scene.add(clouds);
+
+    // ---------- Cámara ----------
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 200);
+    const controls = new OrbitControls(camera, canvas);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.autoRotateSpeed = 0.55;
+    controls.autoRotate = !reduceMotion;
+    controls.minPolarAngle = 0.3;
+    controls.maxPolarAngle = 1.62;
+    cleanups.push(() => controls.dispose());
+
+    type Pose = { target: THREE.Vector3; azimuth: number; polar: number; distance: number };
+    const home = (): Pose => {
+      const vertical = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+      const byWidth = (radius * (camera.aspect > 1 ? 1.06 : 0.98)) / (vertical * camera.aspect);
+      const byHeight = (radius * 0.86) / vertical;
+      return {
+        target: new THREE.Vector3(0, -radius * 0.2, 0),
+        azimuth: controls.getAzimuthalAngle(),
+        polar: camera.aspect > 1 ? HOME_POLAR : HOME_POLAR_TALL,
+        distance: Math.max(byWidth, byHeight),
+      };
+    };
+    const place = (pose: Pose) => {
+      controls.target.copy(pose.target);
+      camera.position.setFromSphericalCoords(pose.distance, pose.polar, pose.azimuth).add(pose.target);
+      controls.update();
+    };
+    // Pose a la que viaja la cámara; null cuando la maneja la persona.
+    let goal: Pose | null = null;
+    let view: IslandView = null;
+    let moved = false;
+
+    const poseFor = (next: IslandView): Pose => {
+      if (!next) return home();
+      const group = spots.filter((spot) =>
+        "game" in next ? spot.game.id === next.game : spot.game.category === next.category,
+      );
+      if (!group.length) return home();
+      const center = group
+        .reduce((sum, spot) => sum.add(new THREE.Vector3(spot.x, 0, spot.z)), new THREE.Vector3())
+        .divideScalar(group.length);
+      const spread = Math.max(...group.map((spot) => Math.hypot(spot.x - center.x, spot.z - center.z))) + 1.7;
+      const vertical = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+      return {
+        target: center.clone().setY(0.4),
+        azimuth: Math.atan2(center.x, center.z),
+        polar: "game" in next ? 1.08 : 0.9,
+        distance: Math.max(spread / (vertical * Math.min(camera.aspect, 1.15)), 7),
+      };
+    };
+
+    const resize = () => {
+      const width = host.clientWidth;
+      const height = host.clientHeight;
+      if (!width || !height) return;
+      renderer.setSize(width, height);
+      camera.aspect = width / height;
+      // La isla se corre del comprobante, que va a la izquierda o, en vertical, arriba.
+      const [shiftX, shiftY] = camera.aspect > 1.2 ? [width * 0.07, 0] : [0, height * 0.03];
+      camera.setViewOffset(width, height, -shiftX, -shiftY, width, height);
+      camera.updateProjectionMatrix();
+      const full = home().distance;
+      controls.minDistance = 5;
+      controls.maxDistance = full * 1.15;
+      if (!moved) {
+        const pose = poseFor(view);
+        if (goal) goal = pose;
+        else place(pose);
+      }
+    };
+
+    host.appendChild(canvas);
+    camera.position.set(0, 10, 20);
+    resize();
+    const sizeObserver = new ResizeObserver(resize);
+    sizeObserver.observe(host);
+    cleanups.push(() => sizeObserver.disconnect());
+
+    // ---------- Puntero ----------
+    const raycaster = new THREE.Raycaster();
+    const gameAt = (event: PointerEvent): string | null => {
+      const box = canvas.getBoundingClientRect();
+      raycaster.setFromCamera(
+        new THREE.Vector2(
+          ((event.clientX - box.left) / box.width) * 2 - 1,
+          1 - ((event.clientY - box.top) / box.height) * 2,
+        ),
+        camera,
+      );
+      return raycaster.intersectObjects(hitAreas)[0]?.object.userData.gameId ?? null;
+    };
+    let pressed: { x: number; y: number; id: number } | null = null;
+    let hovered: string | null = null;
+    canvas.addEventListener("pointerdown", (event) => {
+      // Con un segundo dedo es zoom, no un toque.
+      pressed = pressed ? null : { x: event.clientX, y: event.clientY, id: event.pointerId };
+    });
+    canvas.addEventListener("pointerup", (event) => {
+      const start = pressed;
+      pressed = null;
+      if (start?.id !== event.pointerId) return;
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 7) options.onPick(gameAt(event));
+    });
+    canvas.addEventListener("pointercancel", () => (pressed = null));
+    canvas.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse" || event.buttons) return;
+      const next = gameAt(event);
+      if (next === hovered) return;
+      hovered = next;
+      canvas.style.cursor = next ? "pointer" : "grab";
+      options.onHover(next);
+    });
+    canvas.addEventListener("pointerleave", () => {
+      hovered = null;
+      options.onHover(null);
+    });
+    canvas.addEventListener("webglcontextlost", () => {
+      if (!disposed) options.onLost();
+    });
+    controls.addEventListener("start", () => {
+      goal = null;
+      moved = true;
+      controls.autoRotate = false;
+    });
+
+    // ---------- Animación ----------
+    const labels = new Map<string, HTMLElement>();
+    const projected = new THREE.Vector3();
+    const clock = new THREE.Timer();
+    let introStart: number | null = null;
+    let introDone = false;
+    let bounce: { id: string; at: number } | null = null;
+
+    const render = () => {
+      clock.update();
+      const time = clock.getElapsed();
+      const delta = Math.min(clock.getDelta(), 0.1);
+
+      if (goal) {
+        const ease = reduceMotion ? 1 : 1 - Math.exp(-delta * 4.2);
+        const offset = camera.position.clone().sub(controls.target);
+        const now = new THREE.Spherical().setFromVector3(offset);
+        const turn = Math.atan2(Math.sin(goal.azimuth - now.theta), Math.cos(goal.azimuth - now.theta));
+        place({
+          target: controls.target.clone().lerp(goal.target, ease),
+          azimuth: now.theta + turn * ease,
+          polar: now.phi + (goal.polar - now.phi) * ease,
+          distance: now.radius + (goal.distance - now.radius) * ease,
+        });
+        const arrived = Math.abs(turn) < 0.004 && Math.abs(goal.distance - now.radius) < 0.03;
+        if (arrived && controls.target.distanceTo(goal.target) < 0.02) {
+          goal = null;
+          controls.autoRotate = !view && !reduceMotion;
+        }
+      } else {
+        controls.update(delta);
+      }
+
+      if (!introDone) {
+        const elapsed = introStart === null ? -1 : time - introStart;
+        entries.forEach(({ model, pin }, i) => {
+          const amount = reduceMotion && introStart !== null ? 1 : inflate((elapsed - i * 0.05) / 0.55);
+          model.scale.setScalar(amount);
+          pin?.scale.setScalar(amount);
+        });
+        if (introStart !== null && (reduceMotion || elapsed > entries.length * 0.05 + 0.6)) {
+          introDone = true;
+          // De acá en más nada que haga sombra se mueve: no hace falta recalcularla.
+          renderer.shadowMap.autoUpdate = false;
+          renderer.shadowMap.needsUpdate = true;
+        }
+      }
+
+      const facing = controls.getAzimuthalAngle();
+      brand.rotation.y = facing;
+      entries.forEach(({ pin }) => pin && (pin.rotation.y = facing));
+      if (!reduceMotion) {
+        island.position.y = Math.sin(time * 0.8) * 0.14;
+        clouds.rotation.y = time * 0.012;
+        terrain.update(time);
+        entries.forEach(({ pin, spot, top }) => {
+          if (!pin) return;
+          pin.position.y = top + 0.2 + Math.abs(Math.sin(time * 2.2 + spot.angle)) * 0.16;
+        });
+        if (bounce && introDone) {
+          const t = (time - bounce.at) / 0.5;
+          const entry = entries.find(({ spot }) => spot.game.id === bounce?.id);
+          entry?.model.scale.setScalar(t >= 1 ? 1 : 1 + Math.sin(t * Math.PI) * 0.13);
+          if (t >= 1) bounce = null;
+        }
+      }
+
+      renderer.render(scene, camera);
+
+      for (const { spot, top, pin } of entries) {
+        const label = labels.get(spot.game.id);
+        if (!label) continue;
+        projected.set(spot.x, top + (pin ? 1.1 : 0.25) + island.position.y, spot.z).project(camera);
+        const x = ((projected.x + 1) / 2) * host.clientWidth;
+        const y = ((1 - projected.y) / 2) * host.clientHeight;
+        label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      }
+    };
+    const loop = () => {
+      frame = requestAnimationFrame(loop);
+      render();
+    };
+
+    await renderer.compileAsync(scene, camera);
+    render();
+    await breathe(1);
+    if (disposed) throw new Error("Se cerró la isla antes de terminar de armarla");
+
+    return {
+      /** Arranca la animación: se llama cuando el loader se va. */
+      start() {
+        clock.update();
+        introStart = clock.getElapsed();
+        loop();
+      },
+      look(next: IslandView) {
+        view = next;
+        moved = false;
+        controls.autoRotate = false;
+        goal = poseFor(next);
+        const previous = bounce && entries.find(({ spot }) => spot.game.id === bounce?.id);
+        if (previous) previous.model.scale.setScalar(1);
+        bounce = next && "game" in next ? { id: next.game, at: clock.getElapsed() } : null;
+      },
+      /** Elementos HTML que siguen a cada juego en pantalla. */
+      setLabels(next: Map<string, HTMLElement>) {
+        labels.clear();
+        next.forEach((element, id) => labels.set(id, element));
+      },
+      dispose,
+    };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+}
+
+function buildClouds(radius: number) {
+  const random = seededRandom(21);
+  const group = new THREE.Group();
+  const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, transparent: true, opacity: 0.92 });
+  for (let i = 0; i < 7; i++) {
+    const kit = new Kit(paletteFor("#ffffff"));
+    for (let puff = 0; puff < 5; puff++) {
+      kit.ball(0.5 + random() * 0.45, "#ffffff", [(puff - 2) * 0.6, random() * 0.3, random() * 0.5], [1, 0.72, 1]);
+    }
+    const mesh = new THREE.Mesh(kit.build().solid!, material);
+    const angle = (i / 7) * Math.PI * 2 + random() * 0.5;
+    const distance = radius * (1.02 + random() * 0.3);
+    mesh.position.set(Math.cos(angle) * distance, -radius * (0.28 + random() * 0.35), Math.sin(angle) * distance);
+    mesh.rotation.y = -angle + Math.PI / 2;
+    mesh.scale.setScalar(0.7 + random() * 0.6);
+    group.add(mesh);
+  }
+  return group;
+}

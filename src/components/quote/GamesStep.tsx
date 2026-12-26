@@ -5,11 +5,11 @@ import { CategoryIcon, CheckIcon, CloseIcon, GiftIcon, LockIcon, SearchIcon } fr
 import { QuoteLines } from "@/components/quote/QuoteLines";
 import {
   CATEGORIES,
+  CATEGORY_TONES,
   TONES,
   type CategoryId,
   type GameConfig,
   type PricingConfig,
-  type Tone,
 } from "@/lib/config/types";
 import {
   applyDiscount,
@@ -21,15 +21,6 @@ import {
   type Quote,
   type Selection,
 } from "@/lib/quote";
-
-const categoryTones: Record<CategoryId, Tone> = {
-  accion: "orange",
-  futbol: "green",
-  xl: "purple",
-  agua: "blue",
-  infantil: "pink",
-  custom: "aqua",
-};
 
 const normalize = (text: string) =>
   text
@@ -192,7 +183,7 @@ export function GamesStep({
             <div
               key={group.category.id}
               className="cz-group"
-              style={{ "--tone": TONES[categoryTones[group.category.id]] } as React.CSSProperties}
+              style={{ "--tone": TONES[CATEGORY_TONES[group.category.id]] } as React.CSSProperties}
             >
               <h2>
                 <span className="cz-group-icon">

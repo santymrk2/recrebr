@@ -6,6 +6,7 @@ const nextConfig = {
     outputFileTracingIncludes: {
       "/": ["./public/legacy/**/*"],
       "/calculadora": ["./public/legacy/critical.css"],
+      "/calculadora/isla": ["./public/legacy/critical.css"],
     },
   },
 };
