@@ -137,7 +137,9 @@ export function EventStep({ kind, initial, onBack, onDone }: Props) {
     if (!errors.length) return;
     const field = formRef.current?.querySelector(`[data-field="${errors[0]}"]`);
     field?.scrollIntoView({ block: "center" });
-    field?.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled), button:not(:disabled)")?.focus({ preventScroll: true });
+    field
+      ?.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled), button:not(:disabled)")
+      ?.focus({ preventScroll: true });
     // Solo al intentar avanzar: corregir un campo no debe mover el foco.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errors.length > 0]);
