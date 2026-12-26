@@ -43,11 +43,11 @@ export const faqs: Faq[] = [
   {
     question: "¿Cómo reservo?",
     answer:
-      "Nos escribís por WhatsApp con la fecha, la zona y el tipo de evento, te pasamos las opciones disponibles y coordinamos todo por ahí mismo.",
+      "Pedí el presupuesto en la calculadora con los juegos y los datos de tu evento. Te respondemos por WhatsApp con la disponibilidad y el precio final, y coordinamos la reserva por ahí.",
   },
   {
     question: "¿Cuánto cuesta?",
     answer:
-      "Depende de los juegos que elijas, la duración y la zona del evento. Contanos qué tenés en mente por WhatsApp y te pasamos un presupuesto a medida.",
+      "Depende de los juegos que elijas, la duración y la zona del evento. En la calculadora podés ver un presupuesto estimado y pedirnos el precio final.",
   },
 ];

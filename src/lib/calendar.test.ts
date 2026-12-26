@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, addMonths, formatLongDay, monthWeeks, weekday } from "./calendar";
+import { addDays, addMonths, dayRange, formatDays, formatLongDay, monthWeeks, weekday } from "./calendar";
 
 test("suma días cruzando meses y años", () => {
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
@@ -29,4 +29,10 @@ test("todos los meses ocupan 6 semanas y tienen todos sus días en su columna", 
 
 test("escribe la fecha completa", () => {
   assert.equal(formatLongDay("2027-01-16"), "sábado, 16 de enero de 2027");
+});
+
+test("resume los días sueltos y los seguidos", () => {
+  assert.deepEqual(dayRange("2027-02-01", "2027-01-30"), ["2027-01-30", "2027-01-31", "2027-02-01"]);
+  assert.equal(formatDays(["2027-01-04", "2027-01-07"]), "lun 4 ene, jue 7 ene");
+  assert.equal(formatDays([...dayRange("2027-01-04", "2027-01-07"), "2027-01-11"]), "lun 4 ene a jue 7 ene, lun 11 ene");
 });

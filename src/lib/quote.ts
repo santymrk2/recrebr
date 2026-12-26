@@ -1,4 +1,5 @@
 import type { Benefit, GameConfig, PricingConfig } from "@/lib/config/types";
+import { formatDays, formatLongDay } from "@/lib/calendar";
 import { formatKm, type EventLocation } from "@/lib/travel";
 
 // Cálculo del presupuesto. Funciones puras, sin nada del navegador ni del
@@ -9,13 +10,18 @@ import { formatKm, type EventLocation } from "@/lib/travel";
 // no tiene modalidades con precio).
 export type Selection = Record<string, string | null>;
 
+// Un evento es un solo día; una colonia, varios, cada uno con sus juegos.
+export type Kind = "evento" | "colonia";
+
+export const MAX_DAYS = 60;
+
 export type EventDetails = {
   type: string;
   ages: string[];
   people: string;
   // null = el cliente todavía no sabe dónde es.
   place: EventLocation | null;
-  // yyyy-mm-dd, o vacío si todavía no hay fecha.
+  // yyyy-mm-dd, o vacío si todavía no hay fecha. En una colonia, siempre vacío.
   date: string;
   name: string;
   phone: string;
@@ -117,6 +123,26 @@ export function travelFor(quote: Quote, place: Pick<EventLocation, "km" | "trave
   return { status: "pending", cost: 0, maybeFree: km === null ? benefits[0] : undefined };
 }
 
+// El presupuesto de cada día. Un evento tiene uno solo, y ahí `date` no se usa.
+export type QuoteDay = { date: string; quote: Quote };
+
+// El descuento por combo, los beneficios y el traslado se calculan por día: acá
+// solo se suman.
+export function sumDays(days: QuoteDay[], place: Pick<EventLocation, "km" | "travelCost"> | null) {
+  const sum = (value: (day: QuoteDay) => number) => days.reduce((total, day) => total + value(day), 0);
+  const travels = days.map(({ quote }) => travelFor(quote, place));
+  return {
+    gamesCount: sum(({ quote }) => quote.items.length),
+    pricedCount: sum(({ quote }) => quote.pricedCount),
+    pendingCount: sum(({ quote }) => quote.pendingCount),
+    subtotal: sum(({ quote }) => quote.subtotal),
+    total: sum(({ quote }) => quote.total),
+    saving: sum(({ quote }) => quote.saving),
+    travelCost: travels.reduce((total, travel) => total + travel.cost, 0),
+    travelPending: travels.some((travel) => travel.status === "pending"),
+  };
+}
+
 // Regalos que no dependen de la distancia (el traslado se muestra aparte).
 export const giftsOf = (quote: Quote) => quote.unlocked.filter((benefit) => benefit.kind !== "freeTravel");
 
@@ -148,13 +174,11 @@ export function formatPlace(place: EventLocation | null) {
 }
 
 // Mensaje de respaldo: solo se usa si el pedido no se pudo guardar.
-export function buildQuoteMessage(quote: Quote, minutes: number, event: EventDetails) {
-  const travel = travelFor(quote, event.place);
-  const travelText = { free: "gratis", priced: formatPrice(travel.cost), pending: "a cotizar" }[
-    travel.status
-  ];
-  const total = quote.pricedCount ? formatPrice(quote.total + travel.cost) : "a cotizar";
-  const hasPending = quote.pricedCount > 0 && (quote.pendingCount > 0 || travel.status === "pending");
+export function buildQuoteMessage(kind: Kind, days: QuoteDay[], minutes: number, event: EventDetails) {
+  const sum = sumDays(days, event.place);
+  const total = sum.pricedCount ? formatPrice(sum.total + sum.travelCost) : "a cotizar";
+  const hasPending = sum.pricedCount > 0 && (sum.pendingCount > 0 || sum.travelPending);
+  const isColonia = kind === "colonia";
 
   return [
     "¡Hola! Armé un presupuesto en la web.",
@@ -165,16 +189,22 @@ export function buildQuoteMessage(quote: Quote, minutes: number, event: EventDet
     `Edades: ${event.ages.join(", ")}`,
     `Personas: ${event.people}`,
     `Lugar: ${formatPlace(event.place)}`,
-    `Fecha: ${formatEventDate(event.date)}`,
-    `Duración: ${formatMinutes(minutes, "long")} de juego`,
-    "",
-    "Juegos:",
-    ...quote.items.map((item) => {
-      const name = `${item.game.name}${item.game.modes.length > 1 ? ` (${item.mode})` : ""}`;
-      return `• ${name}: ${item.final === null ? "a cotizar" : formatPrice(item.final)}`;
+    isColonia ? `Días: ${formatDays(days.map((day) => day.date))}` : `Fecha: ${formatEventDate(event.date)}`,
+    `Duración: ${formatMinutes(minutes, "long")} de juego${isColonia ? " por día" : ""}`,
+    ...days.flatMap(({ date, quote }) => {
+      const travel = travelFor(quote, event.place);
+      const travelText = { free: "gratis", priced: formatPrice(travel.cost), pending: "a cotizar" }[travel.status];
+      return [
+        "",
+        isColonia ? `Juegos del ${formatLongDay(date)}:` : "Juegos:",
+        ...quote.items.map((item) => {
+          const name = `${item.game.name}${item.game.modes.length > 1 ? ` (${item.mode})` : ""}`;
+          return `• ${name}: ${item.final === null ? "a cotizar" : formatPrice(item.final)}`;
+        }),
+        ...giftsOf(quote).map((benefit) => `• Beneficio: ${benefit.label}`),
+        `• Traslado: ${travelText}`,
+      ];
     }),
-    ...giftsOf(quote).map((benefit) => `• Beneficio: ${benefit.label}`),
-    `• Traslado: ${travelText}`,
     "",
     `Total estimado: ${total}${hasPending ? " + lo que queda por cotizar" : ""}`,
     "¿Tienen disponibilidad?",

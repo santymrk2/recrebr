@@ -5,6 +5,7 @@ import { formatPrice } from "@/lib/format";
 import { notify } from "@/lib/push";
 import { buildDetails, parseQuoteRequest, QuoteError } from "@/lib/quotes/build";
 import { createQuote } from "@/lib/quotes/store";
+import { gameNames } from "@/lib/quotes/types";
 import { allowAttempt, clientKey } from "@/lib/rateLimit";
 import { hasOrigin } from "@/lib/travel";
 
@@ -13,7 +14,7 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 export async function POST(request: Request) {
   if (!hasDatabase()) return fail("Todavía no podemos recibir pedidos por acá.", 503);
   const raw = await request.text();
-  if (raw.length > 20_000) return fail("El pedido es demasiado grande.", 400);
+  if (raw.length > 100_000) return fail("El pedido es demasiado grande.", 400);
   let body: unknown;
   try {
     body = JSON.parse(raw);
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
     const number = await createQuote({
       customerName: quote.customer.name,
       customerPhone: quote.customer.phone,
-      eventDate: quote.event.date,
+      eventDate: quote.days[0].date,
       details,
     });
     // El pedido ya está guardado: si el aviso falla, no se le muestra al cliente.
@@ -42,9 +43,10 @@ export async function POST(request: Request) {
       title: `Nuevo presupuesto Nº ${number}`,
       body: [
         quote.customer.name,
-        details.items.map((item) => item.name).join(", "),
+        details.days && `Colonia de ${details.days.length} ${details.days.length === 1 ? "día" : "días"}`,
+        gameNames(details),
         details.total ? formatPrice(details.total) : "a cotizar",
-      ].join(" · ").slice(0, 300),
+      ].filter(Boolean).join(" · ").slice(0, 300),
       url: `/presupuestos/${number}`,
       tag: `presupuesto-${number}`,
     }).catch((error) => console.error("[avisos]", error));

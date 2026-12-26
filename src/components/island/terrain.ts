@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Kit, mix, paletteFor } from "./kit";
+import { Kit, paletteFor } from "./kit";
 import type { IslandLayout, Spot } from "./layout";
 import type { IslandMaterials } from "./materials";
 import { seededRandom } from "./random";
@@ -9,7 +9,8 @@ const GRASS = "#9ccb5c";
 const GRASS_LIGHT = "#acd76c";
 const RIVER = "#5fd3ee";
 
-export type ToneOf = (spot: Spot) => string;
+/** Color del piso alrededor de cada juego. */
+export type GroundOf = (spot: Spot) => string;
 
 /** Borde irregular de la isla. */
 const coast = (angle: number) =>
@@ -49,7 +50,7 @@ export function riverAngle({ spots }: IslandLayout) {
 }
 
 /** Pinta el piso: pasto con una zona del color de cada categoría. */
-function groundTexture(layout: IslandLayout, toneOf: ToneOf, river: number | null) {
+function groundTexture(layout: IslandLayout, groundOf: GroundOf, river: number | null) {
   const SIZE = 768;
   const extent = layout.radius * 1.1;
   const canvas = document.createElement("canvas");
@@ -63,7 +64,7 @@ function groundTexture(layout: IslandLayout, toneOf: ToneOf, river: number | nul
   const grass = rgb(GRASS);
   const grassLight = rgb(GRASS_LIGHT);
   const water = rgb(RIVER);
-  const zones = layout.spots.map((spot) => ({ ...spot, color: rgb(mix(toneOf(spot), "#ffffff", 0.42)) }));
+  const zones = layout.spots.map((spot) => ({ ...spot, color: rgb(groundOf(spot)) }));
   const flow = river === null ? null : [Math.cos(river), Math.sin(river)];
   const pixel = (extent * 2) / SIZE;
   const cover = (distance: number) => Math.min(Math.max(distance / pixel + 0.5, 0), 1);
@@ -110,7 +111,7 @@ function groundTexture(layout: IslandLayout, toneOf: ToneOf, river: number | nul
   return { texture, extent };
 }
 
-export function buildTerrain(layout: IslandLayout, toneOf: ToneOf, materials: IslandMaterials) {
+export function buildTerrain(layout: IslandLayout, groundOf: GroundOf, materials: IslandMaterials) {
   const { radius } = layout;
   const group = new THREE.Group();
   const random = seededRandom(7);
@@ -132,7 +133,7 @@ export function buildTerrain(layout: IslandLayout, toneOf: ToneOf, materials: Is
     const distance = radius * scale * coast(angle);
     return new THREE.Vector3(Math.cos(angle) * distance, y + drip, Math.sin(angle) * distance);
   });
-  const { texture, extent } = groundTexture(layout, toneOf, river);
+  const { texture, extent } = groundTexture(layout, groundOf, river);
   const position = grass.attributes.position;
   const uv = new Float32Array(position.count * 2);
   for (let i = 0; i < position.count; i++) {
