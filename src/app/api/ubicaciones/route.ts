@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { searchPlaces } from "@/lib/googleMaps";
+import { mapsErrorReason, searchPlaces } from "@/lib/googleMaps";
 
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams.get("q")?.trim() ?? "";
@@ -11,6 +11,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ suggestions: await searchPlaces(q, session) });
   } catch (error) {
     console.error("[ubicaciones]", error);
-    return NextResponse.json({ error: "unavailable" }, { status: 503 });
+    return NextResponse.json({ error: "unavailable", reason: mapsErrorReason(error) }, { status: 503 });
   }
 }

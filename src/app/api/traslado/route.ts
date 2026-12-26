@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { quoteTravel } from "@/lib/googleMaps";
+import { mapsErrorReason, quoteTravel } from "@/lib/googleMaps";
 import { getTravelConfig } from "@/lib/travelConfig";
 
 export async function GET(request: NextRequest) {
@@ -12,6 +12,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await quoteTravel(placeId, await getTravelConfig(), session));
   } catch (error) {
     console.error("[traslado]", error);
-    return NextResponse.json({ error: "unavailable" }, { status: 503 });
+    return NextResponse.json({ error: "unavailable", reason: mapsErrorReason(error) }, { status: 503 });
   }
 }
