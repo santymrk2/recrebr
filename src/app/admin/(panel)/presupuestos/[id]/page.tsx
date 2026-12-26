@@ -19,7 +19,7 @@ export default async function QuotePage({ params }: { params: { id: string } }) 
       <div className="adm-head">
         <div>
           <h1>{quote.customerName}</h1>
-          <p className="adm-muted">Presupuesto Nº {quote.id} · pedido el {formatMoment(quote.createdAt)}</p>
+          <p className="adm-muted">Presupuesto Nº {quote.id} · {formatMoment(quote.createdAt)}</p>
         </div>
         <a className="adm-btn" href={whatsappTo(quote.customerPhone, buildReply(quote))} target="_blank" rel="noreferrer">
           Responder por WhatsApp
@@ -28,7 +28,7 @@ export default async function QuotePage({ params }: { params: { id: string } }) 
       <div className="adm-cols adm-cols-sale">
         <div className="adm-stack">
           <section className="adm-card">
-            <h2>El evento</h2>
+            <h2>Evento</h2>
             <dl className="adm-dl">
               <dt>Teléfono</dt><dd>{quote.customerPhone}</dd>
               <dt>Fecha</dt><dd>{quote.eventDate ? formatDay(quote.eventDate) : "Todavía sin fecha"}</dd>
@@ -40,7 +40,7 @@ export default async function QuotePage({ params }: { params: { id: string } }) 
             </dl>
           </section>
           <section className="adm-card">
-            <h2>Lo que pidió</h2>
+            <h2>Pedido</h2>
             <ul className="adm-lines">
               {d.items.map((i) => (
                 <li key={i.gameId}><span>{i.name}{i.mode && <small> {i.mode}</small>}</span><b>{price(i.finalPrice)}</b></li>

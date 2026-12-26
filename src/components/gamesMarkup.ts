@@ -19,7 +19,7 @@ function renderPhoto(photo: Photo) {
 
 function renderCard({ game, dialogId, style, number }: GameView) {
   const photo = game.photo ? renderPhoto(game.photo) : "";
-  return `<a class="game-card game-card-link reveal" style="${style}" href="#${dialogId}" aria-haspopup="dialog"><div class="game-photo${photo ? " has-photo" : ""}">${photo}<span class="game-photo-index" aria-hidden="true">${number}</span></div><div class="game-body"><h3>${escapeHtml(game.name)}</h3><p>${escapeHtml(game.tagline)}</p><div class="game-foot">${renderDetail(game)}<span class="game-more">Ver más</span></div></div></a>`;
+  return `<a class="game-card game-card-link reveal" style="${style}" href="#${dialogId}" aria-haspopup="dialog"><div class="game-photo${photo ? " has-photo" : ""}">${photo}<span class="game-photo-index" aria-hidden="true">${number}</span></div><div class="game-body"><h3>${escapeHtml(game.name)}</h3><p>${escapeHtml(game.tagline)}</p>${renderDetail(game)}</div></a>`;
 }
 
 function renderGallery({ game, number }: GameView) {
@@ -42,7 +42,7 @@ function renderDialog(view: GameView) {
     : "";
   const instagram =
     game.instagramUrl && isInstagramUrl(game.instagramUrl)
-      ? `<a class="game-ig" href="${escapeHtml(game.instagramUrl)}" target="_blank" rel="noopener">${instagramIcon}Miralo en acción</a>`
+      ? `<a class="game-ig" href="${escapeHtml(game.instagramUrl)}" target="_blank" rel="noopener">${instagramIcon}Ver en Instagram</a>`
       : "";
   return `<dialog class="game-dialog" id="${dialogId}" style="${style}" aria-labelledby="${dialogId}-titulo"><button class="game-dialog-close" type="button" data-dialog-close aria-label="Cerrar">×</button>${renderGallery(view)}<div class="game-dialog-body"><h3 class="display" id="${dialogId}-titulo">${escapeHtml(game.name)}</h3><p class="game-dialog-tagline">${escapeHtml(game.tagline)}</p>${renderDetail(game)}${description}<div class="game-dialog-actions"><a class="btn-wsp" href="${escapeHtml(buildConsultaLink(game.name))}" target="_blank" rel="noopener">Consultar por WhatsApp</a>${instagram}</div></div></dialog>`;
 }

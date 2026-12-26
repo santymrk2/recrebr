@@ -67,26 +67,12 @@ export async function countByStatus() {
   return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<QuoteStatus, number>>;
 }
 
-export async function getSummary() {
+export async function listUpcoming() {
   // en-CA escribe la fecha como yyyy-mm-dd.
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
-  const [[totals], upcoming] = await Promise.all([
-    query<{ open: number; month: number; owed: number }>(
-      `with q as (
-         select status, deposit, event_date, coalesce(final_price, json_extract(details, '$.total')) as amount
-         from quotes)
-       select
-         coalesce(sum(amount) filter (where status in ('nuevo', 'contactado', 'enviado')), 0) as open,
-         coalesce(sum(amount) filter (where status in ('confirmado', 'realizado')
-           and substr(event_date, 1, 7) = ?), 0) as month,
-         coalesce(sum(max(amount - coalesce(deposit, 0), 0)) filter (where status = 'confirmado'), 0) as owed
-       from q`,
-      [today.slice(0, 7)],
-    ),
-    query<Row>(
-      `select ${COLUMNS} from quotes where status = 'confirmado' and event_date >= ? order by event_date limit 6`,
-      [today],
-    ),
-  ]);
-  return { ...totals, upcoming: upcoming.map(toQuote) };
+  const rows = await query<Row>(
+    `select ${COLUMNS} from quotes where status = 'confirmado' and event_date >= ? order by event_date limit 6`,
+    [today],
+  );
+  return rows.map(toQuote);
 }

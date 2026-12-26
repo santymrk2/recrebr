@@ -88,10 +88,9 @@ export function GamesStep({
     const reached = after.unlocked[after.unlocked.length - 1];
     onSelectionChange(nextSelection);
     if (reached && after.unlocked.length > quote.unlocked.length)
-      setToast(`¡Desbloqueaste ${reached.short}!`);
-    else if (after.saving > quote.saving) setToast(`¡Combo activado! Ahorrás ${formatPrice(after.saving)}`);
-    else if (game.modes.length) setToast(`Agregaste ${game.name}`);
-    else setToast(`Agregaste ${game.name} · te pasamos el precio`);
+      setToast(`Sumaste ${reached.short}`);
+    else if (after.saving > quote.saving) setToast(`Ahorrás ${formatPrice(after.saving)}`);
+    else setToast(`Agregaste ${game.name}`);
   };
 
   const chooseMode = (game: GameConfig, mode: string) => {
@@ -122,24 +121,17 @@ export function GamesStep({
   return (
     <>
       <div className="wrap cz-games">
-        <p className="kicker">Calculadora</p>
-        <h1 className="cz-title display">¿A qué quieren jugar?</h1>
-        <p className="lede">
-          Elegí los juegos y mirá el precio al instante.
-          {pricing.comboDiscountPct > 0 && (
-            <>
-              {" "}
-              El de mayor valor va a precio completo.{" "}
-              <strong>Los demás, con {pricing.comboDiscountPct}% off.</strong>
-            </>
-          )}
-        </p>
+        <h1 className="cz-title display">Elegí los juegos</h1>
+        {pricing.comboDiscountPct > 0 && (
+          <p className="lede">
+            Desde el segundo juego, {pricing.comboDiscountPct}% de descuento. El más caro va a precio completo.
+          </p>
+        )}
 
         <fieldset className="cz-duration">
           <legend className="sr-only">Tiempo de juego</legend>
           <div className="cz-duration-text">
-            <strong>¿Cuánto tiempo de juego?</strong>
-            <span>Te mostramos el precio total para las horas que elijas.</span>
+            <strong>Tiempo de juego</strong>
           </div>
           <div className="cz-seg">
             {pricing.durations.map((item) => (
@@ -148,10 +140,7 @@ export function GamesStep({
                   type="radio"
                   name="duracion"
                   checked={item === minutes}
-                  onChange={() => {
-                    onMinutesChange(item);
-                    setToast(`Precios para ${formatMinutes(item, "long")}`);
-                  }}
+                  onChange={() => onMinutesChange(item)}
                 />
                 <span>{formatMinutes(item)}</span>
               </label>
@@ -167,7 +156,7 @@ export function GamesStep({
               <input
                 type="search"
                 className="cz-input"
-                placeholder="Buscá un juego: fútbol, pileta…"
+                placeholder="Buscar juego"
                 autoComplete="off"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -221,8 +210,7 @@ export function GamesStep({
           {groups.length === 0 && (
             <div className="cz-empty">
               <p>
-                No encontramos juegos para “{query}”. Probá con otra palabra o pedí un{" "}
-                <strong>Combo a medida</strong>.
+                No encontramos juegos para “{query}”.
               </p>
               <button
                 type="button"
@@ -353,7 +341,7 @@ export function GamesStep({
                   {on ? <CheckIcon /> : <LockIcon />}
                   <span>
                     <strong>{benefit.label}</strong>
-                    <small>{on ? "¡Desbloqueado!" : `Superando ${formatPrice(benefit.above)}`}</small>
+                    <small>{on ? "Incluido" : `Superando ${formatPrice(benefit.above)}`}</small>
                   </span>
                 </li>
               );
@@ -366,12 +354,12 @@ export function GamesStep({
 }
 
 function Goal({ quote }: { quote: Quote }) {
-  const { next, unlocked, total } = quote;
+  const { next, total } = quote;
   if (!next) {
     return (
       <p className="cz-goal">
         <GiftIcon />
-        <strong>¡Desbloqueaste todos los beneficios!</strong>
+        <strong>Tenés todos los beneficios</strong>
       </p>
     );
   }
@@ -390,7 +378,6 @@ function Goal({ quote }: { quote: Quote }) {
             Superá los <strong>{formatPrice(next.above)}</strong> para {next.short}
           </>
         )}
-        {unlocked.length > 0 && ` · ya tenés ${unlocked.map((benefit) => benefit.short).join(" y ")}`}
       </span>
     </p>
   );

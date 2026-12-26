@@ -11,15 +11,13 @@ export function QuoteLines({ quote, pricing, onRemove }: Props) {
       {quote.items.map((item) => {
         const notes = [
           item.game.modes.length > 1 && item.mode,
-          item.price === null && "Te pasamos el precio",
           item.discounted && `−${pricing.comboDiscountPct}% por combo`,
-          item.price !== null && !item.discounted && quote.saving > 0 && "Precio completo",
         ].filter(Boolean);
         return (
           <li key={item.game.id}>
             <span className="cz-line-name">
               <strong>{item.game.name}</strong>
-              <small>{notes.join(" · ")}</small>
+              {notes.length > 0 && <small>{notes.join(" · ")}</small>}
             </span>
             <span className="cz-line-price">
               {item.final === null ? <em>A cotizar</em> : formatPrice(item.final)}

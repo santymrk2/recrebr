@@ -89,12 +89,13 @@ export function Notifications({ publicKey }: { publicKey: string }) {
     setMessage(result.ok ? { ok: true, text: "Aviso enviado" } : { ok: false, text: result.error });
   });
 
-  if (state === "loading") return null;
   return (
     <section className="adm-card adm-notify">
       <div>
-        <h2>{state === "on" ? "Los avisos están activados" : "Avisos de pedidos nuevos"}</h2>
-        <p className="adm-muted">{TEXT[state]}</p>
+        <h2>Avisos de pedidos nuevos</h2>
+        {state === "loading"
+          ? <p className="adm-skel" aria-hidden="true" />
+          : <p className="adm-muted">{TEXT[state]}</p>}
         {message && <p role="status" className={message.ok ? "" : "adm-error"}>{message.text}</p>}
       </div>
       <div className="adm-actions">
@@ -102,7 +103,7 @@ export function Notifications({ publicKey }: { publicKey: string }) {
         {state === "off" && <button type="button" className="adm-btn" disabled={busy} onClick={turnOn}>{busy ? "Activando…" : "Activar avisos"}</button>}
         {state === "on" && (
           <>
-            <button type="button" className="adm-btn adm-btn-alt" disabled={busy} onClick={test}>Probar</button>
+            <button type="button" className="adm-btn adm-btn-alt" disabled={busy} onClick={test}>Enviar aviso de prueba</button>
             <button type="button" className="adm-link" disabled={busy} onClick={turnOff}>Desactivar</button>
           </>
         )}
@@ -112,8 +113,8 @@ export function Notifications({ publicKey }: { publicKey: string }) {
 }
 
 const TEXT: Record<Exclude<State, "loading">, string> = {
-  on: "Cada presupuesto nuevo te llega como notificación a este dispositivo.",
-  off: "Recibí una notificación en este dispositivo cada vez que entra un presupuesto.",
+  on: "Activados en este dispositivo.",
+  off: "Desactivados en este dispositivo.",
   denied: "Este navegador tiene bloqueadas las notificaciones del panel. Habilitalas en la configuración del sitio y volvé a entrar.",
   unsupported: "Este navegador no permite notificaciones. Probá con Chrome, Edge o Safari actualizados.",
   "needs-install": "Primero instalá el panel: en Safari tocá Compartir y después “Agregar a inicio”. Abrilo desde el ícono y activá los avisos.",

@@ -13,11 +13,10 @@ export function CalculadoraClosed() {
       </header>
       <main className="cz-main">
         <div className="wrap cz-narrow">
-          <h1 className="cz-title display">Muy pronto</h1>
+          <h1 className="cz-title display">Calculadora cerrada</h1>
           <div className="cz-card">
             <p className="cz-event">
-              Estamos preparando la calculadora de presupuestos. Mientras tanto, contanos tu evento por WhatsApp y
-              te lo armamos.
+              Por ahora los presupuestos se piden por WhatsApp.
             </p>
           </div>
           <a

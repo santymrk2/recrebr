@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { LocationPicker } from "@/components/LocationPicker";
-import { calcTravelCost, type EventLocation, type TravelConfig } from "@/lib/travel";
-import { formatPrice } from "@/lib/format";
+import type { EventLocation, TravelConfig } from "@/lib/travel";
 import { saveSection } from "../../actions";
 import { Check, NumberField, SaveBar } from "../fields";
 import { useSave } from "../useSave";
@@ -13,17 +12,16 @@ export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasM
   const [travel, setTravel] = useState(initial);
   const [picked, setPicked] = useState<EventLocation | null>(null);
   const change = (changes: Partial<TravelConfig>) => { setTravel((t) => ({ ...t, ...changes })); save.touch(); };
-  const example = calcTravelCost(20, travel) ?? 0;
   return (
     <>
       <h1>Traslado</h1>
       <section className="adm-card adm-stack">
-        <h2>Desde dónde salen</h2>
+        <h2>Dirección de salida</h2>
         {travel.originLabel
           ? <p><b>{travel.originLabel}</b></p>
           : <p className="adm-error">Falta la dirección. La calculadora está cerrada hasta que la guardes.</p>}
         <LocationPicker
-          purpose="origin" label={travel.originLabel ? "Cambiar la dirección" : "Dirección de salida"} value={picked}
+          purpose="origin" label={travel.originLabel ? "Cambiar dirección" : "Buscar dirección"} value={picked}
           onChange={(place) => {
             setPicked(place);
             if (place) change({ originPlaceId: place.placeId, originLabel: place.address });
@@ -43,7 +41,6 @@ export function TravelEditor({ initial, hasMaps }: { initial: TravelConfig; hasM
           <NumberField label="Km sin cargo" suffix="km" value={travel.freeKm} onChange={(v) => change({ freeKm: v ?? 0 })} />
         </div>
         <Check label="Cobrar ida y vuelta" checked={travel.roundTrip} onChange={(roundTrip) => change({ roundTrip })} />
-        {example > 0 && <p>Un evento a 20 km paga <b>{formatPrice(example)}</b> de traslado.</p>}
       </section>
       <SaveBar state={save} onSave={() => save.run(() => saveSection("travel", travel))} />
     </>

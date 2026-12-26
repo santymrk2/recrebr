@@ -58,21 +58,6 @@
   }
 }
 
-.game-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.game-more {
-  flex: none;
-  color: var(--ink);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-.game-card-link:hover .game-more {
-  text-decoration: underline;
-}
 .game-card-link:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
@@ -252,13 +237,8 @@
   opacity: 0.6;
 }
 .game-detail {
-  display: inline-block;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
-  color: color-mix(in srgb, var(--tone) 62%, var(--text));
-  font-size: 0.78rem;
-  font-weight: 700;
+  color: var(--text-soft);
+  font-size: 0.85rem;
 }
 
 /* ---------- Barra de progreso del scroll, pegada arriba ----------

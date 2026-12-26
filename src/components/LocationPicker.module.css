@@ -21,6 +21,10 @@
   font-size: 16px;
 }
 
+.input:disabled {
+  opacity: 0.5;
+}
+
 .input:focus {
   outline: 3px solid var(--orange);
   outline-offset: 1px;

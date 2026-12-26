@@ -70,23 +70,12 @@ function today() {
 
 type Field = "type" | "ages" | "people" | "place" | "date" | "contact";
 
-const parts: { name: string; title: string; lead: string; fields: Field[] }[] = [
+const parts: { title: string; lead?: string; fields: Field[] }[] = [
+  { title: "Tu evento", fields: ["type", "ages", "people"] },
+  { title: "Lugar y fecha", fields: ["place", "date"] },
   {
-    name: "El evento",
-    title: "Contanos del evento",
-    lead: "3 preguntas rápidas.",
-    fields: ["type", "ages", "people"],
-  },
-  {
-    name: "Lugar y fecha",
-    title: "¿Dónde y cuándo?",
-    lead: "Si todavía no lo sabés, no pasa nada.",
-    fields: ["place", "date"],
-  },
-  {
-    name: "Contacto",
-    title: "¿A quién le escribimos?",
-    lead: "Para responderte con la disponibilidad y el precio final.",
+    title: "Contacto",
+    lead: "Te escribimos por WhatsApp con la disponibilidad y el precio final.",
     fields: ["contact"],
   },
 ];
@@ -160,14 +149,11 @@ export function EventStep({ initial, onBack, onDone }: Props) {
     <form ref={formRef} className="wrap cz-narrow" noValidate onSubmit={submit}>
       <div className="cz-progress">
         <p>
-          <strong>{current.name}</strong>
-          <span>
-            Parte {part + 1} de {parts.length}
-          </span>
+          Parte {part + 1} de {parts.length}
         </p>
         <div className="cz-bars" aria-hidden="true">
           {parts.map((item, index) => (
-            <span key={item.name} data-on={index <= part} />
+            <span key={item.title} data-on={index <= part} />
           ))}
         </div>
       </div>
@@ -175,7 +161,7 @@ export function EventStep({ initial, onBack, onDone }: Props) {
       <h1 ref={heading} tabIndex={-1} className="cz-title display">
         {current.title}
       </h1>
-      <p className="lede">{current.lead}</p>
+      {current.lead && <p className="lede">{current.lead}</p>}
 
       {part === 0 && (
         <>
@@ -241,13 +227,13 @@ export function EventStep({ initial, onBack, onDone }: Props) {
             legend="¿Dónde es?"
             {...fieldProps("place", "Elegí un lugar de la lista o marcá “Todavía no sé”.")}
           >
-            {!form.noPlace && (
-              <LocationPicker
-                label="Dirección, salón o barrio"
-                value={form.place}
-                onChange={(place) => update("place", { place })}
-              />
-            )}
+            <LocationPicker
+              label="Dirección del evento"
+              hideLabel
+              disabled={form.noPlace}
+              value={form.place}
+              onChange={(place) => update("place", { place })}
+            />
             <div className="cz-options">
               <Option
                 type="checkbox"
@@ -287,7 +273,7 @@ export function EventStep({ initial, onBack, onDone }: Props) {
       )}
 
       {part === 2 && (
-        <Fieldset legend="Tus datos" {...fieldProps("contact", "Completá tu nombre y un WhatsApp válido.")}>
+        <Fieldset legend="Tus datos" hideLegend {...fieldProps("contact", "Completá tu nombre y un WhatsApp válido.")}>
           <label className="cz-field">
             <span className="cz-hint">Nombre o institución</span>
             <input
@@ -336,19 +322,21 @@ export function EventStep({ initial, onBack, onDone }: Props) {
 function Fieldset({
   field,
   legend,
+  hideLegend,
   hint,
   error,
   children,
 }: {
   field: Field;
   legend: string;
+  hideLegend?: boolean;
   hint?: string;
   error: string;
   children: React.ReactNode;
 }) {
   return (
     <fieldset className="cz-fieldset" data-field={field} data-invalid={error !== ""}>
-      <legend>{legend}</legend>
+      <legend className={hideLegend ? "sr-only" : undefined}>{legend}</legend>
       {hint && <p className="cz-hint">{hint}</p>}
       {children}
       {error && (
