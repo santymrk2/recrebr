@@ -1,4 +1,5 @@
 import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { BrandLink } from "./BrandLink";
 
 /** Se ve en /calculadora mientras no esté cargada la dirección de salida. */
 export function CalculadoraClosed() {
@@ -6,9 +7,7 @@ export function CalculadoraClosed() {
     <div className="cz">
       <header className="cz-top">
         <div className="wrap cz-top-row">
-          <a className="cz-brand display" href="/" aria-label="B&R, volver al inicio">
-            B&amp;R
-          </a>
+          <BrandLink />
         </div>
       </header>
       <main className="cz-main">

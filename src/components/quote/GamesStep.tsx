@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
 import { CategoryIcon, CheckIcon, CloseIcon, GiftIcon, LockIcon, SearchIcon } from "@/components/quote/icons";
+import { InfoButton } from "@/components/quote/InfoButton";
 import { QuoteLines } from "@/components/quote/QuoteLines";
 import { formatLongDay, formatShortDay, todayLocal } from "@/lib/calendar";
 import {
   CATEGORIES,
   CATEGORY_TONES,
   TONES,
+  type Benefit,
   type CategoryId,
   type GameConfig,
   type PricingConfig,
@@ -173,6 +175,12 @@ export function GamesStep({
             Desde el segundo juego, {pricing.comboDiscountPct}% de descuento. El más caro va a precio completo.
           </p>
         )}
+
+        <ol className="cz-howto">
+          <li>Elegí si es un evento o una colonia, y el tiempo de juego.</li>
+          <li>Agregá uno o más juegos{isColonia && " a cada día"}. Si dice “a cotizar”, te pasamos el precio después.</li>
+          <li>Tocá Siguiente para poner {isColonia ? "el lugar" : "la fecha, el lugar"} y tus datos.</li>
+        </ol>
 
         <div className="cz-setup">
           <fieldset className="cz-duration">
@@ -353,7 +361,7 @@ export function GamesStep({
         <div className="wrap">
           {benefits.length > 0 && (
             <>
-              <Goal quote={quote} day={isColonia ? activeDay : ""} />
+              <Goal quote={quote} benefits={benefits} day={isColonia ? activeDay : ""} />
               <div className="cz-track" aria-hidden="true">
                 <span
                   className="cz-track-fill"
@@ -463,54 +471,85 @@ export function GamesStep({
             </p>
           )}
           {isColonia && activeDay && <h3 className="cz-day-title">Beneficios del {formatEventDate(activeDay)}</h3>}
-          <ul className="cz-benefits">
-            {benefits.map((benefit) => {
-              const on = quote.total > benefit.above;
-              return (
-                <li key={benefit.label} data-on={on}>
-                  {on ? <CheckIcon /> : <LockIcon />}
-                  <span>
-                    <strong>{benefit.label}</strong>
-                    <small>{on ? "Incluido" : `Superando ${formatPrice(benefit.above)}`}</small>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <Benefits benefits={benefits} total={quote.total} />
         </div>
       </dialog>
     </>
   );
 }
 
-function Goal({ quote, day }: { quote: Quote; day: string }) {
+function Goal({ quote, benefits, day }: { quote: Quote; benefits: Benefit[]; day: string }) {
   const { next, total } = quote;
+  const missing = next ? next.above - total : 0;
   const prefix = day && `${formatShortDay(day)}: `;
-  if (!next) {
-    return (
-      <p className="cz-goal">
-        <GiftIcon />
-        <strong>{prefix}{day ? "tenés" : "Tenés"} todos los beneficios</strong>
-      </p>
-    );
-  }
-  const missing = next.above - total;
   return (
-    <p className="cz-goal">
+    <div className="cz-goal">
       <GiftIcon />
       <span>
-        {/* El beneficio pide SUPERAR el monto: con el total justo falta sumar algo. */}
-        {missing > 0 ? (
+        {!next && <strong>{prefix}{day ? "tenés" : "Tenés"} todos los beneficios</strong>}
+        {next && missing > 0 && (
           <>
             {prefix}{day ? "te" : "Te"} faltan <strong>{formatPrice(missing)}</strong> para {next.short}
           </>
-        ) : (
+        )}
+        {/* El beneficio pide SUPERAR el monto: con el total justo falta sumar algo. */}
+        {next && missing <= 0 && (
           <>
             {prefix}{day ? "superá" : "Superá"} los <strong>{formatPrice(next.above)}</strong> para {next.short}
           </>
         )}
       </span>
-    </p>
+      <InfoButton title="Beneficios" label="Ver los beneficios">
+        <p className="cz-note">Se suman solos cuando el total de los juegos{day && " del día"} supera cada monto.</p>
+        <Benefits benefits={benefits} total={total} />
+      </InfoButton>
+    </div>
+  );
+}
+
+function Benefits({ benefits, total }: { benefits: Benefit[]; total: number }) {
+  return (
+    <ul className="cz-benefits">
+      {benefits.map((benefit) => {
+        const on = total > benefit.above;
+        return (
+          <li key={benefit.label} data-on={on}>
+            {on ? <CheckIcon /> : <LockIcon />}
+            <span>
+              <strong>{benefit.label}</strong>
+              <small>{on ? "Incluido" : `Superando ${formatPrice(benefit.above)}`}</small>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// Compara las modalidades de un juego. Solo aparece si alguna tiene cargado qué
+// incluye (se edita en el panel, en Juegos).
+function ModesInfo({ game, minutes }: { game: GameConfig; minutes: number }) {
+  if (!game.modes.some((mode) => mode.description)) return null;
+  const several = game.modes.length > 1;
+  const text = several ? "Qué incluye cada modalidad" : "Qué incluye";
+  return (
+    <div className="cz-game-info">
+      <InfoButton title={game.name} label={`${text}: ${game.name}`} text={text}>
+        <dl className="cz-modes">
+          {game.modes.map((mode) => (
+            <div key={mode.name}>
+              <dt>
+                {several && <span>{mode.name}</span>}
+                <span>
+                  {formatPrice(modePrice(game, mode.name, minutes) ?? 0)} / {formatMinutes(minutes)}
+                </span>
+              </dt>
+              {mode.description && <dd>{mode.description}</dd>}
+            </div>
+          ))}
+        </dl>
+      </InfoButton>
+    </div>
   );
 }
 
@@ -568,6 +607,7 @@ function GameCard({ game, pricing, mode, selected, minutes, quote, onMode, onTog
           <span className="sr-only"> {game.name}</span>
         </button>
       </div>
+      <ModesInfo game={game} minutes={minutes} />
       {game.modes.length > 1 && (
         <fieldset className="cz-seg cz-game-options">
           <legend className="sr-only">Modalidad de {game.name}</legend>

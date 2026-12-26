@@ -94,6 +94,14 @@ describe("configuración", () => {
     const sumo = defaultConfig.games.find((g) => g.id === "sumo")!;
     assert.deepEqual(parseGames([{ ...sumo, id: "" }, sumo]).map((g) => g.id), ["sumo-2", "sumo"]);
   });
+  test("guarda qué incluye cada modalidad solo si tiene texto", () => {
+    const sumo = defaultConfig.games.find((g) => g.id === "sumo")!;
+    const modes = [{ name: "Básico", pricePerHour: 1, description: " 10 jugadores " }, { name: "Pro", pricePerHour: 2, description: " " }];
+    assert.deepEqual(parseGames([{ ...sumo, modes }])[0].modes, [
+      { name: "Básico", pricePerHour: 1, description: "10 jugadores" },
+      { name: "Pro", pricePerHour: 2 },
+    ]);
+  });
   test("solo acepta Instagram y fotos del sitio", () => {
     const sumo = defaultConfig.games.find((g) => g.id === "sumo")!;
     assert.deepEqual(parseGames([{ ...sumo, instagramUrl: "instagram.com/reel/abc/?igsh=1" }])[0].instagramUrl, "https://instagram.com/reel/abc/");

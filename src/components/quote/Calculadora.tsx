@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GameIsland, loadIsland } from "@/components/island/GameIsland";
+import { BrandLink } from "@/components/quote/BrandLink";
 import { BudgetStep } from "@/components/quote/BudgetStep";
 import { EventStep, isEventFor } from "@/components/quote/EventStep";
 import { GamesStep } from "@/components/quote/GamesStep";
@@ -154,9 +155,7 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
     <div className="cz">
       <header className="cz-top" hidden={sent !== null && has3d}>
         <div className="wrap cz-top-row">
-          <a className="cz-brand display" href="/" aria-label="B&R, volver al inicio">
-            B&amp;R
-          </a>
+          <BrandLink />
           <ol className="cz-stepper" aria-label="Pasos">
             {steps.map((item, index) => (
               <li

@@ -75,10 +75,14 @@ export function parseGames(input: unknown): GameConfig[] {
       .filter((item): item is Photo => item !== undefined && item.src !== photo?.src);
     const instagramUrl = parseInstagram(row.instagramUrl, name);
     const description = text(row.description, `${name}: descripción`, 2000);
-    const modes = list(row.modes, `${name}: precios`, 10).map((mode) => ({
-      name: text(mode.name, `el nombre de cada modalidad de ${name}`, 40, true),
-      pricePerHour: Math.round(number(mode.pricePerHour, `${name}: precio por hora`, 1, MAX_PRICE)),
-    }));
+    const modes = list(row.modes, `${name}: precios`, 10).map((mode) => {
+      const includes = text(mode.description, `${name}: qué incluye la modalidad`, 200);
+      return {
+        name: text(mode.name, `el nombre de cada modalidad de ${name}`, 40, true),
+        pricePerHour: Math.round(number(mode.pricePerHour, `${name}: precio por hora`, 1, MAX_PRICE)),
+        ...(includes ? { description: includes } : {}),
+      };
+    });
     if (new Set(modes.map((m) => m.name)).size !== modes.length) {
       throw new ConfigError(`${name}: hay dos modalidades con el mismo nombre.`);
     }

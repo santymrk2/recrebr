@@ -64,9 +64,17 @@ html:has(.cz) {
   min-height: 64px;
 }
 .cz-brand {
-  color: var(--orange);
-  font-size: 1.8rem;
-  text-decoration: none;
+  flex-shrink: 0;
+}
+.cz-brand img {
+  display: block;
+}
+/* En pantallas muy angostas, lugar para "Presupuesto" en los pasos. */
+@media (max-width: 350px) {
+  .cz-brand img {
+    width: auto;
+    height: 26px;
+  }
 }
 .cz-stepper {
   display: flex;
@@ -269,6 +277,84 @@ html:has(.cz) {
 .cz-duration .cz-seg,
 .cz-duration-field {
   flex: 1 1 260px;
+}
+
+/* ---------- Indicaciones e íconos de info ---------- */
+.cz-howto {
+  display: grid;
+  gap: 8px;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  counter-reset: paso;
+  list-style: none;
+}
+.cz-howto li {
+  display: flex;
+  gap: 10px;
+  counter-increment: paso;
+}
+.cz-howto li::before {
+  content: counter(paso);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.cz-info {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.cz .cz-info {
+  color: var(--ink);
+}
+.cz .cz-info:hover {
+  background: color-mix(in srgb, var(--orange) 10%, transparent);
+}
+.cz .cz-info-text {
+  width: 100%;
+}
+.cz-game-info {
+  grid-column: 1 / -1;
+  padding: 0 6px;
+  border-top: 1px solid var(--line);
+}
+.cz-modes {
+  margin: 0;
+}
+.cz-modes > div {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cz-modes > div:last-child {
+  border-bottom: 0;
+}
+.cz-modes dt {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+.cz-modes dd {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Buscador y categorías ---------- */
@@ -542,9 +628,13 @@ html:has(.cz) {
   font-size: 0.88rem;
   line-height: 1.35;
 }
-.cz-goal svg {
+.cz-goal > svg {
   flex: none;
   color: var(--orange);
+}
+/* El botón mide 44px para tocarlo cómodo, sin agrandar la barra. */
+.cz-goal .cz-info {
+  margin: -12px -12px -12px auto;
 }
 .cz-track {
   position: relative;
