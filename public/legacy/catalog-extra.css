@@ -372,7 +372,7 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos) {
   border-radius: 22px 8px 22px 8px;
 }
 .game-photo-index {
-  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  font-family: var(--display);
   font-size: 2.6rem;
   line-height: 1;
   color: color-mix(in srgb, var(--tone) 80%, var(--dark));

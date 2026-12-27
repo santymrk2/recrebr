@@ -8,6 +8,7 @@
         --text: #241505;
         --text-soft: #7a6a5a;
         --line: rgba(36, 21, 5, 0.12);
+        --display: Impact, var(--font-anton), sans-serif;
       }
 
       * {
@@ -23,7 +24,7 @@
         background: var(--bg);
         color: var(--text);
         font-family:
-          Inter,
+          var(--font-inter),
           system-ui,
           -apple-system,
           BlinkMacSystemFont,
@@ -53,7 +54,7 @@
       }
 
       .display {
-        font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+        font-family: var(--display);
         letter-spacing: -0.02em;
         line-height: 0.94;
         text-transform: uppercase;
@@ -95,7 +96,7 @@
         -moz-user-select: none;
         -webkit-touch-callout: none;
         color: var(--orange);
-        font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+        font-family: var(--display);
         font-size: clamp(110px, 15vw, 240px);
         font-weight: 900;
         line-height: 0.82;
@@ -431,7 +432,7 @@
         padding: 1rem 1.1rem;
         color: var(--orange);
         text-decoration: none;
-        font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+        font-family: var(--display);
         font-weight: 400;
         font-size: 1.6rem;
         letter-spacing: 0.03em;
@@ -580,7 +581,7 @@
       }
       .stat b {
         display: block;
-        font-family: Impact, Haettenschweiler, sans-serif;
+        font-family: var(--display);
         font-size: clamp(2.6rem, 6vw, 3.6rem);
         color: var(--orange);
         line-height: 1;
@@ -640,7 +641,7 @@
         }
       }
       .steps-num {
-        font-family: Impact, Haettenschweiler, sans-serif;
+        font-family: var(--display);
         font-size: clamp(4rem, 12vw, 8rem);
         font-weight: 700;
         color: var(--cyan);
@@ -840,7 +841,7 @@
         padding: 12px 20px;
         border-radius: 999px;
         text-decoration: none;
-        font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+        font-family: var(--display);
         font-weight: 400;
         font-size: 1rem;
         letter-spacing: 0.04em;
@@ -988,7 +989,7 @@
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
-        font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+        font-family: var(--display);
         font-size: clamp(2.2rem, 7vw, 3.4rem);
         letter-spacing: -0.02em;
         color: var(--orange);
