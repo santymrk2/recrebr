@@ -15,7 +15,8 @@ const MIN_LOADER_MS = 1300;
 type Options = {
   games: IslandGame[];
   chosen?: string[];
-  inPage?: boolean;
+  /** La capa detrás de la página donde arranca la isla (ver `scene.ts`). */
+  backdrop?: HTMLElement;
   frame: (view: IslandView, width: number, height: number) => Frame;
   onPick: (gameId: string | null) => void;
   onHover: (gameId: string | null) => void;
@@ -48,7 +49,7 @@ export function useIslandScene(options: Options) {
       const goal = Math.min(real, allowed);
       shown = goal === 1 && shown > 0.985 ? 1 : shown + (goal - shown) * 0.16;
       // En la home la espera la cubre la pantalla de carga: ni bien está, se muestra.
-      if (latest.current.inPage && built) shown = 1;
+      if (latest.current.backdrop && built) shown = 1;
       if (percent.current) percent.current.textContent = String(Math.round(shown * 100));
       if (shown === 1 && built) {
         built.start();
@@ -66,12 +67,12 @@ export function useIslandScene(options: Options) {
     loadIsland()
       .then(({ createIslandScene }) => {
         if (cancelled || !host.current) return null;
-        const { games, chosen, inPage } = latest.current;
+        const { games, chosen, backdrop } = latest.current;
         return createIslandScene({
           host: host.current,
           games,
           chosen,
-          inPage,
+          backdrop,
           reduceMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
           frame: (...args) => latest.current.frame(...args),
           onProgress: (progress) => {

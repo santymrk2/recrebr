@@ -55,7 +55,7 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   const [hovered, setHovered] = useState<string | null>(null);
   const { host, percent, labels, scene, ready } = useIslandScene({
     games,
-    inPage: true,
+    backdrop: document.getElementById("isla-fondo")!,
     frame: freeSpace,
     onPick: pick,
     onHover: setHovered,
@@ -63,7 +63,10 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   });
 
   useEffect(() => {
-    const onScreen = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    // Antes de su sección se ve de fondo: solo se frena al pasarla.
+    const onScreen = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      rootMargin: "0px 0px 1000000px 0px",
+    });
     onScreen.observe(root);
     return () => onScreen.disconnect();
   }, [root]);
