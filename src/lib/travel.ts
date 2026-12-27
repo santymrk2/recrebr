@@ -74,17 +74,31 @@ export const hasStreet = (street: string) => street.trim().length >= 3;
 export const searchable = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
+const ABBREVIATIONS: Record<string, string> = {
+  alte: "almirante", cnel: "coronel", gdor: "gobernador", gob: "gobernador", gral: "general", ing: "ingeniero",
+  pte: "presidente", sta: "santa", sto: "santo", tte: "teniente",
+};
+
+// Además, sin puntos y con las abreviaturas completas: "gral. pacheco", "jose c paz".
+const searchableName = (text: string) =>
+  searchable(text)
+    .replace(/\./g, " ")
+    .split(/\s+/)
+    .map((word) => (Object.hasOwn(ABBREVIATIONS, word) ? ABBREVIATIONS[word] : word))
+    .join(" ")
+    .trim();
+
 /** Primero las que empiezan con lo escrito; al final, las que coinciden por partido. */
 export function searchLocalities<T extends Pick<Locality, "name" | "area">>(list: T[], query: string): T[] {
-  const text = searchable(query);
+  const text = searchableName(query);
   if (!text) return list;
   const rank = ({ name, area }: T) => {
-    const clean = searchable(name);
+    const clean = searchableName(name);
     if (clean === text) return 0;
     if (clean.startsWith(text)) return 1;
     if (clean.includes(` ${text}`)) return 2;
     if (clean.includes(text)) return 3;
-    return searchable(area).includes(text) ? 4 : 5;
+    return searchableName(area).includes(text) ? 4 : 5;
   };
   return list
     .map((item) => ({ item, rank: rank(item) }))

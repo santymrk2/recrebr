@@ -139,7 +139,7 @@
 
 .picker td[aria-selected="true"] .day {
   background: var(--orange);
-  color: #fff;
+  color: var(--text);
 }
 
 /* Varios días: el arrastre horizontal marca, el vertical mueve la página. */

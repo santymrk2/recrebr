@@ -199,7 +199,7 @@
       .hero-caption h1 {
         margin: 0;
         line-height: 1.5;
-        color: var(--orange);
+        color: var(--text);
         font-size: 0.95rem;
         font-weight: 600;
       }
@@ -270,7 +270,7 @@
       }
       .bottom-nav a.active {
         background: var(--orange);
-        color: #fff;
+        color: var(--text);
       }
 
       .quote-pill {
@@ -282,7 +282,7 @@
         border-radius: 999px;
         background: var(--orange);
         box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
-        color: #fff;
+        color: var(--text);
         font-size: 0.82rem;
         font-weight: 700;
         white-space: nowrap;
@@ -291,6 +291,7 @@
       }
       .quote-pill:hover {
         background: var(--ink);
+        color: #fff;
       }
       .quote-pill:focus-visible {
         outline: 3px solid var(--ink);
@@ -387,11 +388,16 @@
         padding: 26px 28px;
         background: #fff;
         transform: translateY(100%);
-        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        /* Cerrado no se ve, y tampoco lo recorre el teclado. */
+        visibility: hidden;
+        transition:
+          transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 320ms;
         display: flex;
         flex-direction: column;
       }
       .nav-drawer.is-open {
+        visibility: visible;
         transform: translateY(0);
       }
       .nav-drawer.is-open .nav-drawer-head .display {
@@ -447,7 +453,7 @@
       }
       .drawer-nav a.active {
         background: var(--orange);
-        color: #fff;
+        color: var(--text);
       }
       .nav-drawer-foot {
         margin-top: auto;
@@ -476,7 +482,7 @@
         }
         /* El logo 3D queda fijo arriba: al ir a una sección no tapa el título. */
         section[id] {
-          scroll-margin-top: 48px;
+          scroll-margin-top: 84px;
         }
       }
       @media (max-width: 350px) {
@@ -837,7 +843,7 @@
         align-items: center;
         gap: 8px;
         background: var(--orange);
-        color: #fff;
+        color: var(--text);
         padding: 12px 20px;
         border-radius: 999px;
         text-decoration: none;
@@ -852,6 +858,7 @@
       }
       .btn-wsp:hover {
         background: var(--ink);
+        color: #fff;
         transform: translateY(-2px);
       }
       .btn-wsp svg {
@@ -909,11 +916,11 @@
       }
       footer ul a {
         text-decoration: none;
-        color: var(--orange);
+        color: var(--text);
         font-size: 0.95rem;
       }
       footer ul a:hover {
-        color: var(--ink);
+        text-decoration: underline;
       }
       .social-row {
         display: flex;
@@ -933,7 +940,7 @@
       .social-row a:hover {
         background: var(--orange);
         border-color: var(--orange);
-        color: #fff;
+        color: var(--text);
       }
       .social-row svg {
         width: 18px;
@@ -954,6 +961,11 @@
       .reveal {
         opacity: 0;
         transform: translateY(28px);
+      }
+      .no-reveal .reveal,
+      .no-reveal .word {
+        opacity: 1;
+        transform: none;
       }
 
       @media (prefers-reduced-motion: reduce) {

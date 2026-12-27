@@ -23,7 +23,7 @@ export function middleware(request: NextRequest) {
     url.pathname = pathname.slice("/admin".length) || "/";
     return NextResponse.redirect(url);
   }
-  if (pathname === "/calculadora") return NextResponse.redirect("https://recrebr.com.ar/calculadora");
+  if (pathname === "/calculadora") return NextResponse.redirect("https://www.recrebr.com.ar/calculadora");
   if (!PANEL.test(pathname)) return NextResponse.next();
   url.pathname = `/admin${pathname === "/" ? "" : pathname}`;
   return NextResponse.rewrite(url);

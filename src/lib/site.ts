@@ -5,8 +5,9 @@ import type { GameConfig } from "@/lib/config/types";
 // JSON-LD. Si algo cambia (dominio, teléfono, redes), se cambia acá.
 export const site = {
   // URL canónica. NEXT_PUBLIC_SITE_URL solo sirve para pisarla (por ejemplo
-  // en un preview); por defecto es el dominio real.
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://recrebr.com.ar").replace(/\/$/, ""),
+  // en un preview); por defecto es el dominio real,
+  // con www: sin www, Vercel redirige ahí.
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.recrebr.com.ar").replace(/\/$/, ""),
   name: "B&R Recreación e Inflables",
   shortName: "B&R",
   title: "Alquiler de Inflables y Recreación en Buenos Aires | B&R",

@@ -5,10 +5,11 @@ import { GameIsland } from "@/components/island/GameIsland";
 import { loadIsland } from "@/components/island/useIslandScene";
 import { BrandLink } from "@/components/quote/BrandLink";
 import { BudgetStep } from "@/components/quote/BudgetStep";
-import { EventStep, isEventFor } from "@/components/quote/EventStep";
+import { EventStep, isEventFor, toForm, type EventForm } from "@/components/quote/EventStep";
 import { GamesStep } from "@/components/quote/GamesStep";
 import type { GameConfig, PricingConfig } from "@/lib/config/types";
 import { todayLocal } from "@/lib/calendar";
+import type { EventLocation, Locality } from "@/lib/travel";
 import { buildQuote, type EventDetails, type Kind, type QuoteDay, type Selection } from "@/lib/quote";
 
 // El paso vive en el hash: así el botón "atrás" del celular vuelve al paso
@@ -18,6 +19,10 @@ const steps = [
   { hash: "#evento", label: "Datos" },
   { hash: "#presupuesto", label: "Presupuesto" },
 ];
+
+// Cada parte de "Datos" también: #evento, #evento-2, #evento-3.
+const EVENT_PARTS = 3;
+const partHash = (part: number) => (part ? `#evento-${part + 1}` : "#evento");
 
 const STORAGE_KEY = "br-calculadora";
 
@@ -32,6 +37,8 @@ type Saved = {
   daySelections: DaySelections;
   minutes: number;
   event: EventDetails | null;
+  /** Falta en lo guardado por versiones anteriores. */
+  form?: EventForm;
 };
 
 function readSaved(games: GameConfig[]): Saved | null {
@@ -59,6 +66,7 @@ function readSaved(games: GameConfig[]): Saved | null {
       ),
       minutes: saved.minutes,
       event: saved.event ?? null,
+      form: saved.form ?? toForm(saved.event ?? null),
     };
   } catch {
     return null;
@@ -66,10 +74,22 @@ function readSaved(games: GameConfig[]): Saved | null {
 }
 
 function readStep() {
-  return Math.max(
-    steps.findIndex((step) => step.hash === window.location.hash),
-    0,
-  );
+  const { hash } = window.location;
+  const part = Math.max(Array.from({ length: EVENT_PARTS }, (_, index) => partHash(index)).indexOf(hash), 0);
+  return { part, step: part ? 1 : Math.max(steps.findIndex((step) => step.hash === hash), 0) };
+}
+
+/** El mismo lugar con los km y el precio de hoy: el guardado puede ser de otro día. */
+async function refreshPlace(place: EventLocation): Promise<EventLocation | null> {
+  try {
+    const response = await fetch(`/api/localidades?provincia=${place.localityId.slice(0, 2)}`);
+    if (!response.ok) throw new Error(String(response.status));
+    const list = (await response.json()) as Locality[];
+    const current = list.find((locality) => locality.id === place.localityId);
+    return current ? { ...place, km: current.km, travelCost: current.travelCost } : null;
+  } catch {
+    return { ...place, km: null, travelCost: null }; // queda "a cotizar"
+  }
 }
 
 type Props = {
@@ -84,7 +104,7 @@ type Sent = { number: number | string; chosen: string[] };
 
 export function Calculadora({ games, islandGames, pricing }: Props) {
   const [ready, setReady] = useState(false);
-  const [step, setStep] = useState(0);
+  const [{ step, part }, setPosition] = useState({ step: 0, part: 0 });
   const [kind, setKind] = useState<Kind>("evento");
   const [selection, setSelection] = useState<Selection>({});
   const [days, setDays] = useState<string[]>([]);
@@ -92,6 +112,7 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
   const [pickedDay, setPickedDay] = useState("");
   const [minutes, setMinutes] = useState(pricing.durations[0]);
   const [event, setEvent] = useState<EventDetails | null>(null);
+  const [form, setForm] = useState<EventForm>(() => toForm(null));
   // El pedido recién enviado.
   const [sent, setSent] = useState<Sent | null>(null);
   // Sin WebGL queda la confirmación simple.
@@ -107,12 +128,26 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
       setDaySelections(saved.daySelections);
       if (pricing.durations.includes(saved.minutes)) setMinutes(saved.minutes);
       setEvent(saved.event);
+      if (saved.form) setForm(saved.form);
+      // Las dos copias pueden ser lugares distintos: el formulario quizás cambió después.
+      const places = [saved.event?.place, saved.form?.place].flatMap((place) => place ?? []);
+      for (const place of new Map(places.map((item) => [item.localityId, item])).values()) {
+        void refreshPlace(place).then((fresh) => {
+          // Si mientras tanto eligió otro lugar, vale ese.
+          const refresh = <T extends { place: EventLocation | null }>(latest: T): T =>
+            latest.place?.localityId === place.localityId
+              ? { ...latest, place: fresh && { ...latest.place, km: fresh.km, travelCost: fresh.travelCost } }
+              : latest;
+          setEvent((latest) => latest && refresh(latest));
+          setForm(refresh);
+        });
+      }
     }
-    setStep(readStep());
+    setPosition(readStep());
     setReady(true);
 
     const onHashChange = () => {
-      setStep(readStep());
+      setPosition(readStep());
       setSent(null);
       window.scrollTo({ top: 0, behavior: "instant" });
       main.current?.focus({ preventScroll: true });
@@ -126,12 +161,12 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
   useEffect(() => {
     if (!ready) return;
     try {
-      const saved: Saved = { kind, selection, days, daySelections, minutes, event };
+      const saved: Saved = { kind, selection, days, daySelections, minutes, event, form };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch {
       // Sin almacenamiento (modo privado): la calculadora funciona igual.
     }
-  }, [ready, kind, selection, days, daySelections, minutes, event]);
+  }, [ready, kind, selection, days, daySelections, minutes, event, form]);
 
   // En el último paso ya se va bajando el 3D, así el loader dura poco.
   useEffect(() => {
@@ -215,7 +250,12 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
         {sent === null && step === 1 && (
           <EventStep
             kind={kind}
-            initial={event}
+            form={form}
+            onFormChange={setForm}
+            part={part}
+            onPartChange={(index) => {
+              window.location.hash = partHash(index);
+            }}
             onBack={() => goTo(0)}
             onDone={(details) => {
               setEvent(details);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { todayInArgentina } from "@/lib/calendar";
 import { getConfig } from "@/lib/config/store";
 import { hasDatabase } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
 
   try {
     const quote = parseQuoteRequest(body);
+    const today = todayInArgentina();
+    if (quote.days.some(({ date }) => date && date < today)) throw new QuoteError("La fecha ya pasó. Elegí otra.");
     if (!(await allowAttempt(clientKey("quote"), 10, 60))) {
       return fail("Recibimos muchos pedidos seguidos. Probá de nuevo en un rato.", 429);
     }
