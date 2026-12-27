@@ -17,6 +17,7 @@
   background: var(--card);
   color: var(--text);
   font-size: 0.82rem;
+  font-family: inherit;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
