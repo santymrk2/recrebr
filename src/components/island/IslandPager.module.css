@@ -1,0 +1,82 @@
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+}
+.pager button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.pager button:active {
+  background: color-mix(in srgb, var(--tone) 22%, var(--card));
+}
+.current {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+.name {
+  color: var(--text);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  transition: width 200ms ease;
+}
+.dots i[data-current="true"] {
+  width: 20px;
+  background: var(--tone);
+}
+/* El desplegable del sistema, invisible, cubre todo el nombre. */
+.current select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  /* Menos de 16px y el iPhone hace zoom al tocarlo. */
+  font-size: 16px;
+  opacity: 0;
+  cursor: pointer;
+}
+.pager button:focus-visible,
+.current:has(select:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    transition: none;
+  }
+}

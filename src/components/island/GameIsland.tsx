@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IslandGame } from "./layout";
+import { IslandPager, neighbor, useIsPhone } from "./IslandPager";
 import type { Frame, IslandView } from "./scene";
 import { categoriesOf, IslandLabels, toneStyle, useIslandScene } from "./useIslandScene";
 import styles from "./GameIsland.module.css";
@@ -17,21 +18,29 @@ type Props = {
   onUnavailable: () => void;
 };
 
-/** Las islas se corren del comprobante, que va a la izquierda o, en vertical, arriba. */
-const besideReceipt = (_: IslandView, width: number, height: number): Frame =>
-  width / height > 1.2
-    ? { shiftX: width * 0.07, shiftY: 0, width: width * 0.8, height }
-    : { shiftX: 0, shiftY: height * 0.03, width, height };
-
 export function GameIsland({ games, chosen, number, phone, onRestart, onUnavailable }: Props) {
   const [view, setView] = useState<IslandView>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const receipt = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const isPhone = useIsPhone();
+  const ids = categoriesOf(games).map(({ id }) => id);
+
+  /** Lo que dejan libre el comprobante (a la izquierda o, en vertical, arriba) y las categorías. */
+  const freeSpace = (_: IslandView, width: number, height: number): Frame => {
+    if (width / height > 1.2) return { shiftX: width * 0.07, shiftY: 0, width: width * 0.8, height };
+    const top = receipt.current ? receipt.current.offsetTop + receipt.current.offsetHeight : 0;
+    const bottom = panel.current?.offsetTop ?? height;
+    return { shiftX: 0, shiftY: (top + bottom - height) / 2, width, height: bottom - top };
+  };
+
   const { host, percent, labels, scene, ready } = useIslandScene({
     games,
     chosen,
-    frame: besideReceipt,
+    frame: freeSpace,
     onPick: (game) => look(game ? { game } : null),
     onPickCategory: (category) => look({ category }),
+    onSwipe: (step) => category && look({ category: neighbor(ids, category, step) }),
     onHover: setHovered,
     onUnavailable,
   });
@@ -52,6 +61,14 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
   const category = view && "category" in view ? view.category : null;
   const picked = view && "game" in view ? view.game : null;
   const chosenIds = new Set(chosen);
+  const pickedCategory = games.find(({ id }) => id === picked)?.category;
+
+  // En el celular se ven de a una, empezando por la del primer juego elegido.
+  useEffect(() => {
+    if (!isPhone || !ready || view) return;
+    const first = games.find(({ id }) => chosen.includes(id))?.category ?? ids[0];
+    if (first) look({ category: first });
+  });
 
   return (
     <div className={styles.island} data-ready={ready}>
@@ -71,7 +88,7 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
         onPick={(game) => look({ game })}
       />
 
-      <section className={styles.receipt}>
+      <section ref={receipt} className={styles.receipt}>
         <h1 className="display">Pedido enviado</h1>
         <p>
           <strong>Presupuesto N.º {number}</strong>
@@ -83,27 +100,35 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
         </button>
       </section>
 
-      <div className={styles.panel}>
+      <div ref={panel} className={styles.panel}>
         <p className={styles.hint}>
           <span className={styles.pin} /> Juegos elegidos
         </p>
-        <div className={styles.chips} role="group" aria-label="Categorías">
-          <button type="button" className="cz-chip" aria-pressed={!view} onClick={() => look(null)}>
-            Todos
-          </button>
-          {categoriesOf(games).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`cz-chip ${styles.chip}`}
-              style={toneStyle(item.id)}
-              aria-pressed={category === item.id}
-              onClick={() => look(category === item.id ? null : { category: item.id })}
-            >
-              {item.name}
+        {isPhone && (category ?? pickedCategory) ? (
+          <IslandPager
+            games={games}
+            category={(category ?? pickedCategory)!}
+            onChange={(next) => look({ category: next })}
+          />
+        ) : (
+          <div className={styles.chips} role="group" aria-label="Categorías">
+            <button type="button" className="cz-chip" aria-pressed={!view} onClick={() => look(null)}>
+              Todos
             </button>
-          ))}
-        </div>
+            {categoriesOf(games).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`cz-chip ${styles.chip}`}
+                style={toneStyle(item.id)}
+                aria-pressed={category === item.id}
+                onClick={() => look(category === item.id ? null : { category: item.id })}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="sr-only" role="status">
           {category &&
             games

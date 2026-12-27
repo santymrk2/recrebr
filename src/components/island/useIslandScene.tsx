@@ -20,6 +20,7 @@ type Options = {
   frame: (view: IslandView, width: number, height: number) => Frame;
   onPick: (gameId: string | null) => void;
   onPickCategory: (category: CategoryId) => void;
+  onSwipe: (step: 1 | -1) => void;
   onHover: (gameId: string | null) => void;
   /** El navegador no puede mostrar 3D. */
   onUnavailable: () => void;
@@ -82,6 +83,7 @@ export function useIslandScene(options: Options) {
           },
           onPick: (game) => latest.current.onPick(game),
           onPickCategory: (category) => latest.current.onPickCategory(category),
+          onSwipe: (step) => latest.current.onSwipe(step),
           onHover: (game) => latest.current.onHover(game),
           onLost: () => fail(),
         });
