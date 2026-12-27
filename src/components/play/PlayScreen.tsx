@@ -65,6 +65,13 @@ function saveRecord(id: PlayableId, points: number) {
   }
 }
 
+/** Dibujada y no escrita: el iPhone cambia los caracteres ◀ y ▶ por emojis. */
+const Arrow = ({ turn }: { turn: number }) => (
+  <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" style={{ transform: `rotate(${turn}deg)` }} aria-hidden="true">
+    <path d="M8 5l11 7-11 7z" />
+  </svg>
+);
+
 type Phase = "loading" | "ready" | "playing" | "over" | "unavailable";
 type Result = { title: string; score: string; record: string | null };
 
@@ -165,12 +172,16 @@ export function PlayScreen({ id, name, exitTo }: Props) {
 
   const hold = (action: Action) => ({
     type: "button" as const,
-    onPointerDown: (event: React.PointerEvent) => {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId);
+      event.currentTarget.dataset.down = "";
       game.current?.input?.(action, true);
     },
-    onPointerUp: () => game.current?.input?.(action, false),
-    onPointerCancel: () => game.current?.input?.(action, false),
+    // Llega siempre: al levantar el dedo y también si el sistema corta el toque.
+    onLostPointerCapture: (event: React.PointerEvent<HTMLElement>) => {
+      delete event.currentTarget.dataset.down;
+      game.current?.input?.(action, false);
+    },
     onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
   });
 
@@ -233,8 +244,8 @@ export function PlayScreen({ id, name, exitTo }: Props) {
       {setup.pad && playing && (
         <div className={styles.pad}>
           <div>
-            <button {...hold("left")} aria-label="Izquierda">◀</button>
-            <button {...hold("right")} aria-label="Derecha">▶</button>
+            <button {...hold("left")} aria-label="Izquierda"><Arrow turn={180} /></button>
+            <button {...hold("right")} aria-label="Derecha"><Arrow turn={0} /></button>
           </div>
           <div>
             <button {...hold("kick")}>Patear</button>
