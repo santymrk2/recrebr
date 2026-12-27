@@ -1,4 +1,3 @@
-import { buildConsultaLink } from "@/lib/whatsapp";
 import { TONES, type GameConfig, type Photo } from "@/lib/config/types";
 import { escapeHtml } from "@/lib/html";
 import { isInstagramUrl } from "@/lib/instagram";
@@ -46,7 +45,7 @@ function renderDialog(view: GameView) {
       ? `<a class="game-ig" href="${escapeHtml(game.instagramUrl)}" target="_blank" rel="noopener">${instagramIcon}Ver en Instagram</a>`
       : "";
   const play = isPlayable(game.id) ? `<a class="game-play" href="${playUrl(game.id)}">Jugar</a>` : "";
-  return `<dialog class="game-dialog" id="${dialogId}" style="${style}" aria-labelledby="${dialogId}-titulo"><button class="game-dialog-close" type="button" data-dialog-close aria-label="Cerrar">×</button>${renderGallery(view)}<div class="game-dialog-body"><h3 class="display" id="${dialogId}-titulo">${escapeHtml(game.name)}</h3><p class="game-dialog-tagline">${escapeHtml(game.tagline)}</p>${renderDetail(game)}${description}<div class="game-dialog-actions"><a class="btn-wsp" href="${escapeHtml(buildConsultaLink(game.name))}" target="_blank" rel="noopener">Consultar por WhatsApp</a>${play}${instagram}</div></div></dialog>`;
+  return `<dialog class="game-dialog" id="${dialogId}" style="${style}" aria-labelledby="${dialogId}-titulo"><button class="game-dialog-close" type="button" data-dialog-close aria-label="Cerrar">×</button>${renderGallery(view)}<div class="game-dialog-body"><h3 class="display" id="${dialogId}-titulo">${escapeHtml(game.name)}</h3><p class="game-dialog-tagline">${escapeHtml(game.tagline)}</p>${renderDetail(game)}${description}<div class="game-dialog-actions"><a class="game-quote" href="/calculadora">Calculá tu presupuesto</a>${play}${instagram}</div></div></dialog>`;
 }
 
 // Las tarjetas y sus fichas se inyectan como HTML dentro del markup legado (que
