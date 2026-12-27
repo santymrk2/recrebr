@@ -4,9 +4,9 @@
   --bg: #fdf8f2; --orange: #ff7a00; --ink: #b34d00; --cyan: #00b4d8; --dark: #201205;
   --card: #fffaf3; --text: #241505; --text-soft: #6f6051; --line: rgba(36, 21, 5, 0.12);
   --gutter: clamp(16px, 4vw, 40px); --field-border: rgba(36, 21, 5, 0.3);
-  --display: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  --display: Impact, var(--font-anton), sans-serif;
   min-height: 100vh; background: var(--bg); color: var(--text); line-height: 1.5;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 body:has(> .adm) { margin: 0; }
 .adm *, .adm *::before { box-sizing: border-box; }
