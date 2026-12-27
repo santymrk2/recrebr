@@ -7,11 +7,12 @@ import { seededRandom } from "@/components/island/random";
 /** Lo que cada juego le cuenta a la pantalla. */
 export type GameEvents = {
   onHud: (hud: { score: string; time?: string }) => void;
-  onOver: (result: { title: string; score: string; points?: number }) => void;
+  /** Con `record` se guarda el mejor puntaje; `label` lo escribe. */
+  onOver: (result: { title: string; score: string; record?: { points: number; label: (points: number) => string } }) => void;
 };
 
 /** Botones del juego: los del teclado y los que se ven en el celular. */
-export type Action = "left" | "right" | "jump" | "kick";
+export type Action = "left" | "right" | "down" | "jump" | "kick" | "drop";
 
 export type PlayableGame = {
   /** Empieza o vuelve a empezar. `choice` es el botón con el que se arrancó. */
@@ -23,6 +24,9 @@ export type PlayableGame = {
 };
 
 export type CreateGame = (stage: Stage, events: GameEvents) => PlayableGame;
+
+/** Cuántos px de abajo del escenario tapa la barra del navegador. */
+export const hiddenBelow = (height: number) => Math.max(0, height - (window.visualViewport?.height ?? height));
 
 /** Paso fijo de las reglas: el juego anda igual en pantallas de 60 y de 120 Hz. */
 export const STEP = 1 / 120;
@@ -99,6 +103,7 @@ export function createStage(host: HTMLElement) {
     canvas,
     scene,
     camera,
+    materials,
     /** Un grupo con las piezas que arma `build`. */
     model(tone: string, build: (kit: Kit) => void, parent: THREE.Object3D = scene) {
       const kit = new Kit(paletteFor(tone));

@@ -96,7 +96,7 @@ export const createHeads: CreateGame = (stage, { onHud, onOver }) => {
       playing = true;
     },
     input(action, down) {
-      control[action] = down;
+      if (action !== "down" && action !== "drop") control[action] = down;
     },
     update(dt) {
       time += dt;

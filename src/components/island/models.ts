@@ -117,7 +117,7 @@ export function dinoBody(k: Kit, body: string, spot: string, arms: number) {
 }
 
 /** Traje de sumo acolchado con capucha; adentro va una persona. */
-function sumoSuit(k: Kit, z: number, facing: number, hands: [Vec, Vec]) {
+export function sumoSuit(k: Kit, z: number, facing: number, hands: [Vec, Vec], suit = SUMO_YELLOW) {
   const trim = "#1d1a18";
   const skin = facing ? "#c98a5c" : "#f0b98d";
   k.at([0, 0.06, z], [0.16, facing, 0], 1, () => {
@@ -127,24 +127,24 @@ function sumoSuit(k: Kit, z: number, facing: number, hands: [Vec, Vec]) {
       k.ball(0.075, trim, [side * 0.18, 0.035, side * 0.1 + 0.04], [0.9, 0.6, 1.6]);
       const [x, y, reach] = hands[side < 0 ? 0 : 1];
       const elbow: Vec = [side * 0.42, (0.76 + y) / 2, reach * 0.4];
-      k.limb([side * 0.24, 0.76, 0], elbow, 0.105, SUMO_YELLOW);
-      k.limb(elbow, [x * 0.85 + elbow[0] * 0.15, y, reach * 0.85], 0.09, SUMO_YELLOW);
+      k.limb([side * 0.24, 0.76, 0], elbow, 0.105, suit);
+      k.limb(elbow, [x * 0.85 + elbow[0] * 0.15, y, reach * 0.85], 0.09, suit);
       k.limb([x, y, reach * 0.88], [x, y, reach], 0.05, skin);
     }
     // Cuerpo de pera con la costura al frente y el borde negro abajo.
     const profile = [[0, 0.2], [0.26, 0.21], [0.37, 0.3], [0.4, 0.42], [0.37, 0.58], [0.29, 0.74], [0.2, 0.85], [0.12, 0.9], [0, 0.91]];
     const curve = new THREE.SplineCurve(profile.map(([x, y]) => new THREE.Vector2(x, y)));
-    k.add(new THREE.LatheGeometry(curve.getPoints(36), 40), SUMO_YELLOW, [0, 0, 0]);
+    k.add(new THREE.LatheGeometry(curve.getPoints(36), 40), suit, [0, 0, 0]);
     k.ring(0.345, 0.05, trim, [0, 0.265, 0]);
     k.tube([[0, 0.31, 0.385], [0, 0.45, 0.4], [0, 0.6, 0.365], [0, 0.78, 0.26]], 0.009, "#9c7220");
     // Capucha cuadrada con la cara a la vista.
     k.ball(0.14, skin, [0, 0.99, 0.045], [0.95, 1.05, 1]);
     for (const side of [-1, 1]) {
-      k.box([0.07, 0.3, 0.27], SUMO_YELLOW, [side * 0.145, 1.02, 0], undefined, 0.035);
+      k.box([0.07, 0.3, 0.27], suit, [side * 0.145, 1.02, 0], undefined, 0.035);
       k.ball(0.017, "#1b120b", [side * 0.05, 1.0, 0.18]);
     }
-    k.box([0.34, 0.09, 0.3], SUMO_YELLOW, [0, 1.16, 0.01], undefined, 0.04);
-    k.box([0.32, 0.32, 0.1], SUMO_YELLOW, [0, 1.02, -0.11], undefined, 0.045);
+    k.box([0.34, 0.09, 0.3], suit, [0, 1.16, 0.01], undefined, 0.04);
+    k.box([0.32, 0.32, 0.1], suit, [0, 1.02, -0.11], undefined, 0.045);
   });
 }
 
