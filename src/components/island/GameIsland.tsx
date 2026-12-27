@@ -17,10 +17,10 @@ type Props = {
   onUnavailable: () => void;
 };
 
-/** La isla se corre del comprobante, que va a la izquierda o, en vertical, arriba. */
+/** Las islas se corren del comprobante, que va a la izquierda o, en vertical, arriba. */
 const besideReceipt = (_: IslandView, width: number, height: number): Frame =>
   width / height > 1.2
-    ? { shiftX: width * 0.07, shiftY: 0, width, height }
+    ? { shiftX: width * 0.07, shiftY: 0, width: width * 0.8, height }
     : { shiftX: 0, shiftY: height * 0.03, width, height };
 
 export function GameIsland({ games, chosen, number, phone, onRestart, onUnavailable }: Props) {
@@ -31,6 +31,7 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
     chosen,
     frame: besideReceipt,
     onPick: (game) => look(game ? { game } : null),
+    onPickCategory: (category) => look({ category }),
     onHover: setHovered,
     onUnavailable,
   });
@@ -58,7 +59,7 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
         ref={host}
         className={styles.stage}
         role="img"
-        aria-label={`Isla flotante en 3D con los ${games.length} juegos, agrupados por color según su categoría`}
+        aria-label={`Islas flotantes en 3D con los ${games.length} juegos, una por categoría`}
       />
 
       <IslandLabels
@@ -86,9 +87,9 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
         <p className={styles.hint}>
           <span className={styles.pin} /> Juegos elegidos
         </p>
-        <div className={styles.chips} role="group" aria-label="Ver una categoría en la isla">
+        <div className={styles.chips} role="group" aria-label="Categorías">
           <button type="button" className="cz-chip" aria-pressed={!view} onClick={() => look(null)}>
-            Toda la isla
+            Todos
           </button>
           {categoriesOf(games).map((item) => (
             <button

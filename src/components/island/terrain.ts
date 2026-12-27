@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Kit, paletteFor } from "./kit";
-import type { IslandLayout, Spot } from "./layout";
+import type { IslandLayout, PlacedIsland, Spot } from "./layout";
 import type { IslandMaterials } from "./materials";
 import { seededRandom } from "./random";
 
@@ -11,10 +11,6 @@ const RIVER = "#5fd3ee";
 
 /** Color del piso alrededor de cada juego. */
 export type GroundOf = (spot: Spot) => string;
-
-/** Borde irregular de la isla. */
-const coast = (angle: number) =>
-  1 + 0.028 * Math.sin(3 * angle + 1) + 0.02 * Math.sin(5 * angle + 2) + 0.012 * Math.sin(11 * angle);
 
 /** Superficie de revolución deformable: `point` ubica cada vértice. */
 function revolve(rows: number, segments: number, point: (row: number, angle: number, i: number) => THREE.Vector3) {
@@ -51,7 +47,7 @@ export function riverAngle({ spots }: IslandLayout) {
 
 /** Pinta el piso: pasto con una zona del color de cada categoría. */
 function groundTexture(layout: IslandLayout, groundOf: GroundOf, river: number | null) {
-  const SIZE = 768;
+  const SIZE = Math.round(THREE.MathUtils.clamp(layout.radius * 92, 256, 768));
   const extent = layout.radius * 1.1;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
@@ -99,7 +95,7 @@ function groundTexture(layout: IslandLayout, groundOf: GroundOf, river: number |
       if (flow) {
         const along = x * flow[0] + z * flow[1];
         const across = Math.abs(x * -flow[1] + z * flow[0]);
-        if (along > layout.radius - 3.4) blend(water, cover(0.24 + wave * 0.03 - across));
+        if (along > layout.radius - Math.min(3.4, layout.radius * 0.6)) blend(water, cover(0.24 + wave * 0.03 - across));
       }
       image.data.set([color[0], color[1], color[2], 255], (py * SIZE + px) * 4);
     }
@@ -111,10 +107,22 @@ function groundTexture(layout: IslandLayout, groundOf: GroundOf, river: number |
   return { texture, extent };
 }
 
-export function buildTerrain(layout: IslandLayout, groundOf: GroundOf, materials: IslandMaterials) {
+export function buildTerrain(
+  layout: PlacedIsland,
+  groundOf: GroundOf,
+  materials: IslandMaterials,
+  /** Cada isla con el suyo tiene otro borde, otras piedras y otros árboles. */
+  seed: number,
+) {
   const { radius } = layout;
   const group = new THREE.Group();
-  const random = seededRandom(7);
+  const random = seededRandom(7 + seed);
+  /** Borde irregular de la isla. */
+  const coast = (angle: number) =>
+    1 +
+    0.028 * Math.sin(3 * angle + 1 + seed) +
+    0.02 * Math.sin(5 * angle + 2 + seed * 2) +
+    0.012 * Math.sin(11 * angle);
   const river = riverAngle(layout);
 
   // Pasto: tapa plana con el borde redondeado que cae sobre la tierra.
@@ -156,7 +164,7 @@ export function buildTerrain(layout: IslandLayout, groundOf: GroundOf, materials
     [0.12, -5.6, "#5f3826"],
     [0, -6.2, "#5f3826"],
   ] as const;
-  const depth = radius / 8.4;
+  const depth = Math.max(radius / 8.4, 0.5);
   const rock = revolve(layers.length, 40, (row, angle) => {
     const [scale, y] = layers[row];
     const rough = row === 0 || scale === 0 ? 0 : 1;
@@ -200,14 +208,17 @@ export function buildTerrain(layout: IslandLayout, groundOf: GroundOf, materials
 
   // Arbolitos en los huecos cerca del borde.
   const kit = new Kit(paletteFor("#32a875"));
+  const maxTrees = Math.min(16, Math.ceil(radius * 1.7));
   let trees = 0;
-  for (let i = 0; i < 160 && trees < 16; i++) {
+  for (let i = 0; i < 160 && trees < maxTrees; i++) {
     const angle = random() * TAU;
     const distance = radius * (0.3 + random() * 0.62);
     const x = Math.cos(angle) * distance;
     const z = Math.sin(angle) * distance;
     const nearRiver = river !== null && Math.abs(Math.sin((angle - river) / 2)) < 0.07;
-    if (nearRiver || distance < 2.3 || layout.spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.42)) continue;
+    // Adelante, un árbol taparía a los juegos.
+    const inFront = Math.cos(angle - layout.facing) > 0.45;
+    if (nearRiver || inFront || layout.spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.42)) continue;
     trees++;
     kit.at([x, 0, z], random() * TAU, 0.7 + random() * 0.4, () => {
       kit.limb([0, 0, 0], [0, 0.4, 0], 0.05, "#8a5a34");

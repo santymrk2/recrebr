@@ -1,12 +1,9 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
-import { Font, type FontData } from "three/examples/jsm/loaders/FontLoader.js";
 import { CATEGORY_TONES, TONES, type CategoryId } from "@/lib/config/types";
-import brandFont from "./brand-font.json";
 import { Kit, mix, mute, paletteFor } from "./kit";
-import { layoutIsland, type IslandGame, type Spot } from "./layout";
+import { layoutArchipelago, type IslandGame, type PlacedIsland, type Spot } from "./layout";
 import { createMaterials } from "./materials";
 import { buildModel } from "./models";
 import { seededRandom } from "./random";
@@ -39,6 +36,8 @@ type Options = {
   reduceMotion: boolean;
   onProgress: (progress: number) => void;
   onPick: (gameId: string | null) => void;
+  /** Tocaron el piso de la isla de una categoría. */
+  onPickCategory: (category: CategoryId) => void;
   onHover: (gameId: string | null) => void;
   onLost: () => void;
 };
@@ -117,8 +116,8 @@ export async function createIslandScene(options: Options) {
     scene.environmentIntensity = 0.42;
     pmrem.dispose();
 
-    const layout = layoutIsland(games);
-    const { spots, radius } = layout;
+    const { islands, radius } = layoutArchipelago(games);
+    // Todas las islas: flotan juntas.
     const island = new THREE.Group();
     scene.add(island);
 
@@ -144,28 +143,44 @@ export async function createIslandScene(options: Options) {
       const ground = mix(toneOf(spot), "#ffffff", 0.42);
       return isMuted(spot) ? mute(ground) : ground;
     };
-    const terrain = buildTerrain(layout, groundOf, materials);
-    island.add(terrain.group);
-    await breathe(0.3);
-
     const hitAreas: THREE.Mesh[] = [];
-    const entries: { spot: Spot; model: THREE.Group; pin: THREE.Group | null; top: number }[] = [];
-    for (const [index, spot] of spots.entries()) {
+    const addHitArea = (parent: THREE.Group, mesh: THREE.Mesh, target: { game: string } | { category: CategoryId }) => {
+      mesh.visible = false; // el raycaster lo encuentra igual
+      mesh.userData = target;
+      hitAreas.push(mesh);
+      parent.add(mesh);
+    };
+    const terrains: { update: (time: number) => void }[] = [];
+    const places: { spot: Spot; ground: THREE.Group; home: PlacedIsland }[] = [];
+    for (const [seed, home] of islands.entries()) {
+      const terrain = buildTerrain(home, groundOf, materials, seed);
+      const ground = terrain.group;
+      ground.position.set(home.x, home.y, home.z);
+      island.add(ground);
+      terrains.push(terrain);
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(home.radius, home.radius * 0.8, 1, 24));
+      floor.position.y = -0.5;
+      addHitArea(ground, floor, { category: home.category });
+      home.spots.forEach((spot) => places.push({ spot, ground, home }));
+      await breathe(0.1 + 0.2 * ((seed + 1) / islands.length));
+    }
+
+    const entries: { spot: Spot; ground: THREE.Group; model: THREE.Group; pin: THREE.Group | null; top: number }[] = [];
+    for (const [index, { spot, ground }] of places.entries()) {
       const palette = paletteFor(toneOf(spot));
       const base = new Kit(palette, isMuted(spot));
       base.cylinder(1.12, 1.16, PAD_HEIGHT, palette.cream, [spot.x, PAD_HEIGHT / 2, spot.z]);
       base.ring(1.13, 0.05, palette.tone, [spot.x, PAD_HEIGHT * 0.6, spot.z]);
-      base.addTo(island, materials);
+      base.addTo(ground, materials);
 
       const model = new THREE.Group();
       model.position.set(spot.x, PAD_HEIGHT, spot.z);
-      // Todos miran hacia afuera, que es desde donde se los ve.
-      model.rotation.y = Math.PI / 2 - spot.angle;
+      model.rotation.y = Math.PI / 2 - spot.facing;
       const kit = new Kit(palette, isMuted(spot));
       buildModel(kit, spot.game.id, spot.game.category);
       kit.addTo(model, materials);
       const top = PAD_HEIGHT + new THREE.Box3().setFromObject(model).max.y;
-      island.add(model);
+      ground.add(model);
 
       let pin: THREE.Group | null = null;
       if (chosen?.has(spot.game.id)) {
@@ -176,41 +191,17 @@ export async function createIslandScene(options: Options) {
         pinKit.ball(0.27, TONES.orange, [0, 0.5, 0]);
         pinKit.ball(0.13, "#ffffff", [0, 0.5, 0.2], [1, 1, 0.8]);
         pinKit.addTo(pin, materials);
-        island.add(pin);
+        ground.add(pin);
       }
 
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, top, 12));
       hit.position.set(spot.x, top / 2, spot.z);
-      hit.visible = false; // el raycaster lo encuentra igual
-      hit.userData.gameId = spot.game.id;
-      hitAreas.push(hit);
-      island.add(hit);
+      addHitArea(ground, hit, { game: spot.game.id });
 
-      entries.push({ spot, model, pin, top });
-      await breathe(0.3 + 0.55 * ((index + 1) / spots.length));
+      entries.push({ spot, ground, model, pin, top });
+      await breathe(0.3 + 0.55 * ((index + 1) / places.length));
       if (disposed) throw new Error("Se cerró la isla antes de terminar de armarla");
     }
-
-    // Letras B&R en el centro, siempre de frente a la cámara.
-    const brand = new THREE.Group();
-    const letters = new TextGeometry("B&R", {
-      font: new Font(brandFont as unknown as FontData),
-      size: 1.15, depth: 0.3, curveSegments: 8,
-      bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.07, bevelSegments: 5,
-    }).center();
-    letters.computeBoundingBox();
-    const lettersMesh = new THREE.Mesh(
-      letters,
-      new THREE.MeshPhysicalMaterial({ color: TONES.blue, roughness: 0.14, clearcoat: 0.9, clearcoatRoughness: 0.06 }),
-    );
-    lettersMesh.castShadow = true;
-    lettersMesh.position.y = 0.32 - letters.boundingBox!.min.y;
-    brand.add(lettersMesh);
-    island.add(brand);
-    const plinth = new Kit(paletteFor(TONES.orange));
-    plinth.cylinder(1.72, 1.78, 0.26, "#fff3e0", [0, 0.13, 0]);
-    plinth.ring(1.73, 0.07, TONES.orange, [0, 0.18, 0]);
-    plinth.addTo(island, materials);
 
     const clouds = buildClouds(radius);
     scene.add(clouds);
@@ -241,10 +232,10 @@ export async function createIslandScene(options: Options) {
     const home = (): Pose => {
       const frame = options.frame(null, host.clientWidth, host.clientHeight);
       const { wide, tall } = reach(frame);
-      const byWidth = (radius * (camera.aspect > 1 ? 1.06 : 0.98)) / wide;
-      const byHeight = (radius * 0.86) / tall;
+      const byWidth = (radius * (camera.aspect > 1 ? 1.06 : 0.94)) / wide;
+      const byHeight = (radius * 0.7) / tall;
       return {
-        target: new THREE.Vector3(0, -radius * 0.2, 0),
+        target: new THREE.Vector3(0, -radius * 0.13, 0),
         azimuth: controls.getAzimuthalAngle(),
         polar: camera.aspect > 1 ? HOME_POLAR : HOME_POLAR_TALL,
         distance: Math.max(byWidth, byHeight),
@@ -268,19 +259,18 @@ export async function createIslandScene(options: Options) {
 
     const poseFor = (next: IslandView): Pose => {
       if (!next) return home();
-      const group = spots.filter((spot) =>
-        "game" in next ? spot.game.id === next.game : spot.game.category === next.category,
-      );
+      const group = places
+        .filter(({ spot }) => ("game" in next ? spot.game.id === next.game : spot.game.category === next.category))
+        .map(({ spot, home }) => ({ spot, home, at: new THREE.Vector3(home.x + spot.x, home.y, home.z + spot.z) }));
       if (!group.length) return home();
-      const center = group
-        .reduce((sum, spot) => sum.add(new THREE.Vector3(spot.x, 0, spot.z)), new THREE.Vector3())
-        .divideScalar(group.length);
-      const spread = Math.max(...group.map((spot) => Math.hypot(spot.x - center.x, spot.z - center.z))) + 1.7;
+      const center = group.reduce((sum, { at }) => sum.add(at), new THREE.Vector3()).divideScalar(group.length);
+      const spread = Math.max(...group.map(({ at }) => at.distanceTo(center))) + 1.7;
+      const facing = "game" in next ? group[0].spot.facing : group[0].home.facing;
       const frame = options.frame(next, host.clientWidth, host.clientHeight);
       const { wide, tall } = reach(frame);
       return {
-        target: center.clone().setY(0.4),
-        azimuth: Math.atan2(center.x, center.z),
+        target: center.clone().setY(center.y + 0.4),
+        azimuth: Math.PI / 2 - facing,
         polar: "game" in next ? 1.08 : 0.9,
         distance: Math.max(spread / Math.min(wide, tall * 1.15), 7),
         shiftX: frame.shiftX,
@@ -314,7 +304,7 @@ export async function createIslandScene(options: Options) {
 
     // ---------- Puntero ----------
     const raycaster = new THREE.Raycaster();
-    const gameAt = (event: PointerEvent): string | null => {
+    const targetAt = (event: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
       raycaster.setFromCamera(
         new THREE.Vector2(
@@ -323,7 +313,7 @@ export async function createIslandScene(options: Options) {
         ),
         camera,
       );
-      return raycaster.intersectObjects(hitAreas)[0]?.object.userData.gameId ?? null;
+      return (raycaster.intersectObjects(hitAreas)[0]?.object.userData ?? {}) as { game?: string; category?: CategoryId };
     };
     let pressed: { x: number; y: number; id: number } | null = null;
     let hovered: string | null = null;
@@ -335,15 +325,19 @@ export async function createIslandScene(options: Options) {
       const start = pressed;
       pressed = null;
       if (start?.id !== event.pointerId) return;
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 7) options.onPick(gameAt(event));
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 7) return;
+      const { game, category } = targetAt(event);
+      if (category) options.onPickCategory(category);
+      else options.onPick(game ?? null);
     });
     canvas.addEventListener("pointercancel", () => (pressed = null));
     canvas.addEventListener("pointermove", (event) => {
       if (event.pointerType !== "mouse" || event.buttons) return;
-      const next = gameAt(event);
+      const { game, category } = targetAt(event);
+      canvas.style.cursor = game || category ? "pointer" : "grab";
+      const next = game ?? null;
       if (next === hovered) return;
       hovered = next;
-      canvas.style.cursor = next ? "pointer" : "grab";
       options.onHover(next);
     });
     canvas.addEventListener("pointerleave", () => {
@@ -375,8 +369,6 @@ export async function createIslandScene(options: Options) {
       if (canvas.parentElement !== parent) parent.appendChild(canvas);
       const ratio = entrance === 0 ? BACKDROP_PIXEL_RATIO : fullPixelRatio;
       if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-      // Las letras de la isla no se superponen con las de la portada.
-      brand.scale.setScalar(inflate((entrance - 0.45) / 0.45));
       if (docked) {
         canvas.style.transform = canvas.style.filter = canvas.style.opacity = "";
         return;
@@ -458,12 +450,11 @@ export async function createIslandScene(options: Options) {
       }
 
       const facing = controls.getAzimuthalAngle();
-      brand.rotation.y = facing;
       entries.forEach(({ pin }) => pin && (pin.rotation.y = facing));
       if (!reduceMotion) {
         island.position.y = Math.sin(time * 0.8) * 0.14;
         clouds.rotation.y = time * 0.012;
-        terrain.update(time);
+        terrains.forEach((terrain) => terrain.update(time));
         materials.update(time);
         entries.forEach(({ pin, spot, top }) => {
           if (!pin) return;
@@ -483,10 +474,10 @@ export async function createIslandScene(options: Options) {
       sun.shadow.updateMatrices(sun);
       renderer.render(scene, camera);
 
-      for (const { spot, top, pin } of entries) {
+      for (const { spot, ground, top, pin } of entries) {
         const label = labels.get(spot.game.id);
         if (!label) continue;
-        island.localToWorld(projected.set(spot.x, top + (pin ? 1.1 : 0.25), spot.z)).project(camera);
+        ground.localToWorld(projected.set(spot.x, top + (pin ? 1.1 : 0.25), spot.z)).project(camera);
         const x = ((projected.x + 1) / 2) * host.clientWidth;
         const y = ((1 - projected.y) / 2) * host.clientHeight;
         label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;

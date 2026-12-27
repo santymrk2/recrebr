@@ -19,6 +19,7 @@ type Options = {
   backdrop?: HTMLElement;
   frame: (view: IslandView, width: number, height: number) => Frame;
   onPick: (gameId: string | null) => void;
+  onPickCategory: (category: CategoryId) => void;
   onHover: (gameId: string | null) => void;
   /** El navegador no puede mostrar 3D. */
   onUnavailable: () => void;
@@ -80,6 +81,7 @@ export function useIslandScene(options: Options) {
             real = 0.15 + progress * 0.85;
           },
           onPick: (game) => latest.current.onPick(game),
+          onPickCategory: (category) => latest.current.onPickCategory(category),
           onHover: (game) => latest.current.onHover(game),
           onLost: () => fail(),
         });
