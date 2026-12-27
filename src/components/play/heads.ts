@@ -13,7 +13,7 @@ const HIP = 0.3;
 /** Fondo de la cancha, de adelante hacia atrás. */
 const DEPTH = 1.5;
 /** Alto de los botones del celular, en px: con la pantalla apaisada la cancha queda arriba de ellos. */
-const PAD = 88;
+const PAD = 96;
 /** Alto de la escena que siempre se ve. */
 const VIEW_HEIGHT = 7.6;
 

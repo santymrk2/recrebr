@@ -118,13 +118,23 @@
 }
 @media (pointer: coarse) {
   .pad {
+    /* Se ubica desde arriba: en varios celulares el borde de abajo de la página queda
+       tapado por la barra del navegador. --visible la mide PlayScreen.tsx. */
+    --gap: 64px;
     position: absolute;
+    top: calc(min(100vh, var(--visible, 100vh)) - var(--gap) - env(safe-area-inset-bottom));
+    top: calc(min(100svh, var(--visible, 100svh)) - var(--gap) - env(safe-area-inset-bottom));
     right: 14px;
-    bottom: max(18px, env(safe-area-inset-bottom));
     left: 14px;
+    transform: translateY(-100%);
     display: flex;
     justify-content: space-between;
     pointer-events: none;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .pad {
+    --gap: 26px;
   }
 }
 .pad div {
@@ -141,7 +151,7 @@
   border-radius: 50%;
   background: var(--orange);
   box-shadow: 0 3px 10px rgba(32, 18, 5, 0.25);
-  color: #fff;
+  color: var(--text);
   font-size: 0.92rem;
   letter-spacing: -0.01em;
   font-weight: 800;
@@ -150,6 +160,7 @@
 }
 .pad button[data-down] {
   background: var(--ink);
+  color: #fff;
   transform: scale(0.94);
 }
 @media (max-width: 360px) {
