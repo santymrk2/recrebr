@@ -8,8 +8,8 @@ import type { Frame, IslandView } from "./scene";
 import { categoriesOf, IslandLabels, toneStyle, useIslandScene } from "./useIslandScene";
 import styles from "./HomeIsland.module.css";
 
-/** Se empieza a descargar un poco antes de llegar a la sección. */
-const LOAD_MARGIN = "900px 0px";
+/** Avisa a la pantalla de carga de la home (loader.js) que ya no espere a la isla. */
+const settle = () => dispatchEvent(new Event("island:settled"));
 
 /** Pide abrir la ficha de un juego, o cerrar la abierta. La maneja games.js. */
 const pick = (game: string | null) => document.dispatchEvent(new CustomEvent("games:pick", { detail: game }));
@@ -37,6 +37,7 @@ export function HomeIsland({ games }: { games: IslandGame[] }) {
   }, []);
 
   const showCards = () => {
+    settle();
     pick(null);
     setRoot(null);
     document.querySelector(".games-stage")?.removeAttribute("data-island");
@@ -48,7 +49,6 @@ export function HomeIsland({ games }: { games: IslandGame[] }) {
 type IslandProps = { root: HTMLElement; games: IslandGame[]; onUnavailable: () => void };
 
 function Island({ root, games, onUnavailable }: IslandProps) {
-  const [near, setNear] = useState(false);
   const [visible, setVisible] = useState(false);
   const [category, setCategory] = useState<CategoryId | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -56,7 +56,6 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   const { host, percent, labels, scene, ready } = useIslandScene({
     games,
     inPage: true,
-    enabled: near,
     frame: freeSpace,
     onPick: pick,
     onHover: setHovered,
@@ -64,16 +63,9 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   });
 
   useEffect(() => {
-    const nearby = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), {
-      rootMargin: LOAD_MARGIN,
-    });
     const onScreen = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
-    nearby.observe(root);
     onScreen.observe(root);
-    return () => {
-      nearby.disconnect();
-      onScreen.disconnect();
-    };
+    return () => onScreen.disconnect();
   }, [root]);
 
   useEffect(() => {
@@ -83,6 +75,10 @@ function Island({ root, games, onUnavailable }: IslandProps) {
     setPicked(document.querySelector(".game-dialog[open]")?.id.replace("juego-", "") ?? null);
     return () => document.removeEventListener("games:change", onChange);
   }, []);
+
+  useEffect(() => {
+    if (ready) settle();
+  }, [ready]);
 
   useEffect(() => {
     if (ready) scene.current?.setRunning(visible);

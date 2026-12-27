@@ -11,6 +11,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   (`src/components/gamesMarkup.ts`) dentro de `#catalog-root`. Si el navegador
   tiene 3D, la isla (`HomeIsland.tsx`) las reemplaza y la ficha del juego elegido
   se abre a su lado; las tarjetas quedan para los que no tienen 3D.
+  La isla se arma durante la pantalla de carga (`loader.js` la espera hasta 6 s)
+  y entra con el scroll.
 - `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
   juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
