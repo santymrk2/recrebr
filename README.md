@@ -16,6 +16,10 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   el scroll va a su sección y toma color (`travel`, en `scene.ts`).
   Hasta 760 px de ancho las islas se ven de a una (`IslandPager.tsx`): se pasa de
   una a otra deslizando, y la ficha sube desde abajo.
+- `src/app/jugar/[juego]`: los juegos que se pueden jugar (`src/lib/playable.ts`).
+  La ficha de cada uno suma el botón "Jugar". En `src/components/play`, cada juego
+  tiene sus reglas sin 3D (`*Rules.ts`, con tests) y su escena, que reusa los
+  modelos y materiales de la isla. El 3D se descarga recién al entrar a jugar.
 - `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
   juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo

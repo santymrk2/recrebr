@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isPlayable, playUrl } from "@/lib/playable";
 import type { IslandGame } from "./layout";
 import { IslandPager, neighbor, useIsPhone } from "./IslandPager";
 import type { Frame, IslandView } from "./scene";
@@ -101,9 +102,16 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
       </section>
 
       <div ref={panel} className={styles.panel}>
-        <p className={styles.hint}>
-          <span className={styles.pin} /> Juegos elegidos
-        </p>
+        {picked && isPlayable(picked) ? (
+          // En otra pestaña: acá queda el comprobante del pedido.
+          <a className={`cz-btn ${styles.play}`} href={playUrl(picked)} target="_blank">
+            Jugar a {games.find(({ id }) => id === picked)?.name}
+          </a>
+        ) : (
+          <p className={styles.hint}>
+            <span className={styles.pin} /> Juegos elegidos
+          </p>
+        )}
         {isPhone && (category ?? pickedCategory) ? (
           <IslandPager
             games={games}
