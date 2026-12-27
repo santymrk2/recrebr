@@ -5,6 +5,7 @@
   background: linear-gradient(#c9eef7 0%, #e9f6f4 45%, var(--bg) 100%);
   /* Tocar rápido no tiene que hacer zoom ni seleccionar texto. */
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -135,6 +136,10 @@
 @media (pointer: coarse) and (orientation: landscape) {
   .pad {
     --gap: 26px;
+  }
+  .screen[data-tall="true"] .hud {
+    grid-column: 3;
+    justify-self: end;
   }
 }
 .pad div {
