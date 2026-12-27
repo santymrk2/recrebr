@@ -222,15 +222,17 @@
 /* ---------- Isla 3D en lugar de las tarjetas (HomeIsland.tsx) ---------- */
 .games-stage[data-island] {
   position: relative;
-  /* Entra entre las letras fijadas arriba y el menú de abajo. */
-  height: clamp(460px, 100svh - 200px, 820px);
+  /* Llena la pantalla debajo de las letras fijadas arriba. */
+  height: max(460px, 100svh - 112px);
   margin-top: 1.5rem;
   /* Alto de las categorías. */
   padding-top: 56px;
+  /* Alto del menú. */
+  padding-bottom: 88px;
   scroll-margin-top: 112px;
 }
-/* Detrás de la página, la isla grande y borrosa; al llegar, su canvas pasa a la
-   sección (travel, en scene.ts). */
+/* El canvas de la isla ocupa toda la pantalla, detrás de la página, y dibuja las
+   islas donde esté la sección (travel, en scene.ts). */
 #isla-fondo {
   position: fixed;
   top: 0;
@@ -247,11 +249,7 @@
   top: 0;
   left: 0;
 }
-/* La isla se funde con la página en vez de cortarse contra los bordes. */
-:is(#isla-fondo, #isla-root) canvas {
-  mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 40px), transparent);
-}
-body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos) {
+body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #preguntas) {
   background: transparent;
 }
 /* La estrella de fondo compite con la isla. */
@@ -272,10 +270,10 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos) {
 }
 .games-stage[data-island] .game-dialog {
   position: absolute;
-  inset: 64px clamp(20px, 5vw, 56px) 8px auto;
+  inset: 64px clamp(20px, 5vw, 56px) 96px auto;
   z-index: 2;
   width: min(420px, 44%);
-  max-height: calc(100% - 72px);
+  max-height: calc(100% - 160px);
   height: fit-content;
   margin: auto 0;
   overscroll-behavior: auto;
@@ -284,6 +282,10 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos) {
 }
 .games-stage[data-island] .game-gallery-track img {
   max-height: 34svh;
+}
+/* Con un juego de cerca, las islas pasan por detrás del texto de arriba. */
+#juegos:has(.games-stage[data-island] .game-dialog[open]) .lede {
+  visibility: hidden;
 }
 /* Al disolverse, la portada se agranda (interactions.js): sin esto ensancha la
    página y el celular la muestra más chica. */

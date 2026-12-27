@@ -3,11 +3,10 @@
   position: absolute;
   inset: 0;
 }
-.stage canvas {
-  display: block;
+.stage {
   cursor: grab;
 }
-.stage canvas:active {
+.stage:active {
   cursor: grabbing;
 }
 
