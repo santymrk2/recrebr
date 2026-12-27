@@ -18,7 +18,7 @@ export type PlayableGame = {
   start: (choice: number) => void;
   /** Avanza `dt` segundos; se llama siempre, también con el juego quieto. */
   update: (dt: number) => void;
-  resize: (aspect: number) => void;
+  resize: (aspect: number, height: number) => void;
   input?: (action: Action, down: boolean) => void;
 };
 
@@ -76,7 +76,7 @@ export function createStage(host: HTMLElement) {
     if (!width || !height) return;
     renderer.setSize(width, height);
     camera.aspect = width / height;
-    game?.resize(camera.aspect);
+    game?.resize(camera.aspect, height);
     camera.updateProjectionMatrix();
   };
 

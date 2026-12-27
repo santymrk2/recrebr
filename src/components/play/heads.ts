@@ -12,6 +12,10 @@ const PEOPLE = [
 const HIP = 0.3;
 /** Fondo de la cancha, de adelante hacia atrás. */
 const DEPTH = 1.5;
+/** Alto de los botones del celular, en px: con la pantalla apaisada la cancha queda arriba de ellos. */
+const PAD = 88;
+/** Alto de la escena que siempre se ve. */
+const VIEW_HEIGHT = 7.6;
 
 export const createHeads: CreateGame = (stage, { onHud, onOver }) => {
   const { scene, camera, model, light } = stage;
@@ -141,15 +145,17 @@ export const createHeads: CreateGame = (stage, { onHud, onOver }) => {
         onOver({ title: mine === theirs ? "Empate" : `Ganó ${mine > theirs ? left : right}`, score });
       }
     },
-    resize(aspect) {
+    resize(aspect, height) {
       camera.fov = 30;
       viewWidth = aspect > 1.25 ? 16.2 : THREE.MathUtils.clamp(aspect * 13, 8, 16.2);
+      const covered = aspect > 1 && matchMedia("(pointer: coarse)").matches ? Math.min(PAD / height, 0.4) : 0;
+      const viewHeight = VIEW_HEIGHT / (1 - covered);
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const distance = Math.max(viewWidth / (2 * tan * aspect), 7.6 / (2 * tan));
+      const distance = Math.max(viewWidth / (2 * tan * aspect), viewHeight / (2 * tan));
       viewWidth = distance * 2 * tan * aspect;
       camera.position.set(viewX, 3.1 + distance * 0.1, distance);
       // Con los botones en pantalla la cancha va un poco más arriba.
-      const drop = aspect < 1 ? distance * 0.03 : 0;
+      const drop = aspect < 1 ? distance * 0.03 : (viewHeight - VIEW_HEIGHT) / 2;
       camera.rotation.set(-Math.atan((camera.position.y - 2.5 + drop) / distance), 0, 0);
     },
   };
