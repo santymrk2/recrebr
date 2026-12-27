@@ -110,8 +110,14 @@ describe("configuración", () => {
   });
 });
 
+test("guarda el teléfono en un solo formato y no acepta uno sin código de área", () => {
+  const phoneOf = (phone: string) => parseQuoteRequest(body({ customer: { name: "Ana", phone } })).customer.phone;
+  assert.equal(phoneOf("+54 011 15 2345 6789"), "+54 11 2345 6789");
+  assert.throws(() => phoneOf("+54 2345 6789"), /código de área/);
+});
+
 test("arma el WhatsApp del cliente", () => {
-  for (const phone of ["11 2345 6789", "+54 11 2345 6789", "+54 9 11 2345-6789", "011 2345 6789"]) {
+  for (const phone of ["11 2345 6789", "+54 11 2345 6789", "+54 9 11 2345-6789", "011 2345 6789", "+54 011 15 2345 6789", "+54 +54 9 11 2345-6789"]) {
     assert.ok(whatsappTo(phone, "").startsWith("https://wa.me/5491123456789?"));
   }
   assert.ok(whatsappTo("+598 99 123 456", "").startsWith("https://wa.me/59899123456?"));

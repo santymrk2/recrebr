@@ -1,16 +1,12 @@
 import { formatDays, formatShortDay } from "@/lib/calendar";
 import { formatDay, formatPrice } from "@/lib/format";
+import { normalizePhone } from "@/lib/phone";
 import type { Quote, QuoteItem } from "./types";
 
-/** Link a WhatsApp del cliente. Un número argentino sin prefijo se toma como celular. */
+/** Link a WhatsApp del cliente. Un número argentino se toma como celular (54 9). */
 export function whatsappTo(phone: string, message: string) {
-  let digits = phone.replace(/\D/g, "").replace(/^00/, "");
-  if (!digits.startsWith("54") || digits.length <= 10) {
-    // "+" adelante y otro código de país: se respeta tal cual.
-    if (!phone.trim().startsWith("+")) digits = `549${digits.replace(/^0/, "")}`;
-  } else if (!digits.startsWith("549")) {
-    digits = `549${digits.slice(2).replace(/^0/, "")}`;
-  }
+  // Los pedidos viejos pueden tener un número incompleto: va como lo escribieron.
+  const digits = (normalizePhone(phone) ?? phone).replace(/\D/g, "").replace(/^54(?!9)/, "549");
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
