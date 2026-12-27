@@ -79,6 +79,7 @@ type Props = { id: PlayableId; name: string; exitTo: string };
 
 export function PlayScreen({ id, name, exitTo }: Props) {
   const setup = SETUPS[id];
+  const screen = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<PlayableGame | null>(null);
   const firstButton = useRef<HTMLButtonElement>(null);
@@ -155,6 +156,15 @@ export function PlayScreen({ id, name, exitTo }: Props) {
     };
   }, [playing, setup]);
 
+  useEffect(() => {
+    const visible = window.visualViewport;
+    if (!visible) return;
+    const measure = () => screen.current?.style.setProperty("--visible", `${visible.height}px`);
+    measure();
+    visible.addEventListener("resize", measure);
+    return () => visible.removeEventListener("resize", measure);
+  }, []);
+
   const start = (choice: number) => {
     setResult(null);
     setPhase("playing");
@@ -186,7 +196,7 @@ export function PlayScreen({ id, name, exitTo }: Props) {
   });
 
   return (
-    <main className={`cz ${styles.screen}`} data-phase={phase} data-ready={phase !== "loading"} data-aim={setup.aim}>
+    <main ref={screen} className={`cz ${styles.screen}`} data-phase={phase} data-ready={phase !== "loading"} data-aim={setup.aim}>
       <div ref={host} className={styles.stage} role="img" aria-label={`${name} en 3D`} />
 
       <div className={styles.top}>
