@@ -20,17 +20,13 @@ function freeSpace(view: IslandView, width: number, height: number): Frame {
   const stage = document.querySelector(".games-stage")!;
   // Los márgenes del CSS: las categorías arriba y, en el celular, el menú abajo.
   const { paddingTop, paddingBottom } = getComputedStyle(stage);
-  let top = parseFloat(paddingTop);
+  const top = parseFloat(paddingTop);
   const card = view && "game" in view ? document.getElementById(`juego-${view.game}`) : null;
   let right = width;
   let bottom = height - parseFloat(paddingBottom);
   if (card?.offsetWidth) {
     if (card.offsetLeft > width * 0.25) right = card.offsetLeft;
-    else {
-      // En el celular la ficha abierta esconde las categorías.
-      top = 0;
-      bottom = card.offsetTop;
-    }
+    else bottom = card.offsetTop;
   }
   return { shiftX: (right - width) / 2, shiftY: (top + bottom - height) / 2, width: right, height: bottom - top };
 }
@@ -113,7 +109,7 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   }, [ready, visible, scene]);
 
   useEffect(() => {
-    // Al llegar a la sección, en el celular se van las letras fijadas arriba (ver el CSS).
+    // Al llegar a la sección se van las letras fijadas arriba (ver el CSS).
     const middle = new IntersectionObserver(
       ([entry]) => document.body.classList.toggle("at-islands", entry.isIntersecting),
       { rootMargin: "-40% 0px -60% 0px" },
@@ -156,11 +152,9 @@ function Island({ root, games, onUnavailable }: IslandProps) {
         </div>
       )}
       {isPhone && category ? (
-        !picked && (
-          <div className={styles.pager}>
-            <IslandPager games={games} category={category} onChange={show} />
-          </div>
-        )
+        <div className={styles.pager}>
+          <IslandPager games={games} category={category} onChange={show} />
+        </div>
       ) : (
         <div className={styles.chips} role="group" aria-label="Categorías">
           <button type="button" aria-pressed={!category} onClick={() => show(null)}>

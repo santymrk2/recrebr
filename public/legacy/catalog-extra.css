@@ -220,23 +220,44 @@
     flex: 1 1 100%;
     justify-content: center;
   }
-  /* "Jugar" entra al lado de WhatsApp. */
-  .game-dialog-actions:has(.game-play) > :is(.btn-wsp, .game-play) {
+  /* "Jugar" entra al lado de "Calculá tu presupuesto". */
+  .game-dialog-actions:has(.game-play) > :is(.game-quote, .game-play) {
     flex: 1 1 auto;
     padding-inline: 14px;
   }
 }
 /* ---------- Isla 3D en lugar de las tarjetas (HomeIsland.tsx) ---------- */
 .games-stage[data-island] {
-  position: relative;
-  /* Llena la pantalla debajo de las letras fijadas arriba. */
-  height: max(460px, 100svh - 112px);
+  /* Al llegar llena la pantalla y queda fija un rato, con las categorías arriba. */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  min-height: 460px;
   margin-top: 1.5rem;
   /* Alto de las categorías. */
-  padding-top: 56px;
+  padding-top: 72px;
   /* Alto del menú. */
   padding-bottom: 88px;
-  scroll-margin-top: 112px;
+}
+#juegos:has(.games-stage[data-island]) {
+  padding-bottom: 0;
+}
+/* Cuánto se scrollea con la isla fija. */
+#juegos:has(.games-stage[data-island])::after {
+  content: "";
+  display: block;
+  height: 75vh;
+  height: 75svh;
+}
+/* Si la isla no entra en la pantalla, fijarla taparía su parte de abajo. */
+@media (max-height: 459px) {
+  .games-stage[data-island] {
+    position: relative;
+  }
+  #juegos:has(.games-stage[data-island])::after {
+    display: none;
+  }
 }
 /* El canvas de la isla ocupa toda la pantalla, detrás de la página, y dibuja las
    islas donde esté la sección (travel, en scene.ts). */
@@ -277,10 +298,10 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #preguntas
 }
 .games-stage[data-island] .game-dialog {
   position: absolute;
-  inset: 64px clamp(20px, 5vw, 56px) 96px auto;
+  inset: 80px clamp(20px, 5vw, 56px) 96px auto;
   z-index: 2;
   width: min(420px, 44%);
-  max-height: calc(100% - 160px);
+  max-height: calc(100% - 176px);
   height: fit-content;
   margin: auto 0;
   overscroll-behavior: auto;
@@ -290,12 +311,16 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #preguntas
 .games-stage[data-island] .game-gallery-track img {
   max-height: 34svh;
 }
-/* El degradé de arriba cortaría las islas. */
+/* En las islas no van las letras fijadas arriba ni el degradé, que las taparían. */
+#scene,
 .top-fade {
   transition: opacity 300ms ease;
 }
-body.at-islands:has(.games-stage[data-island]) .top-fade {
+body.at-islands :is(#scene:not(.menu-open), .top-fade) {
   opacity: 0;
+}
+body.at-islands .pin-hit {
+  display: none;
 }
 /* Con un juego de cerca, las islas pasan por detrás del texto de arriba. */
 #juegos:has(.games-stage[data-island] .game-dialog[open]) .lede {
@@ -306,37 +331,23 @@ body.at-islands:has(.games-stage[data-island]) .top-fade {
 .hero-wrap {
   overflow-x: clip;
 }
-/* En el celular cada isla ocupa la pantalla y la ficha sube desde abajo. */
-@media (max-width: 760px) {
-  .wsp-float {
-    display: none;
-  }
-  .games-stage[data-island] {
-    height: 100vh;
-    height: 100svh;
-    min-height: 480px;
-    padding-top: 80px;
-    padding-bottom: calc(92px + env(safe-area-inset-bottom));
-    scroll-margin-top: 0;
-    /* La ficha se guarda debajo del borde. */
-    overflow: hidden;
-  }
-  #scene {
-    transition: opacity 300ms ease;
-  }
-  body.at-islands #scene:not(.menu-open) {
-    opacity: 0;
-  }
-  body.at-islands .pin-hit {
-    display: none;
-  }
-  /* La ficha ocupa el lugar del menú. */
+/* En pantallas chicas la ficha ocupa el lugar del menú. */
+@media (max-width: 760px), (max-height: 459px) {
   .hud {
     transition: opacity 200ms ease;
   }
   body.at-islands:has(.games-stage[data-island] .game-dialog[open]) .hud {
     visibility: hidden;
     opacity: 0;
+  }
+}
+/* En el celular cada isla ocupa la pantalla y la ficha sube desde abajo. */
+@media (max-width: 760px) {
+  .games-stage[data-island] {
+    padding-top: calc(80px + env(safe-area-inset-top));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    /* La ficha se guarda debajo del borde. */
+    overflow: hidden;
   }
   .games-stage[data-island] .game-dialog {
     inset: auto 0 0;

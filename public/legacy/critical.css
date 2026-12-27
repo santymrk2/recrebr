@@ -79,7 +79,6 @@ body.is-loading {
   overflow: hidden;
 }
 body.is-loading .hud,
-body.is-loading .wsp-float,
 body.is-loading .hero-caption,
 body.is-loading .scroll-cue,
 body.is-loading .background-type {

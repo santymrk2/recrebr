@@ -12,14 +12,14 @@
 
 .pager {
   position: absolute;
-  top: 12px;
+  top: calc(12px + env(safe-area-inset-top));
   right: 0;
   left: 0;
   z-index: 1;
 }
 .chips {
   position: absolute;
-  top: 0;
+  top: 8px;
   right: 0;
   left: 0;
   z-index: 1;
