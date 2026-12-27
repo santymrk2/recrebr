@@ -156,7 +156,7 @@ export const createLaser: CreateGame = (stage, { onHud, onOver }) => {
     input(action, down) {
       if (!down || !playing) return;
       if (action === "jump") shoot();
-      else if (action !== "kick") aim.x = THREE.MathUtils.clamp(aim.x + (action === "left" ? -0.12 : 0.12), -1, 1);
+      else if (action === "left" || action === "right") aim.x = THREE.MathUtils.clamp(aim.x + (action === "left" ? -0.12 : 0.12), -1, 1);
     },
     update(dt) {
       time += dt;
@@ -209,7 +209,7 @@ export const createLaser: CreateGame = (stage, { onHud, onOver }) => {
       }
       if (state.over) {
         playing = false;
-        onOver({ title: "Se acabó el tiempo", score: `${state.score} puntos`, points: state.score });
+        onOver({ title: "Se acabó el tiempo", score: `${state.score} puntos`, record: { points: state.score, label: (points) => `${points} puntos` } });
       }
     },
     resize(aspect) {

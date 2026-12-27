@@ -149,7 +149,7 @@ export const createDino: CreateGame = (stage, { onHud, onOver }) => {
         if (over) {
           playing = false;
           deflate = 0.001;
-          onOver({ title: "Chocaste", score: `${meters} m`, points: meters });
+          onOver({ title: "Chocaste", score: `${meters} m`, record: { points: meters, label: (points) => `${points} m` } });
         }
       }
       // Al chocar, el traje se desinfla.

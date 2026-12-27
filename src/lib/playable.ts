@@ -1,5 +1,5 @@
 /** Juegos del catálogo que además se pueden jugar en el sitio, en /jugar/<id>. */
-export const PLAYABLE = ["dinos-inflables", "laser-shot", "hyperfutbol"] as const;
+export const PLAYABLE = ["dinos-inflables", "laser-shot", "hyperfutbol", "sumo", "jenga-xl", "burbu-futbol"] as const;
 
 export type PlayableId = (typeof PLAYABLE)[number];
 
