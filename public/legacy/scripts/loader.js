@@ -9,6 +9,9 @@
         // Tope de espera a la isla 3D cuando el resto ya está: si no llega,
         // termina de cargar en su sección.
         const ISLAND_MAX_MS = 6000;
+        // Tope de espera a las letras 3D. Dependen de otros servidores: si no
+        // cargan, la página se muestra igual, sin ellas.
+        const LETTERS_MAX_MS = 10000;
         const island = new Promise((resolve) => {
           addEventListener("island:settled", resolve, { once: true });
         });
@@ -65,13 +68,21 @@
             ready = true;
             readyAt = performance.now();
           },
-          hide() {
-            progress = 1;
-            render();
-            document.body.classList.remove("is-loading");
-            overlay.classList.add("hidden");
-          },
+          hide: pop,
         };
+
+        setTimeout(() => {
+          if (!completing) pop();
+        }, LETTERS_MAX_MS);
+        // Si el script de las letras falla, no hace falta esperar el tope. El error
+        // de un <script> no burbujea: se escucha en la captura.
+        addEventListener(
+          "error",
+          (event) => {
+            if (event.target instanceof HTMLScriptElement && event.target.src.endsWith("/hero3d.js")) pop();
+          },
+          true,
+        );
 
         requestAnimationFrame(loop);
       })();

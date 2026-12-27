@@ -1,5 +1,6 @@
 import type { SiteConfig } from "@/lib/config/types";
 import { quoteLocality } from "@/lib/localities";
+import { normalizePhone } from "@/lib/phone";
 import { buildQuote, giftsOf, MAX_DAYS, sumDays, travelFor, type Selection } from "@/lib/quote";
 import { hasStreet } from "@/lib/travel";
 import type { QuoteDetails } from "./types";
@@ -63,9 +64,9 @@ export function parseQuoteRequest(input: unknown): QuoteRequest {
   const location = asObject(body.location);
 
   const name = asText(customer.name, 120);
-  const phone = asText(customer.phone, 40);
+  const phone = normalizePhone(asText(customer.phone, 40));
   if (name.length < 2) throw new QuoteError("Completá tu nombre.");
-  if (phone.replace(/\D/g, "").length < 8) throw new QuoteError("Completá un WhatsApp válido.");
+  if (!phone) throw new QuoteError("Revisá tu WhatsApp: va con código de área.");
 
   const localityId = asText(location.localityId, 40);
   return {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
 import { LocationPicker } from "@/components/LocationPicker";
 import { todayLocal } from "@/lib/calendar";
+import { normalizePhone } from "@/lib/phone";
 import type { EventDetails, Kind } from "@/lib/quote";
 import { hasStreet, type EventLocation } from "@/lib/travel";
 
@@ -64,7 +65,7 @@ function toEvent(form: Form, kind: Kind): EventDetails {
     place: form.noPlace ? null : form.place,
     date: form.noDate || kind === "colonia" ? "" : form.date,
     name: form.name.trim(),
-    phone: PHONE_PREFIX + form.phone.trim(),
+    phone: normalizePhone(form.phone) ?? "",
   };
 }
 
@@ -89,13 +90,15 @@ const coloniaParts: Part[] = [
   eventParts[2],
 ];
 
+const hasName = (form: Form) => form.name.trim().length > 1;
+
 const isValid: Record<Field, (form: Form) => boolean> = {
   type: (form) => form.type !== "",
   ages: (form) => form.ages.length > 0,
   people: (form) => form.people !== "",
   place: (form) => form.noPlace || (form.place !== null && hasStreet(form.place.street)),
   date: (form) => form.noDate || form.date >= todayLocal(),
-  contact: (form) => form.name.trim().length > 1 && form.phone.replace(/\D/g, "").length >= 8,
+  contact: (form) => hasName(form) && normalizePhone(form.phone) !== null,
 };
 
 type Props = {
@@ -292,13 +295,14 @@ export function EventStep({ kind, initial, onBack, onDone }: Props) {
       )}
 
       {part === 2 && (
-        <Fieldset legend="Tus datos" hideLegend {...fieldProps("contact", "Completá tu nombre y un WhatsApp válido.")}>
+        <Fieldset legend="Tus datos" hideLegend {...fieldProps("contact", hasName(form) ? "Revisá tu WhatsApp: va con código de área." : "Completá tu nombre y tu WhatsApp con código de área.")}>
           <label className="cz-field">
             <span className="cz-hint">Nombre o institución</span>
             <input
               type="text"
               className="cz-input"
               autoComplete="name"
+              data-missing={!hasName(form)}
               value={form.name}
               onChange={(e) => update("contact", { name: e.target.value })}
             />
@@ -312,6 +316,7 @@ export function EventStep({ kind, initial, onBack, onDone }: Props) {
                 className="cz-input"
                 placeholder="11 2345 6789"
                 autoComplete="tel-national"
+                data-missing={normalizePhone(form.phone) === null}
                 value={form.phone}
                 onChange={(e) => update("contact", { phone: e.target.value })}
               />

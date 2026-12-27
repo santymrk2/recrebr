@@ -12,7 +12,6 @@
       const pinHit = document.getElementById("pinHit");
       const heroPin = document.querySelector(".hero-pin");
       const ghostHand = document.getElementById("ghostHand");
-      const errorBox = document.querySelector("#error");
 
       let scene, camera, renderer, world;
       const letters = [];
@@ -117,13 +116,10 @@
         });
       }
 
-      function showError(error) {
-        console.error("Error:", error);
+      // Sin 3D la página funciona igual, solo que sin las letras.
+      function skipLetters(error) {
+        console.error("[letras 3D]", error);
         window.__loader?.hide();
-        errorBox.textContent =
-          "No se pudo iniciar la demo.\n\n" +
-          (error?.stack || error?.message || String(error));
-        errorBox.style.display = "block";
       }
 
       async function boot() {
@@ -204,7 +200,7 @@
           window.__loader?.complete();
           animate();
         } catch (error) {
-          showError(error);
+          skipLetters(error);
         }
       }
 
