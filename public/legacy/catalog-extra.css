@@ -283,6 +283,13 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #preguntas
 .games-stage[data-island] .game-gallery-track img {
   max-height: 34svh;
 }
+/* El degradé de arriba cortaría las islas. */
+.top-fade {
+  transition: opacity 300ms ease;
+}
+body.at-islands:has(.games-stage[data-island]) .top-fade {
+  opacity: 0;
+}
 /* Con un juego de cerca, las islas pasan por detrás del texto de arriba. */
 #juegos:has(.games-stage[data-island] .game-dialog[open]) .lede {
   visibility: hidden;
@@ -307,11 +314,10 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #preguntas
     /* La ficha se guarda debajo del borde. */
     overflow: hidden;
   }
-  #scene,
-  .top-fade {
+  #scene {
     transition: opacity 300ms ease;
   }
-  body.at-islands :is(#scene:not(.menu-open), .top-fade) {
+  body.at-islands #scene:not(.menu-open) {
     opacity: 0;
   }
   body.at-islands .pin-hit {
