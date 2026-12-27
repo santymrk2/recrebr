@@ -1,0 +1,247 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { PlayableId } from "@/lib/playable";
+import type { Action, CreateGame, PlayableGame } from "./stage";
+import styles from "./PlayScreen.module.css";
+
+type Setup = {
+  load: () => Promise<CreateGame>;
+  /** Cómo se juega, con el dedo y con teclado o mouse. */
+  touch: string;
+  keys: string;
+  /** Un botón por cada forma de empezar. */
+  starts: string[];
+  /** Tiene mira propia: se esconde el cursor. */
+  aim?: boolean;
+  /** Muestra los botones de dirección en el celular. */
+  pad?: boolean;
+};
+
+const SETUPS: Record<PlayableId, Setup> = {
+  "dinos-inflables": {
+    load: () => import("./dino").then((module) => module.createDino),
+    touch: "Tocá la pantalla para saltar los obstáculos.",
+    keys: "Saltá los obstáculos con la barra espaciadora o un clic.",
+    starts: ["Jugar"],
+  },
+  "laser-shot": {
+    load: () => import("./laser").then((module) => module.createLaser),
+    touch: "Tocá los blancos antes de que se escondan. El centro vale más. Tenés 30 segundos.",
+    keys: "Apuntá con el mouse y hacé clic en los blancos antes de que se escondan. El centro vale más. Tenés 30 segundos.",
+    starts: ["Jugar"],
+    aim: true,
+  },
+  hyperfutbol: {
+    load: () => import("./heads").then((module) => module.createHeads),
+    touch: "Hacé más goles que tu rival en 60 segundos.",
+    keys: "Movete y saltá con las flechas y pateá con la barra espaciadora. Hacé más goles que tu rival en 60 segundos.",
+    starts: ["Jugar con Rulo", "Jugar con Belu"],
+    pad: true,
+  },
+};
+
+const KEYS: Record<string, Action> = {
+  ArrowLeft: "left",
+  KeyA: "left",
+  ArrowRight: "right",
+  KeyD: "right",
+  ArrowUp: "jump",
+  KeyW: "jump",
+};
+
+/** Un toque de más al perder no tiene que empezar otra partida sin ver el resultado. */
+const RESTART_DELAY = 600;
+
+const recordKey = (id: PlayableId) => `jugar:${id}`;
+/** Guarda el puntaje si es el mejor y devuelve el récord. Sin storage (modo privado) no hay récord. */
+function saveRecord(id: PlayableId, points: number) {
+  try {
+    const best = Math.max(points, Number(localStorage.getItem(recordKey(id))) || 0);
+    localStorage.setItem(recordKey(id), String(best));
+    return best;
+  } catch {
+    return null;
+  }
+}
+
+type Phase = "loading" | "ready" | "playing" | "over" | "unavailable";
+type Result = { title: string; score: string; record: string | null };
+
+type Props = { id: PlayableId; name: string; exitTo: string };
+
+export function PlayScreen({ id, name, exitTo }: Props) {
+  const setup = SETUPS[id];
+  const host = useRef<HTMLDivElement>(null);
+  const game = useRef<PlayableGame | null>(null);
+  const firstButton = useRef<HTMLButtonElement>(null);
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [hud, setHud] = useState<{ score: string; time?: string } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [canRestart, setCanRestart] = useState(true);
+  const playing = phase === "playing";
+
+  useEffect(() => {
+    let cancelled = false;
+    let dispose = () => {};
+    Promise.all([import("./stage"), setup.load()])
+      .then(async ([{ createStage }, create]) => {
+        if (cancelled) return;
+        const stage = createStage(host.current!);
+        dispose = stage.dispose;
+        const next = create(stage, {
+          onHud: setHud,
+          onOver: ({ points, title, score }) => {
+            const best = points === undefined ? null : saveRecord(id, points);
+            const unit = score.replace(/^\d+/, "");
+            setResult({ title, score, record: !best ? null : best === points ? "Es tu récord" : `Tu récord: ${best}${unit}` });
+            setCanRestart(false);
+            setPhase("over");
+          },
+        });
+        game.current = next;
+        await stage.run(next, () => setPhase("unavailable"));
+        if (!cancelled) setPhase("ready");
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.warn("juego 3D:", error);
+        setPhase("unavailable");
+      });
+    return () => {
+      cancelled = true;
+      game.current = null;
+      dispose();
+    };
+  }, [id, setup]);
+
+  useEffect(() => {
+    if (phase !== "over") return;
+    const timer = setTimeout(() => setCanRestart(true), RESTART_DELAY);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if ((phase === "ready" || phase === "over") && canRestart) firstButton.current?.focus({ preventScroll: true });
+  }, [phase, canRestart]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const actionOf = ({ code }: KeyboardEvent): Action | undefined =>
+      code === "Space" ? (setup.pad ? "kick" : "jump") : KEYS[code];
+    const onKey = (event: KeyboardEvent) => {
+      const action = actionOf(event);
+      if (!action || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      if (!event.repeat) game.current?.input?.(action, event.type === "keydown");
+    };
+    // Al cambiar de ventana no llega el keyup: nadie se queda corriendo solo.
+    const releaseAll = () => (["left", "right", "jump", "kick"] as const).forEach((action) => game.current?.input?.(action, false));
+    addEventListener("keydown", onKey);
+    addEventListener("keyup", onKey);
+    addEventListener("blur", releaseAll);
+    return () => {
+      removeEventListener("keydown", onKey);
+      removeEventListener("keyup", onKey);
+      removeEventListener("blur", releaseAll);
+      releaseAll();
+    };
+  }, [playing, setup]);
+
+  const start = (choice: number) => {
+    setResult(null);
+    setPhase("playing");
+    game.current?.start(choice);
+  };
+
+  const exit = (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (!document.referrer.startsWith(location.origin)) return; // entró por el link: va a la home
+    if (history.length > 1) {
+      event.preventDefault();
+      history.back();
+    } else window.close(); // abierto desde la calculadora, en otra pestaña
+  };
+
+  const hold = (action: Action) => ({
+    type: "button" as const,
+    onPointerDown: (event: React.PointerEvent) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      game.current?.input?.(action, true);
+    },
+    onPointerUp: () => game.current?.input?.(action, false),
+    onPointerCancel: () => game.current?.input?.(action, false),
+    onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
+  });
+
+  return (
+    <main className={`cz ${styles.screen}`} data-phase={phase} data-ready={phase !== "loading"} data-aim={setup.aim}>
+      <div ref={host} className={styles.stage} role="img" aria-label={`${name} en 3D`} />
+
+      <div className={styles.top}>
+        <a className={styles.exit} href={exitTo} onClick={exit} aria-label="Volver">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
+        </a>
+        {playing && hud && (
+          <div className={styles.hud}>
+            <span>{hud.score}</span>
+            {hud.time && <span className={styles.time}>{hud.time}</span>}
+          </div>
+        )}
+      </div>
+
+      {phase === "unavailable" ? (
+        <div className={styles.panel} role="alert">
+          <h1 className="display">{name}</h1>
+          <p>Este navegador no puede mostrar juegos en 3D.</p>
+        </div>
+      ) : (
+        !playing && (
+          <div className={styles.panel}>
+            <h1 className="display">{result?.title ?? name}</h1>
+            {result ? (
+              <div role="status">
+                <p className={styles.result}>{result.score}</p>
+                {result.record && <p>{result.record}</p>}
+              </div>
+            ) : (
+              <p>
+                <span className={styles.touch}>{setup.touch}</span>
+                <span className={styles.keys}>{setup.keys}</span>
+              </p>
+            )}
+            <div className={styles.actions}>
+              {setup.starts.map((label, i) => (
+                <button
+                  key={label}
+                  ref={i ? undefined : firstButton}
+                  type="button"
+                  className="cz-btn"
+                  disabled={phase === "loading" || !canRestart}
+                  onClick={() => start(i)}
+                >
+                  {phase === "loading" ? "Cargando…" : result && setup.starts.length === 1 ? "Jugar de nuevo" : label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      )}
+
+      {setup.pad && playing && (
+        <div className={styles.pad}>
+          <div>
+            <button {...hold("left")} aria-label="Izquierda">◀</button>
+            <button {...hold("right")} aria-label="Derecha">▶</button>
+          </div>
+          <div>
+            <button {...hold("kick")}>Patear</button>
+            <button {...hold("jump")}>Saltar</button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

@@ -2,6 +2,7 @@ import { buildConsultaLink } from "@/lib/whatsapp";
 import { TONES, type GameConfig, type Photo } from "@/lib/config/types";
 import { escapeHtml } from "@/lib/html";
 import { isInstagramUrl } from "@/lib/instagram";
+import { isPlayable, playUrl } from "@/lib/playable";
 
 const instagramIcon =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1"/></svg>';
@@ -44,7 +45,8 @@ function renderDialog(view: GameView) {
     game.instagramUrl && isInstagramUrl(game.instagramUrl)
       ? `<a class="game-ig" href="${escapeHtml(game.instagramUrl)}" target="_blank" rel="noopener">${instagramIcon}Ver en Instagram</a>`
       : "";
-  return `<dialog class="game-dialog" id="${dialogId}" style="${style}" aria-labelledby="${dialogId}-titulo"><button class="game-dialog-close" type="button" data-dialog-close aria-label="Cerrar">×</button>${renderGallery(view)}<div class="game-dialog-body"><h3 class="display" id="${dialogId}-titulo">${escapeHtml(game.name)}</h3><p class="game-dialog-tagline">${escapeHtml(game.tagline)}</p>${renderDetail(game)}${description}<div class="game-dialog-actions"><a class="btn-wsp" href="${escapeHtml(buildConsultaLink(game.name))}" target="_blank" rel="noopener">Consultar por WhatsApp</a>${instagram}</div></div></dialog>`;
+  const play = isPlayable(game.id) ? `<a class="game-play" href="${playUrl(game.id)}">Jugar</a>` : "";
+  return `<dialog class="game-dialog" id="${dialogId}" style="${style}" aria-labelledby="${dialogId}-titulo"><button class="game-dialog-close" type="button" data-dialog-close aria-label="Cerrar">×</button>${renderGallery(view)}<div class="game-dialog-body"><h3 class="display" id="${dialogId}-titulo">${escapeHtml(game.name)}</h3><p class="game-dialog-tagline">${escapeHtml(game.tagline)}</p>${renderDetail(game)}${description}<div class="game-dialog-actions"><a class="btn-wsp" href="${escapeHtml(buildConsultaLink(game.name))}" target="_blank" rel="noopener">Consultar por WhatsApp</a>${play}${instagram}</div></div></dialog>`;
 }
 
 // Las tarjetas y sus fichas se inyectan como HTML dentro del markup legado (que

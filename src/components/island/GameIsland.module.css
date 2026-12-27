@@ -89,6 +89,11 @@
   color: var(--text);
   font-size: 0.86rem;
 }
+.island a.play {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 8px;
+}
 .pin {
   flex: none;
   width: 14px;

@@ -34,7 +34,7 @@ function swimmer(k: Kit, x: number, z: number, facing: number, hands?: [Vec, Vec
   k.ring(0.19, 0.006, "#c9f3fb", [x, 0.182, z]);
 }
 
-function basketball(k: Kit, radius: number, position: Vec) {
+export function basketball(k: Kit, radius: number, position: Vec) {
   k.ball(radius, "#e8641f", position);
   for (const turn of [[0, 0, 0], [PI / 2, 0, 0], [0, 0, PI / 2]] as Vec[]) k.ring(radius * 0.985, radius * 0.045, "#2b1a0b", position, turn);
 }
@@ -45,7 +45,7 @@ function table(k: Kit, width: number, depth: number, height: number) {
   k.box([width * 0.86, height - 0.04, depth * 0.8], "#e6e4e0", [0, (height - 0.04) / 2, 0], undefined, 0.02);
 }
 
-function football(k: Kit, radius: number, position: Vec) {
+export function football(k: Kit, radius: number, position: Vec) {
   k.ball(radius, "#ffffff", position);
   const phi = (1 + Math.sqrt(5)) / 2;
   const spots: Vec[] = [];
@@ -56,15 +56,20 @@ function football(k: Kit, radius: number, position: Vec) {
   }
 }
 
-/** Traje inflable de T-Rex, con la boca abierta hacia arriba. */
-function dino(k: Kit, body: string, spot: string, arms: number) {
-  const black = "#17131a";
+const DINO_BLACK = "#17131a";
+
+export function dinoLeg(k: Kit, body: string, spot: string, side: number) {
+  k.limb([side * 0.1, 0.36, 0], [side * 0.12, 0.13, 0.01], 0.105, body);
+  k.patches([side * 0.115, 0.22, 0.005], [0.113, 0.2, 0.113], [spot], 26, 0.026, (n) => n.x * side > -0.3);
+  k.ball(0.085, body, [side * 0.12, 0.05, 0.05], [1, 0.62, 1.45]);
+  for (const toe of [-1, 0, 1]) k.ball(0.026, DINO_BLACK, [side * 0.12 + toe * 0.045, 0.035, 0.165], [0.8, 0.8, 1.5]);
+}
+
+/** Traje inflable de T-Rex sin las patas (dinoLeg), con la boca abierta hacia arriba. */
+export function dinoBody(k: Kit, body: string, spot: string, arms: number) {
+  const black = DINO_BLACK;
   const tongue = "#f0305c";
   for (const side of [-1, 1]) {
-    k.limb([side * 0.1, 0.36, 0], [side * 0.12, 0.13, 0.01], 0.105, body);
-    k.patches([side * 0.115, 0.22, 0.005], [0.113, 0.2, 0.113], [spot], 26, 0.026, (n) => n.x * side > -0.3);
-    k.ball(0.085, body, [side * 0.12, 0.05, 0.05], [1, 0.62, 1.45]);
-    for (const toe of [-1, 0, 1]) k.ball(0.026, black, [side * 0.12 + toe * 0.045, 0.035, 0.165], [0.8, 0.8, 1.5]);
     // Brazos cortos con garras.
     const hand: Vec = [side * 0.2, 0.66 + arms, 0.2];
     k.limb([side * 0.15, 0.68, 0.06], hand, 0.042, body);
@@ -196,6 +201,29 @@ function portrait(k: Kit, x: number, z: number, facing: number, index: number) {
   });
 }
 
+export const LASER_BEAM = "#ff4fd0";
+
+/** Pistola láser que apunta a +x, con el caño a 0,72 de alto. */
+export function laserBlaster(k: Kit) {
+  const { tone, deep, cream, dark } = k.palette;
+  k.box([0.72, 0.26, 0.2], cream, [0, 0.72, 0], undefined, 0.1);
+  k.box([0.46, 0.1, 0.23], tone, [-0.05, 0.78, 0], undefined, 0.05);
+  k.cylinder(0.05, 0.09, 0.3, deep, [0.48, 0.72, 0], [0, 0, -PI / 2]);
+  for (const x of [0.4, 0.5, 0.6]) k.ring(0.1, 0.022, LASER_BEAM, [x, 0.72, 0], [0, 0, PI / 2]);
+  k.limb([-0.18, 0.58, 0], [-0.27, 0.22, 0], 0.09, tone);
+  k.ring(0.08, 0.02, dark, [0.0, 0.53, 0], [PI / 2, 0, 0]);
+  k.box([0.2, 0.08, 0.06], dark, [-0.1, 0.9, 0]);
+}
+
+/** Radios de los tres discos del blanco, de afuera hacia el centro. */
+export const TARGET_RINGS = [0.32, 0.22, 0.11] as const;
+
+/** Blanco centrado en el origen, de frente a +z. */
+export function laserTarget(k: Kit) {
+  const colors = [k.palette.light, k.palette.tone, LASER_BEAM];
+  TARGET_RINGS.forEach((radius, i) => k.cylinder(radius, radius, 0.07, colors[i], [0, 0, i * 0.03], [PI / 2, 0, 0]));
+}
+
 const models: Record<string, (k: Kit) => void> = {
   "gel-blaster"(k) {
     const { tone } = k.palette;
@@ -266,23 +294,13 @@ const models: Record<string, (k: Kit) => void> = {
   },
 
   "laser-shot"(k) {
-    const { tone, light, deep, cream, dark } = k.palette;
-    const beam = "#ff4fd0";
     k.at([-0.28, 0.05, 0.1], [0, 0.25, 0.1], 0.95, () => {
-      k.box([0.72, 0.26, 0.2], cream, [0, 0.72, 0], undefined, 0.1);
-      k.box([0.46, 0.1, 0.23], tone, [-0.05, 0.78, 0], undefined, 0.05);
-      k.cylinder(0.05, 0.09, 0.3, deep, [0.48, 0.72, 0], [0, 0, -PI / 2]);
-      for (const x of [0.4, 0.5, 0.6]) k.ring(0.1, 0.022, beam, [x, 0.72, 0], [0, 0, PI / 2]);
-      k.limb([-0.18, 0.58, 0], [-0.27, 0.22, 0], 0.09, tone);
-      k.ring(0.08, 0.02, dark, [0.0, 0.53, 0], [PI / 2, 0, 0]);
-      k.box([0.2, 0.08, 0.06], dark, [-0.1, 0.9, 0]);
-      k.limb([0.68, 0.72, 0], [1.02, 0.72, 0], 0.022, beam);
+      laserBlaster(k);
+      k.limb([0.68, 0.72, 0], [1.02, 0.72, 0], 0.022, LASER_BEAM);
     });
     k.at([0.72, 0, -0.18], -PI / 2 + 0.25, 1, () => {
-      k.cylinder(0.05, 0.16, 0.5, deep, [0, 0.25, 0]);
-      [[0.32, light], [0.22, tone], [0.11, beam]].forEach(([radius, color], i) =>
-        k.cylinder(radius as number, radius as number, 0.07, color as string, [0, 0.82, i * 0.03], [PI / 2, 0, 0]),
-      );
+      k.cylinder(0.05, 0.16, 0.5, k.palette.deep, [0, 0.25, 0]);
+      k.at([0, 0.82, 0], 0, 1, () => laserTarget(k));
     });
   },
 
@@ -674,7 +692,10 @@ const models: Record<string, (k: Kit) => void> = {
       [0.62, 0.26, -0.35, "#35d65a", "#a03a86", -0.1],
     ];
     for (const [x, z, facing, body, spot, arms] of suits) {
-      k.at([x, 0, z], facing, 0.96, () => dino(k, body, spot, arms));
+      k.at([x, 0, z], facing, 0.96, () => {
+        dinoBody(k, body, spot, arms);
+        for (const side of [-1, 1]) dinoLeg(k, body, spot, side);
+      });
     }
   },
 
