@@ -12,7 +12,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   tiene 3D, la isla (`HomeIsland.tsx`) las reemplaza y la ficha del juego elegido
   se abre a su lado; las tarjetas quedan para los que no tienen 3D.
   La isla se arma durante la pantalla de carga (`loader.js` la espera hasta 6 s)
-  y entra con el scroll.
+  y arranca detrás de la página, en `#isla-fondo`: grande, gris y muy tenue. Con
+  el scroll va a su sección y toma color (`travel`, en `scene.ts`).
 - `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
   juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
@@ -30,12 +31,13 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   solo día; una colonia tiene varios, cada uno con sus juegos, y el descuento, los
   beneficios y el traslado se calculan por día (`sumDays`). El pedido se
   manda a `POST /api/presupuestos`; si no se puede guardar, ofrece WhatsApp.
-- `src/components/island`: la isla 3D. Está en la sección "Juegos" de la home
-  (los del catálogo) y se abre al enviar el pedido (todos los publicados), con el
-  color de su categoría (`CATEGORY_TONES`). Cada juego
+- `src/components/island`: las islas 3D, una por categoría (`layoutArchipelago`).
+  Están en la sección "Juegos" de la home (los del catálogo) y se abren al enviar
+  el pedido (todos los publicados). Los pisos van con el color de la categoría
+  (`CATEGORY_TONES`). Cada juego
   tiene su miniatura en `models.ts`, por id; uno nuevo cargado en el panel sale
   como castillo inflable (o pileta, si es acuático) hasta que se le haga la suya.
-  En local y en los previews, `/calculadora/isla` la abre sin mandar un pedido.
+  En local y en los previews, `/calculadora/isla` las abre sin mandar un pedido.
 - `src/lib/travel.ts`, `localities.ts`: costo de traslado (km aproximados del
   depósito a la localidad por precio por km). No usa ningún servicio: las
   localidades están en `src/data/localidades.json` (id, nombre, partido, latitud,

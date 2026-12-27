@@ -28,7 +28,7 @@ function freeSpace(view: IslandView, width: number, height: number): Frame {
   return { shiftX: (right - width) / 2, shiftY: (top + bottom - height) / 2, width: right, height: bottom - top };
 }
 
-/** La isla en la sección "Juegos" de la home, que viene en el markup legado. */
+/** Las islas de la sección "Juegos" de la home, que viene en el markup legado: una por categoría. */
 export function HomeIsland({ games }: { games: IslandGame[] }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -53,17 +53,26 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   const [category, setCategory] = useState<CategoryId | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const show = (next: CategoryId | null) => {
+    setCategory(next);
+    if (picked) pick(null);
+  };
   const { host, percent, labels, scene, ready } = useIslandScene({
     games,
-    inPage: true,
+    backdrop: document.getElementById("isla-fondo")!,
     frame: freeSpace,
-    onPick: pick,
+    // Tocar el cielo vuelve un paso: cierra la ficha o muestra todas las islas.
+    onPick: (game) => (game || picked ? pick(game) : show(null)),
+    onPickCategory: show,
     onHover: setHovered,
     onUnavailable,
   });
 
   useEffect(() => {
-    const onScreen = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    // Antes de su sección se ve de fondo: solo se frena al pasarla.
+    const onScreen = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      rootMargin: "0px 0px 1000000px 0px",
+    });
     onScreen.observe(root);
     return () => onScreen.disconnect();
   }, [root]);
@@ -92,18 +101,13 @@ function Island({ root, games, onUnavailable }: IslandProps) {
     if (ready) scene.current?.look(view);
   }, [ready, view, scene]);
 
-  const show = (next: CategoryId | null) => {
-    setCategory(next);
-    if (picked) pick(null);
-  };
-
   return (
     <div className={styles.island}>
       <div
         ref={host}
         className={styles.stage}
         role="img"
-        aria-label={`Isla flotante en 3D con los ${games.length} juegos, agrupados por color según su categoría`}
+        aria-label={`Islas flotantes en 3D con los ${games.length} juegos, una por categoría`}
       />
       {!ready && (
         <div className="loader-pct" role="status">

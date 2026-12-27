@@ -3,10 +3,6 @@
   position: absolute;
   inset: 0;
 }
-/* La isla se funde con la sección en vez de cortarse contra los bordes. */
-.stage {
-  mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 40px), transparent);
-}
 .stage canvas {
   display: block;
   cursor: grab;
