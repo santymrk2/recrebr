@@ -10,22 +10,60 @@
   cursor: grabbing;
 }
 
+.open {
+  position: absolute;
+  inset: 0;
+}
+.back {
+  position: absolute;
+  top: calc(17px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--text);
+  cursor: pointer;
+}
+.back:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.back:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.back svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .pager {
   position: absolute;
   top: calc(12px + env(safe-area-inset-top));
   right: 0;
-  left: 0;
+  /* Al lado del botón para volver. */
+  left: calc(56px + env(safe-area-inset-left));
   z-index: 1;
 }
 .chips {
   position: absolute;
-  top: 8px;
+  top: 13px;
   right: 0;
-  left: 0;
+  left: 72px;
   z-index: 1;
   display: flex;
   gap: 8px;
-  padding: 6px clamp(20px, 5vw, 56px);
+  padding: 6px 72px 6px 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }

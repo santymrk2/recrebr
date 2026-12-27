@@ -1,8 +1,10 @@
 // Fichas de los juegos. La URL manda: #juego-<id> abierto = ficha abierta. Así
 // cada ficha se puede compartir y el botón "atrás" del celular la cierra.
-// Con la isla 3D (.games-stage[data-island]) la ficha va al costado del juego, sin
-// tapar la página; sin 3D, es un modal que sale de la tarjeta. La isla pide abrir
-// o cerrar con el evento "games:pick" y se entera de los cambios con "games:change".
+// Con la isla 3D (.games-stage[data-island]) los juegos se ven a pantalla completa
+// (#islas, y también con una ficha abierta) y la ficha va al costado del juego; sin
+// 3D, es un modal que sale de la tarjeta. La isla pide abrir o cerrar una ficha con
+// "games:pick" y volver un paso con "games:back"; se entera de los cambios con
+// "games:change" (la ficha) y "games:view" (la pantalla completa).
 (function gameDialogs() {
   const root = document.getElementById("catalog-root");
   if (!root || !window.HTMLDialogElement) return;
@@ -94,9 +96,26 @@
     };
   };
 
+  const VIEW = "#islas";
+  let viewing = false;
+  // Dónde estaba la página, para volver ahí.
+  let returnTo = 0;
+  const setViewing = (next) => {
+    if (next === viewing) return;
+    viewing = next;
+    if (next) {
+      returnTo = scrollY;
+      history.scrollRestoration = "manual";
+    }
+    document.body.classList.toggle("islands-open", next);
+    if (!next) scrollTo({ top: returnTo, behavior: "instant" });
+    document.dispatchEvent(new CustomEvent("games:view", { detail: next }));
+  };
+
   const sync = () => {
     const id = location.hash.slice(1);
     const target = dialogs.find((d) => d.id === id);
+    setViewing(hasIsland() && (!!target || location.hash === VIEW));
     dialogs.forEach((d) => {
       if (d !== target) closeDialog(d);
     });
@@ -111,12 +130,6 @@
   };
 
   const open = (hash) => {
-    if (hasIsland()) {
-      // Con la ficha al costado la página se puede scrollear: al cerrar con
-      // "atrás" tiene que quedar donde está, no volver a donde se abrió.
-      history.scrollRestoration = "manual";
-      stage.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
-    }
     // De un juego a otro no se suman pasos: "atrás" siempre cierra la ficha.
     if (dialogs.some((d) => `#${d.id}` === location.hash)) history.replaceState(history.state, "", hash);
     else history.pushState({ gameDialog: true }, "", hash);
@@ -129,10 +142,27 @@
     if (history.state?.gameDialog) {
       history.back();
     } else {
+      history.replaceState(null, "", hasIsland() ? VIEW : location.pathname + location.search);
+      sync();
+    }
+  };
+
+  const back = () => {
+    if (dialogs.some((d) => d.open)) dismiss();
+    else if (history.state?.islandView) history.back();
+    else {
       history.replaceState(null, "", location.pathname + location.search);
       sync();
     }
   };
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(`a[href="${VIEW}"]`) || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    history.pushState({ islandView: true }, "", VIEW);
+    sync();
+  });
+  document.addEventListener("games:back", back);
 
   root.addEventListener("click", (e) => {
     const card = e.target.closest(".game-card-link");
@@ -162,7 +192,7 @@
   });
   // Un <dialog> que no es modal no se cierra solo con Escape.
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && hasIsland() && dialogs.some((d) => d.open)) dismiss();
+    if (e.key === "Escape" && viewing) back();
   });
 
   dialogs.forEach((dialog) => {
@@ -199,10 +229,10 @@
   // Link directo a una ficha: se espera a que termine la pantalla de carga y se
   // deja la página en su tarjeta, para que al cerrar se siga desde ahí.
   const card = cards.find((c) => location.hash && c.hash === location.hash);
-  if (!card) return;
+  if (!card && location.hash !== VIEW) return;
   const openDirect = () => {
-    if (hasIsland()) stage.scrollIntoView({ block: "start", behavior: "instant" });
-    else card.scrollIntoView({ block: "center", behavior: "instant" });
+    if (hasIsland()) stage.closest("section").scrollIntoView({ block: "start", behavior: "instant" });
+    else card?.scrollIntoView({ block: "center", behavior: "instant" });
     sync();
   };
   if (!document.body.classList.contains("is-loading")) return openDirect();

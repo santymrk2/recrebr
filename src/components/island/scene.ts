@@ -30,8 +30,7 @@ type Options = {
   /**
    * Capa fija detrás de una página que se scrollea. El canvas la ocupa entera y dibuja
    * las islas donde esté `host`: así nada se corta contra los bordes de la sección.
-   * Arrancan grandes, grises y borrosas, y van a su lugar con el scroll. No hay zoom y
-   * deslizar en vertical mueve la página.
+   * Arrancan grandes, grises y borrosas, y van a su lugar con el scroll.
    */
   backdrop?: HTMLElement;
   reduceMotion: boolean;
@@ -53,6 +52,8 @@ const PAD_HEIGHT = 0.12;
 /** Hasta este ancho las islas se ven de a una: deslizar pasa a la de al lado en vez de girar. */
 const PHONE_WIDTH = 760;
 const SWIPE = 40;
+/** Lo que tardan las islas en pasar de su sección a la pantalla completa, y al revés. */
+const GLIDE_MS = 700;
 
 const toneOf = (spot: Spot) => TONES[CATEGORY_TONES[spot.game.category]];
 
@@ -230,10 +231,6 @@ export async function createIslandScene(options: Options) {
     controls.autoRotate = !reduceMotion;
     controls.minPolarAngle = 0.3;
     controls.maxPolarAngle = 1.62;
-    if (backdrop) {
-      controls.enableZoom = false;
-      host.style.touchAction = "pan-y";
-    }
     cleanups.push(() => controls.dispose());
 
     type Pose = {
@@ -247,12 +244,13 @@ export async function createIslandScene(options: Options) {
     const home = (): Pose => {
       const frame = options.frame(null, host.clientWidth, host.clientHeight);
       const { wide, tall } = reach(frame);
-      const byWidth = (radius * (camera.aspect > 1 ? 1.06 : 0.94)) / wide;
+      const landscape = host.clientWidth > host.clientHeight;
+      const byWidth = (radius * (landscape ? 1.06 : 0.94)) / wide;
       const byHeight = (radius * 0.7) / tall;
       return {
         target: new THREE.Vector3(0, -radius * 0.13, 0),
         azimuth: controls.getAzimuthalAngle(),
-        polar: camera.aspect > 1 ? HOME_POLAR : HOME_POLAR_TALL,
+        polar: landscape ? HOME_POLAR : HOME_POLAR_TALL,
         distance: Math.max(byWidth, byHeight),
         shiftX: frame.shiftX,
         shiftY: frame.shiftY,
@@ -292,15 +290,33 @@ export async function createIslandScene(options: Options) {
       };
     };
 
+    type Place = { left: number; top: number; width: number; height: number };
+    let shown: Place = host.getBoundingClientRect();
+    let glide: { from: Place; at: number } | null = null;
+    /** Dónde está `host`, o a mitad de camino si acaba de cambiar de lugar. */
+    const spotNow = (): Place => {
+      const to = host.getBoundingClientRect();
+      const progress = glide ? (performance.now() - glide.at) / GLIDE_MS : 1;
+      if (!glide || progress >= 1) {
+        glide = null;
+        return to;
+      }
+      const ease = THREE.MathUtils.smootherstep(progress, 0, 1);
+      const mix = (key: keyof Place) => THREE.MathUtils.lerp(glide!.from[key], to[key], ease);
+      return { left: mix("left"), top: mix("top"), width: mix("width"), height: mix("height") };
+    };
+
     /** Corre la imagen adentro del canvas para que las islas queden en `host`. `far`: 1 es de fondo. */
     const settle = (far: number) => {
-      const spot = host.getBoundingClientRect();
+      const spot = spotNow();
+      shown = spot;
       const area = surface.getBoundingClientRect();
       const mix = THREE.MathUtils.lerp;
       const scale = mix(1, Math.max(1.55, (area.height * 1.25) / spot.height), far);
       const [width, height] = [spot.width * scale, spot.height * scale];
       const x = mix(spot.left - area.left, (area.width - width) / 2, far) + shift.x * scale;
       const y = mix(spot.top - area.top, (area.height - height) / 2, far) + shift.y * scale;
+      camera.aspect = width / height;
       camera.setViewOffset(width, height, -x, -y, area.width, area.height);
     };
 
@@ -309,7 +325,6 @@ export async function createIslandScene(options: Options) {
       const height = host.clientHeight;
       if (!width || !height) return;
       renderer.setSize(surface.clientWidth, surface.clientHeight);
-      camera.aspect = width / height;
       settle(0);
       const full = home().distance;
       controls.enableRotate = !isPhone();
@@ -317,7 +332,7 @@ export async function createIslandScene(options: Options) {
       controls.maxDistance = full * 1.15;
       if (!moved) {
         const pose = poseFor(view);
-        if (goal) goal = pose;
+        if (goal || glide) goal = pose;
         else place(pose);
       }
     };
@@ -549,6 +564,10 @@ export async function createIslandScene(options: Options) {
           if (backdrop) entrance = scrollEntrance(host);
           frame = requestAnimationFrame(loop);
         } else canvas.style.opacity = "0";
+      },
+      /** `host` cambió de lugar en la pantalla: las islas viajan hasta ahí en vez de saltar. */
+      glide() {
+        if (!reduceMotion) glide = { from: shown, at: performance.now() };
       },
       look(next: IslandView) {
         view = next;
