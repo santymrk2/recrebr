@@ -16,8 +16,6 @@ type Options = {
   games: IslandGame[];
   chosen?: string[];
   inPage?: boolean;
-  /** En false todavía no se descarga nada. */
-  enabled?: boolean;
   frame: (view: IslandView, width: number, height: number) => Frame;
   onPick: (gameId: string | null) => void;
   onHover: (gameId: string | null) => void;
@@ -26,7 +24,7 @@ type Options = {
 };
 
 /** Descarga y arma la isla una sola vez, y lleva el porcentaje del loader. */
-export function useIslandScene({ enabled = true, ...options }: Options) {
+export function useIslandScene(options: Options) {
   const [ready, setReady] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const percent = useRef<HTMLSpanElement>(null);
@@ -37,7 +35,6 @@ export function useIslandScene({ enabled = true, ...options }: Options) {
   latest.current = options;
 
   useEffect(() => {
-    if (!enabled) return;
     let cancelled = false;
     let frame = 0;
     let real = 0;
@@ -50,6 +47,8 @@ export function useIslandScene({ enabled = true, ...options }: Options) {
       const allowed = Math.min((now - startedAt) / MIN_LOADER_MS, 1);
       const goal = Math.min(real, allowed);
       shown = goal === 1 && shown > 0.985 ? 1 : shown + (goal - shown) * 0.16;
+      // En la home la espera la cubre la pantalla de carga: ni bien está, se muestra.
+      if (latest.current.inPage && built) shown = 1;
       if (percent.current) percent.current.textContent = String(Math.round(shown * 100));
       if (shown === 1 && built) {
         built.start();
@@ -99,7 +98,7 @@ export function useIslandScene({ enabled = true, ...options }: Options) {
       scene.current = null;
       built?.dispose();
     };
-  }, [enabled]);
+  }, []);
 
   return { host, percent, labels, scene, ready };
 }

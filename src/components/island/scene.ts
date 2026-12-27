@@ -30,7 +30,10 @@ type Options = {
   /** Juegos del pedido: van en color y con un pin; los demás, en gris. Sin pedido, todos en color. */
   chosen?: string[];
   frame: (view: IslandView, width: number, height: number) => Frame;
-  /** La isla es parte de una página que se scrollea: sin zoom, y deslizar en vertical mueve la página. */
+  /**
+   * La isla es parte de una página que se scrollea: entra con el scroll, no tiene
+   * zoom y deslizar en vertical mueve la página.
+   */
   inPage?: boolean;
   reduceMotion: boolean;
   onProgress: (progress: number) => void;
@@ -46,6 +49,23 @@ const HOME_POLAR_TALL = 0.86;
 const PAD_HEIGHT = 0.12;
 
 const toneOf = (spot: Spot) => TONES[CATEGORY_TONES[spot.game.category]];
+
+/** Entrada con el scroll: qué parte del recorrido ocupa la aparición de los juegos. */
+const GAMES_FROM = 0.35;
+const GAMES_SPREAD = 0.4;
+const GAME_TIME = 0.25;
+
+/**
+ * Cuánto entró la isla según el scroll, de 0 a 1. Empieza cuando su lugar asoma por
+ * abajo y termina antes de donde deja la página el link a la sección.
+ */
+function scrollEntrance(host: HTMLElement) {
+  const top = host.getBoundingClientRect().top;
+  const inSection = top - (host.closest("section")?.getBoundingClientRect().top ?? top);
+  const from = innerHeight * 0.8;
+  const to = Math.min(Math.max(innerHeight * 0.4, inSection + 12), innerHeight * 0.7);
+  return THREE.MathUtils.clamp((from - top) / (from - to), 0, 1);
+}
 
 /** Crece pasándose un poco y vuelve, como algo que se infla. */
 const inflate = (t: number) => {
@@ -112,7 +132,8 @@ export async function createIslandScene(options: Options) {
     Object.assign(sun.shadow.camera, {
       left: -radius * 1.1, right: radius * 1.1, top: radius * 1.1, bottom: -radius * 1.1, near: 1, far: radius * 4,
     });
-    island.add(sun);
+    // El sol y a dónde apunta se mueven con la isla: las sombras quedan igual.
+    island.add(sun, sun.target);
     await breathe(0.1);
 
     const materials = createMaterials();
@@ -343,6 +364,8 @@ export async function createIslandScene(options: Options) {
     const clock = new THREE.Timer();
     let introStart: number | null = null;
     let introDone = false;
+    let entrance = options.inPage && !reduceMotion ? 0 : 1;
+    let lift = 0;
     let bounce: { id: string; at: number } | null = null;
 
     const render = () => {
@@ -375,7 +398,33 @@ export async function createIslandScene(options: Options) {
         controls.update(delta);
       }
 
-      if (!introDone) {
+      if (options.inPage && !reduceMotion && introStart !== null) {
+        const goal = scrollEntrance(host);
+        if (entrance !== goal) {
+          // Sigue al scroll con suavidad; si la isla cargó tarde, entra sola a este ritmo.
+          const step = (goal - entrance) * (1 - Math.exp(-delta * 6));
+          entrance += THREE.MathUtils.clamp(step, -delta * 1.1, delta * 1.1);
+          if (Math.abs(goal - entrance) < 0.002) entrance = goal;
+          renderer.shadowMap.needsUpdate = true;
+        }
+      }
+      if (options.inPage) {
+        // Llega de lejos, girando, desde la parte de arriba de su lugar, que es la
+        // primera que se ve al bajar.
+        const left = (1 - entrance) ** 1.4;
+        const visibleHeight = () => 2 * home().distance * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+        lift = left && visibleHeight() * 0.32 * left;
+        island.position.y = lift;
+        island.rotation.y = -2.2 * left;
+        island.scale.setScalar(1 - 0.7 * left);
+        clouds.position.y = lift;
+        clouds.scale.setScalar(1 - 0.7 * left);
+        entries.forEach(({ model, spot }, i) => {
+          const from = GAMES_FROM + (GAMES_SPREAD * i) / entries.length;
+          if (bounce?.id !== spot.game.id) model.scale.setScalar(inflate((entrance - from) / GAME_TIME));
+        });
+        renderer.shadowMap.autoUpdate = false;
+      } else if (!introDone) {
         const elapsed = introStart === null ? -1 : time - introStart;
         entries.forEach(({ model, pin }, i) => {
           const amount = reduceMotion && introStart !== null ? 1 : inflate((elapsed - i * 0.05) / 0.55);
@@ -391,10 +440,10 @@ export async function createIslandScene(options: Options) {
       }
 
       const facing = controls.getAzimuthalAngle();
-      brand.rotation.y = facing;
+      brand.rotation.y = facing - island.rotation.y;
       entries.forEach(({ pin }) => pin && (pin.rotation.y = facing));
       if (!reduceMotion) {
-        island.position.y = Math.sin(time * 0.8) * 0.14;
+        island.position.y = lift + Math.sin(time * 0.8) * 0.14;
         clouds.rotation.y = time * 0.012;
         terrain.update(time);
         materials.update(time);
@@ -402,7 +451,7 @@ export async function createIslandScene(options: Options) {
           if (!pin) return;
           pin.position.y = top + 0.2 + Math.abs(Math.sin(time * 2.2 + spot.angle)) * 0.16;
         });
-        if (bounce && introDone) {
+        if (bounce && (introDone || entrance === 1)) {
           const t = (time - bounce.at) / 0.5;
           const entry = entries.find(({ spot }) => spot.game.id === bounce?.id);
           entry?.model.scale.setScalar(t >= 1 ? 1 : 1 + Math.sin(t * Math.PI) * 0.13);
@@ -410,12 +459,16 @@ export async function createIslandScene(options: Options) {
         }
       }
 
+      // El mapa de sombras no se recalcula, pero tiene que seguir a la isla cuando
+      // flota: si no, los pisos se ensombrecen solos.
+      island.updateMatrixWorld();
+      sun.shadow.updateMatrices(sun);
       renderer.render(scene, camera);
 
       for (const { spot, top, pin } of entries) {
         const label = labels.get(spot.game.id);
         if (!label) continue;
-        projected.set(spot.x, top + (pin ? 1.1 : 0.25) + island.position.y, spot.z).project(camera);
+        island.localToWorld(projected.set(spot.x, top + (pin ? 1.1 : 0.25), spot.z)).project(camera);
         const x = ((projected.x + 1) / 2) * host.clientWidth;
         const y = ((1 - projected.y) / 2) * host.clientHeight;
         label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
@@ -429,7 +482,7 @@ export async function createIslandScene(options: Options) {
       const lapse = now - previousFrame;
       previousFrame = now;
       // Más de un cuarto de segundo es una pestaña que estuvo oculta, no lentitud.
-      if (introDone && lapse < 250) slowFrames = lapse > 30 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+      if ((introDone || options.inPage) && lapse < 250) slowFrames = lapse > 30 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
       if (slowFrames > 25 && renderer.getPixelRatio() > 1) {
         renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.75));
         slowFrames = 0;

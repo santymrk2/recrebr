@@ -6,10 +6,17 @@
         const start = performance.now();
         const RAMP_MS = 3200;
         const MIN_MS = 1600;
+        // Tope de espera a la isla 3D cuando el resto ya está: si no llega,
+        // termina de cargar en su sección.
+        const ISLAND_MAX_MS = 6000;
+        const island = new Promise((resolve) => {
+          addEventListener("island:settled", resolve, { once: true });
+        });
         let progress = 0;
         let ready = false;
         let readyAt = 0;
         let popped = false;
+        let completing = false;
 
         function render() {
           pctEl.textContent = String(Math.round(progress * 100));
@@ -46,14 +53,17 @@
           get progress() {
             return progress;
           },
-          complete() {
-            if (ready) return;
-            const elapsed = performance.now() - start;
-            const wait = Math.max(0, MIN_MS - elapsed);
-            setTimeout(() => {
-              ready = true;
-              readyAt = performance.now();
-            }, wait);
+          async complete() {
+            if (completing) return;
+            completing = true;
+            const after = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const hasIsland = document.querySelector(".games-stage[data-island]");
+            await Promise.all([
+              after(MIN_MS - (performance.now() - start)),
+              hasIsland && Promise.race([island, after(ISLAND_MAX_MS)]),
+            ]);
+            ready = true;
+            readyAt = performance.now();
           },
           hide() {
             progress = 1;
