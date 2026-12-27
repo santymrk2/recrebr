@@ -58,6 +58,15 @@ describe("localidades", () => {
     assert.ok(searchLocalities(list, "pilar").some((p) => p.name === "Villa Rosa"));
     assert.deepEqual(searchLocalities(list, "zzz"), []);
   });
+  test("busca sin puntos y con abreviaturas", () => {
+    const list = places.filter((p) => p.id.startsWith("06"));
+    for (const [query, name] of [
+      ["jose c paz", "José C. Paz"], ["José C. Paz", "José C. Paz"], ["gral pacheco", "General Pacheco"],
+      ["Gral. Pacheco", "General Pacheco"], ["ing maschwitz", "Ingeniero Maschwitz"],
+    ]) {
+      assert.equal(searchLocalities(list, query)[0]?.name, name, query);
+    }
+  });
 });
 
 test("los mapas marcan el lugar y no dejan números rotos", () => {

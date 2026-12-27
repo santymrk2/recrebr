@@ -240,4 +240,7 @@
             });
           },
         );
+      } else {
+        // Sin GSAP (viene de otro servidor) no hay animaciones: se muestra todo.
+        document.documentElement.classList.add("no-reveal");
       }

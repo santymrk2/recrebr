@@ -93,7 +93,7 @@ entorno "Preview". Los cambios de variables valen recién en el próximo deploy.
 
 El panel se abre en `dashboard.recrebr.com.ar`: hay que agregar ese dominio al
 mismo proyecto (Settings > Domains) y crear el registro CNAME que indica Vercel.
-En producción solo abre ahí, sin `/admin`, y `recrebr.com.ar/admin` da 404. En
+En producción solo abre ahí, sin `/admin`, y `www.recrebr.com.ar/admin` da 404. En
 local y en los previews se entra por `/admin` (ver `src/middleware.ts`).
 
 Opcionales: `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_WHATSAPP_NUMBER`.

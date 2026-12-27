@@ -633,12 +633,13 @@ body.has-scrolled .top-fade {
   padding: 12px 20px;
   border-radius: 999px;
   background: var(--orange);
-  color: #fff;
+  color: var(--text);
   font-weight: 700;
   text-decoration: none;
 }
 .faq-cta:hover {
   background: var(--ink);
+  color: #fff;
 }
 .faq-list {
   display: grid;

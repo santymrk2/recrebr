@@ -1,4 +1,5 @@
 import "server-only";
+import { todayInArgentina } from "@/lib/calendar";
 import { now, query } from "@/lib/db";
 import type { Quote, QuoteDetails, QuoteStatus } from "./types";
 
@@ -70,8 +71,7 @@ export async function countByStatus() {
 /** Los próximos confirmados. `eventDate` es el próximo día: una colonia que ya
  *  empezó sigue en la lista hasta que termina. */
 export async function listUpcoming() {
-  // en-CA escribe la fecha como yyyy-mm-dd.
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const today = todayInArgentina();
   const rows = await query<Row>(
     `select ${COLUMNS} from quotes where status = 'confirmado' and coalesce(json_extract(details, '$.days[#-1].date'), event_date) >= ?
      order by event_date limit 60`,

@@ -12,7 +12,8 @@ const eventTypes = ["Cumpleaños", "Escuela", "Empresa", "Campamento", "Iglesia"
 const ageRanges = ["3–5", "6–9", "10–13", "14–17", "Adultos"];
 const peopleRanges = ["Hasta 20", "20–50", "50–100", "Más de 100"];
 
-type Form = {
+/** Lo cargado hasta ahora, completo o no. */
+export type EventForm = {
   type: string;
   ages: string[];
   people: string;
@@ -27,10 +28,12 @@ type Form = {
 const PHONE_PREFIX = "+54 ";
 const COLONIA = "Colonia";
 
-/** Los datos cargados sirven para un tipo de pedido: el otro pide otras cosas. */
-export const isEventFor = (kind: Kind, event: EventDetails) => (event.type === COLONIA) === (kind === "colonia");
+/** Los datos cargados sirven para un tipo de pedido (el otro pide otras cosas) y
+ *  mientras la fecha no haya pasado. */
+export const isEventFor = (kind: Kind, event: EventDetails) =>
+  (event.type === COLONIA) === (kind === "colonia") && (!event.date || event.date >= todayLocal());
 
-function toForm(event: EventDetails | null, kind: Kind): Form {
+export function toForm(event: EventDetails | null): EventForm {
   if (!event) {
     return {
       type: "",
@@ -45,7 +48,7 @@ function toForm(event: EventDetails | null, kind: Kind): Form {
     };
   }
   return {
-    type: kind === "evento" && event.type === COLONIA ? "" : event.type,
+    type: event.type === COLONIA ? "" : event.type,
     ages: event.ages,
     people: event.people,
     place: event.place,
@@ -57,7 +60,7 @@ function toForm(event: EventDetails | null, kind: Kind): Form {
   };
 }
 
-function toEvent(form: Form, kind: Kind): EventDetails {
+function toEvent(form: EventForm, kind: Kind): EventDetails {
   return {
     type: kind === "colonia" ? COLONIA : form.type,
     ages: ageRanges.filter((age) => form.ages.includes(age)),
@@ -90,9 +93,9 @@ const coloniaParts: Part[] = [
   eventParts[2],
 ];
 
-const hasName = (form: Form) => form.name.trim().length > 1;
+const hasName = (form: EventForm) => form.name.trim().length > 1;
 
-const isValid: Record<Field, (form: Form) => boolean> = {
+const isValid: Record<Field, (form: EventForm) => boolean> = {
   type: (form) => form.type !== "",
   ages: (form) => form.ages.length > 0,
   people: (form) => form.people !== "",
@@ -103,37 +106,42 @@ const isValid: Record<Field, (form: Form) => boolean> = {
 
 type Props = {
   kind: Kind;
-  initial: EventDetails | null;
+  form: EventForm;
+  onFormChange: (update: (latest: EventForm) => EventForm) => void;
+  /** Desde 0. */
+  part: number;
+  onPartChange: (part: number) => void;
   onBack: () => void;
   onDone: (event: EventDetails) => void;
 };
 
-export function EventStep({ kind, initial, onBack, onDone }: Props) {
-  const [form, setForm] = useState(() => toForm(initial, kind));
+export function EventStep({ kind, form, onFormChange, part, onPartChange, onBack, onDone }: Props) {
   const parts = kind === "colonia" ? coloniaParts : eventParts;
-  const [part, setPart] = useState(0);
   const [errors, setErrors] = useState<Field[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const current = parts[part];
 
-  const update = (field: Field, changes: Partial<Form>) => {
-    setForm((latest) => ({ ...latest, ...changes }));
+  const update = (field: Field, changes: Partial<EventForm>) => {
+    onFormChange((latest) => ({ ...latest, ...changes }));
     setErrors((latest) => latest.filter((item) => item !== field));
   };
 
-  const showPart = (index: number) => {
-    setPart(index);
-    setErrors([]);
-  };
+  const invalidIn = (item: Part) => item.fields.filter((field) => !isValid[field](form));
+  // Al volver a una parte porque le falta algo, se marca qué.
+  const markInvalid = useRef(false);
 
   // Al cambiar de parte (no al entrar) el foco va al título nuevo.
   const shownPart = useRef(part);
   useEffect(() => {
     if (shownPart.current === part) return;
     shownPart.current = part;
+    setErrors(markInvalid.current ? invalidIn(current) : []);
+    markInvalid.current = false;
     window.scrollTo({ top: 0, behavior: "instant" });
     heading.current?.focus({ preventScroll: true });
+    // Solo al cambiar de parte, no con cada letra que se escribe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [part]);
 
   useEffect(() => {
@@ -150,10 +158,17 @@ export function EventStep({ kind, initial, onBack, onDone }: Props) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const invalid = current.fields.filter((field) => !isValid[field](form));
+    const invalid = invalidIn(current);
     if (invalid.length) setErrors(invalid);
-    else if (part < parts.length - 1) showPart(part + 1);
-    else onDone(toEvent(form, kind));
+    else if (part < parts.length - 1) onPartChange(part + 1);
+    else {
+      // Se puede llegar directo a la última parte (recargando, por ejemplo).
+      const incomplete = parts.findIndex((item) => invalidIn(item).length > 0);
+      if (incomplete !== -1) {
+        markInvalid.current = true;
+        onPartChange(incomplete);
+      } else onDone(toEvent(form, kind));
+    }
   };
 
   const fieldProps = (field: Field, message: string) => ({
@@ -330,7 +345,7 @@ export function EventStep({ kind, initial, onBack, onDone }: Props) {
           <button
             type="button"
             className="cz-btn cz-btn-soft"
-            onClick={() => (part === 0 ? onBack() : showPart(part - 1))}
+            onClick={() => (part === 0 ? onBack() : onPartChange(part - 1))}
           >
             {part === 0 ? "Juegos" : "Atrás"}
           </button>

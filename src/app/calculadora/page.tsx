@@ -11,6 +11,9 @@ const title = "Calculadora de precios de juegos para eventos";
 const description =
   "Elegí los juegos, la duración y los datos de tu evento, y mirá el presupuesto estimado al instante. Pedilo online y te confirmamos la disponibilidad.";
 
+// Definir openGraph acá reemplaza el del layout entero, imagen incluida.
+const images = ["/opengraph-image"];
+
 export const metadata: Metadata = {
   title,
   description,
@@ -22,8 +25,9 @@ export const metadata: Metadata = {
     siteName: site.name,
     locale: "es_AR",
     type: "website",
+    images,
   },
-  twitter: { card: "summary_large_image", title, description },
+  twitter: { card: "summary_large_image", title, description, images },
 };
 
 export default async function CalculadoraPage() {

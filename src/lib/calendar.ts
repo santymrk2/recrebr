@@ -9,6 +9,11 @@ export function todayLocal() {
   return toDate(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
 }
 
+/** Hoy en Argentina, sin importar el huso del servidor. */
+export const todayInArgentina = () =>
+  // en-CA escribe la fecha como yyyy-mm-dd.
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+
 export function addDays(date: string, days: number) {
   const next = parse(date);
   next.setUTCDate(next.getUTCDate() + days);
