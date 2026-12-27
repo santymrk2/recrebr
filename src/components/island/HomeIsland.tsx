@@ -1,0 +1,147 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import type { CategoryId } from "@/lib/config/types";
+import type { IslandGame } from "./layout";
+import type { Frame, IslandView } from "./scene";
+import { categoriesOf, IslandLabels, toneStyle, useIslandScene } from "./useIslandScene";
+import styles from "./HomeIsland.module.css";
+
+/** Se empieza a descargar un poco antes de llegar a la sección. */
+const LOAD_MARGIN = "900px 0px";
+
+/** Pide abrir la ficha de un juego, o cerrar la abierta. La maneja games.js. */
+const pick = (game: string | null) => document.dispatchEvent(new CustomEvent("games:pick", { detail: game }));
+
+/** Lo que queda libre debajo de las categorías y, con una ficha abierta, a su lado o arriba de ella. */
+function freeSpace(view: IslandView, width: number, height: number): Frame {
+  const stage = document.querySelector(".games-stage")!;
+  const top = parseFloat(getComputedStyle(stage).paddingTop);
+  const card = view && "game" in view ? document.getElementById(`juego-${view.game}`) : null;
+  let right = width;
+  let bottom = height;
+  if (card?.offsetWidth) {
+    if (card.offsetLeft > width * 0.25) right = card.offsetLeft;
+    else bottom = card.offsetTop;
+  }
+  return { shiftX: (right - width) / 2, shiftY: (top + bottom - height) / 2, width: right, height: bottom - top };
+}
+
+/** La isla en la sección "Juegos" de la home, que viene en el markup legado. */
+export function HomeIsland({ games }: { games: IslandGame[] }) {
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // Sin data-island el navegador no tiene 3D y quedan las tarjetas.
+    if (document.querySelector(".games-stage[data-island]")) setRoot(document.getElementById("isla-root"));
+  }, []);
+
+  const showCards = () => {
+    pick(null);
+    setRoot(null);
+    document.querySelector(".games-stage")?.removeAttribute("data-island");
+    (window as { ScrollTrigger?: { refresh: () => void } }).ScrollTrigger?.refresh();
+  };
+  return root && createPortal(<Island root={root} games={games} onUnavailable={showCards} />, root);
+}
+
+type IslandProps = { root: HTMLElement; games: IslandGame[]; onUnavailable: () => void };
+
+function Island({ root, games, onUnavailable }: IslandProps) {
+  const [near, setNear] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [category, setCategory] = useState<CategoryId | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const { host, percent, labels, scene, ready } = useIslandScene({
+    games,
+    inPage: true,
+    enabled: near,
+    frame: freeSpace,
+    onPick: pick,
+    onHover: setHovered,
+    onUnavailable,
+  });
+
+  useEffect(() => {
+    const nearby = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), {
+      rootMargin: LOAD_MARGIN,
+    });
+    const onScreen = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    nearby.observe(root);
+    onScreen.observe(root);
+    return () => {
+      nearby.disconnect();
+      onScreen.disconnect();
+    };
+  }, [root]);
+
+  useEffect(() => {
+    const onChange = (event: Event) => setPicked((event as CustomEvent<string | null>).detail);
+    document.addEventListener("games:change", onChange);
+    // Pudo abrirse una ficha por su link antes de que cargara React.
+    setPicked(document.querySelector(".game-dialog[open]")?.id.replace("juego-", "") ?? null);
+    return () => document.removeEventListener("games:change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (ready) scene.current?.setRunning(visible);
+  }, [ready, visible, scene]);
+
+  const view = useMemo<IslandView>(
+    () => (picked ? { game: picked } : category ? { category } : null),
+    [picked, category],
+  );
+  useEffect(() => {
+    if (ready) scene.current?.look(view);
+  }, [ready, view, scene]);
+
+  const show = (next: CategoryId | null) => {
+    setCategory(next);
+    if (picked) pick(null);
+  };
+
+  return (
+    <div className={styles.island}>
+      <div
+        ref={host}
+        className={styles.stage}
+        role="img"
+        aria-label={`Isla flotante en 3D con los ${games.length} juegos, agrupados por color según su categoría`}
+      />
+      {!ready && (
+        <div className="loader-pct" role="status">
+          <span className="sr-only">Cargando los juegos</span>
+          <span aria-hidden="true">
+            <span ref={percent}>0</span>%
+          </span>
+        </div>
+      )}
+      <div className={styles.chips} role="group" aria-label="Categorías">
+        <button type="button" aria-pressed={!category} onClick={() => show(null)}>
+          Todos
+        </button>
+        {categoriesOf(games).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={styles.tone}
+            style={toneStyle(item.id)}
+            aria-pressed={category === item.id}
+            onClick={() => show(item.id)}
+          >
+            {item.name}
+          </button>
+        ))}
+      </div>
+      <IslandLabels
+        games={games}
+        elements={labels}
+        category={picked ? null : category}
+        picked={null}
+        hovered={hovered === picked ? null : hovered}
+        onPick={pick}
+      />
+    </div>
+  );
+}

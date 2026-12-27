@@ -219,6 +219,68 @@
     justify-content: center;
   }
 }
+/* ---------- Isla 3D en lugar de las tarjetas (HomeIsland.tsx) ---------- */
+.games-stage[data-island] {
+  position: relative;
+  /* Entra entre las letras fijadas arriba y el menú de abajo. */
+  height: clamp(460px, 100svh - 200px, 820px);
+  margin-top: 1.5rem;
+  /* Alto de las categorías. */
+  padding-top: 56px;
+  scroll-margin-top: 112px;
+}
+/* La estrella de fondo compite con la isla. */
+#juegos:has(.games-stage[data-island]) .section-bg {
+  display: none;
+}
+.games-stage[data-island] .wrap {
+  max-width: none;
+  padding: 0;
+}
+.games-stage[data-island] .games-grid {
+  position: static;
+  display: block;
+  margin: 0;
+}
+.games-stage[data-island] .game-card-link {
+  display: none;
+}
+.games-stage[data-island] .game-dialog {
+  position: absolute;
+  inset: 64px clamp(20px, 5vw, 56px) 8px auto;
+  z-index: 2;
+  width: min(420px, 44%);
+  max-height: calc(100% - 72px);
+  height: fit-content;
+  margin: auto 0;
+  overscroll-behavior: auto;
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 44px rgba(32, 18, 5, 0.18);
+}
+.games-stage[data-island] .game-gallery-track img {
+  max-height: 34svh;
+}
+@media (max-width: 760px) {
+  .games-stage[data-island] {
+    height: clamp(480px, 100svh - 220px, 760px);
+    scroll-margin-top: 138px;
+  }
+  .games-stage[data-island] .game-dialog {
+    inset: auto 12px 0;
+    width: auto;
+    max-height: 58%;
+    margin: 0;
+  }
+  .games-stage[data-island] .game-gallery-track img {
+    max-height: 20svh;
+  }
+  .games-stage[data-island] .game-dialog-body {
+    padding: 16px 20px 20px;
+  }
+  .games-stage[data-island] .game-dialog-body h3 {
+    font-size: 1.7rem;
+  }
+}
 /* ---------- Foto del matrimonio en "Quiénes somos" ---------- */
 .story-photo {
   display: block;

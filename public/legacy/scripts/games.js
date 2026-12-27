@@ -1,8 +1,13 @@
 // Fichas de los juegos. La URL manda: #juego-<id> abierto = ficha abierta. Así
 // cada ficha se puede compartir y el botón "atrás" del celular la cierra.
+// Con la isla 3D (.games-stage[data-island]) la ficha va al costado del juego, sin
+// tapar la página; sin 3D, es un modal que sale de la tarjeta. La isla pide abrir
+// o cerrar con el evento "games:pick" y se entera de los cambios con "games:change".
 (function gameDialogs() {
   const root = document.getElementById("catalog-root");
   if (!root || !window.HTMLDialogElement) return;
+  const stage = root.closest(".games-stage");
+  const hasIsland = () => stage.dataset.island !== undefined;
   const dialogs = [...root.querySelectorAll(".game-dialog")];
 
   const cards = [...root.querySelectorAll(".game-card-link")];
@@ -12,6 +17,23 @@
   // La ficha crece desde la tarjeta tocada y al cerrar vuelve a ella.
   const animate = (dialog, reverse) => {
     if (reducedMotion.matches) return null;
+    if (hasIsland()) {
+      const side = matchMedia("(max-width: 760px)").matches ? "0, 40px" : "40px, 0";
+      return [
+        dialog.animate(
+          [
+            { transform: `translate(${side})`, opacity: 0 },
+            { transform: "none", opacity: 1 },
+          ],
+          {
+            duration: reverse ? 200 : 380,
+            easing: reverse ? "ease-in" : "cubic-bezier(0.3, 0, 0.1, 1)",
+            direction: reverse ? "reverse" : "normal",
+            fill: "both",
+          },
+        ),
+      ];
+    }
     const card = cards.find((c) => c.hash === `#${dialog.id}`);
     const from = card.getBoundingClientRect();
     const to = dialog.getBoundingClientRect();
@@ -53,7 +75,8 @@
       return;
     }
     if (dialog.open) return;
-    dialog.showModal();
+    if (hasIsland()) dialog.show();
+    else dialog.showModal();
     animate(dialog, false)?.forEach((a) => {
       a.onfinish = () => a.cancel();
     });
@@ -79,8 +102,25 @@
     });
     if (target) openDialog(target);
     // El gutter evita que al bloquear el scroll cambie el ancho de la página.
-    document.documentElement.style.scrollbarGutter = target ? "stable" : "";
-    document.body.style.overflow = target ? "hidden" : "";
+    const locked = target && !hasIsland();
+    document.documentElement.style.scrollbarGutter = locked ? "stable" : "";
+    document.body.style.overflow = locked ? "hidden" : "";
+    document.dispatchEvent(
+      new CustomEvent("games:change", { detail: target ? target.id.replace("juego-", "") : null }),
+    );
+  };
+
+  const open = (hash) => {
+    if (hasIsland()) {
+      // Con la ficha al costado la página se puede scrollear: al cerrar con
+      // "atrás" tiene que quedar donde está, no volver a donde se abrió.
+      history.scrollRestoration = "manual";
+      stage.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
+    }
+    // De un juego a otro no se suman pasos: "atrás" siempre cierra la ficha.
+    if (dialogs.some((d) => `#${d.id}` === location.hash)) history.replaceState(history.state, "", hash);
+    else history.pushState({ gameDialog: true }, "", hash);
+    sync();
   };
 
   const dismiss = () => {
@@ -99,8 +139,7 @@
     if (card) {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      history.pushState({ gameDialog: true }, "", card.hash);
-      sync();
+      open(card.hash);
       return;
     }
     const step = e.target.closest("[data-gallery-step]");
@@ -115,6 +154,15 @@
     // El fondo oscuro es parte del <dialog>: un click ahí llega con el propio
     // dialog como target.
     if (e.target.closest("[data-dialog-close]") || e.target.matches(".game-dialog")) dismiss();
+  });
+
+  document.addEventListener("games:pick", (e) => {
+    if (e.detail) open(`#juego-${e.detail}`);
+    else if (dialogs.some((d) => d.open)) dismiss();
+  });
+  // Un <dialog> que no es modal no se cierra solo con Escape.
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && hasIsland() && dialogs.some((d) => d.open)) dismiss();
   });
 
   dialogs.forEach((dialog) => {
@@ -141,7 +189,11 @@
     update();
   });
 
-  addEventListener("popstate", sync);
+  addEventListener("popstate", () => {
+    sync();
+    // Recién después de que el navegador decidió no mover el scroll.
+    setTimeout(() => (history.scrollRestoration = "auto"));
+  });
   addEventListener("hashchange", sync);
 
   // Link directo a una ficha: se espera a que termine la pantalla de carga y se
@@ -149,7 +201,8 @@
   const card = cards.find((c) => location.hash && c.hash === location.hash);
   if (!card) return;
   const openDirect = () => {
-    card.scrollIntoView({ block: "center", behavior: "instant" });
+    if (hasIsland()) stage.scrollIntoView({ block: "start", behavior: "instant" });
+    else card.scrollIntoView({ block: "center", behavior: "instant" });
     sync();
   };
   if (!document.body.classList.contains("is-loading")) return openDirect();
