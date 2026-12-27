@@ -38,6 +38,8 @@ type Options = {
   onPick: (gameId: string | null) => void;
   /** Tocaron el piso de la isla de una categoría. */
   onPickCategory: (category: CategoryId) => void;
+  /** En el celular: 1 si deslizaron hacia lo que sigue, -1 hacia lo anterior. */
+  onSwipe: (step: 1 | -1) => void;
   onHover: (gameId: string | null) => void;
   onLost: () => void;
 };
@@ -47,6 +49,9 @@ const HOME_POLAR = 1.13;
 /** En vertical sobra alto: mirando más desde arriba los juegos se ven más grandes. */
 const HOME_POLAR_TALL = 0.86;
 const PAD_HEIGHT = 0.12;
+/** Hasta este ancho las islas se ven de a una: deslizar pasa a la de al lado en vez de girar. */
+const PHONE_WIDTH = 760;
+const SWIPE = 40;
 
 const toneOf = (spot: Spot) => TONES[CATEGORY_TONES[spot.game.category]];
 
@@ -257,6 +262,7 @@ export async function createIslandScene(options: Options) {
     let view: IslandView = null;
     let moved = false;
 
+    const isPhone = () => host.clientWidth <= PHONE_WIDTH;
     const poseFor = (next: IslandView): Pose => {
       if (!next) return home();
       const group = places
@@ -264,7 +270,7 @@ export async function createIslandScene(options: Options) {
         .map(({ spot, home }) => ({ spot, home, at: new THREE.Vector3(home.x + spot.x, home.y, home.z + spot.z) }));
       if (!group.length) return home();
       const center = group.reduce((sum, { at }) => sum.add(at), new THREE.Vector3()).divideScalar(group.length);
-      const spread = Math.max(...group.map(({ at }) => at.distanceTo(center))) + 1.7;
+      const spread = Math.max(...group.map(({ at }) => at.distanceTo(center))) + ("category" in next && isPhone() ? 1.3 : 1.7);
       const facing = "game" in next ? group[0].spot.facing : group[0].home.facing;
       const frame = options.frame(next, host.clientWidth, host.clientHeight);
       const { wide, tall } = reach(frame);
@@ -286,6 +292,7 @@ export async function createIslandScene(options: Options) {
       camera.aspect = width / height;
       camera.setViewOffset(width, height, -shift.x, -shift.y, width, height);
       const full = home().distance;
+      controls.enableRotate = !isPhone();
       controls.minDistance = 5;
       controls.maxDistance = full * 1.15;
       if (!moved) {
@@ -325,7 +332,9 @@ export async function createIslandScene(options: Options) {
       const start = pressed;
       pressed = null;
       if (start?.id !== event.pointerId) return;
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 7) return;
+      const [dx, dy] = [event.clientX - start.x, event.clientY - start.y];
+      if (isPhone() && Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 1.4) return options.onSwipe(dx < 0 ? 1 : -1);
+      if (Math.hypot(dx, dy) >= 7) return;
       const { game, category } = targetAt(event);
       if (category) options.onPickCategory(category);
       else options.onPick(game ?? null);

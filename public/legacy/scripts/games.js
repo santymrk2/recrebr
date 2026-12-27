@@ -18,7 +18,7 @@
   const animate = (dialog, reverse) => {
     if (reducedMotion.matches) return null;
     if (hasIsland()) {
-      const side = matchMedia("(max-width: 760px)").matches ? "0, 40px" : "40px, 0";
+      const side = matchMedia("(max-width: 760px)").matches ? "0, 100%" : "40px, 0";
       return [
         dialog.animate(
           [

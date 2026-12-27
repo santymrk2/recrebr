@@ -14,6 +14,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   La isla se arma durante la pantalla de carga (`loader.js` la espera hasta 6 s)
   y arranca detrás de la página, en `#isla-fondo`: grande, gris y muy tenue. Con
   el scroll va a su sección y toma color (`travel`, en `scene.ts`).
+  Hasta 760 px de ancho las islas se ven de a una (`IslandPager.tsx`): se pasa de
+  una a otra deslizando, y la ficha sube desde abajo.
 - `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
   juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo

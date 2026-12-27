@@ -11,6 +11,13 @@
   cursor: grabbing;
 }
 
+.pager {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  z-index: 1;
+}
 .chips {
   position: absolute;
   top: 0;
