@@ -1,20 +1,23 @@
 .pager {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
+  margin: 0 12px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
 }
 .pager button {
   display: grid;
   flex: none;
   place-items: center;
-  width: 48px;
+  width: 44px;
   height: 48px;
   padding: 0 0 5px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--card);
+  border: 0;
+  border-radius: 999px;
+  background: none;
   color: var(--text);
   font: inherit;
   font-size: 1.9rem;
@@ -32,15 +35,12 @@
   align-content: center;
   gap: 7px;
   min-width: 0;
-  min-height: 58px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
+  min-height: 56px;
   border-radius: 999px;
-  background: var(--card);
 }
 .name {
   color: var(--text);
-  font-size: clamp(0.95rem, 4.4vw, 1.12rem);
+  font-size: clamp(0.88rem, 4.1vw, 1.12rem);
   white-space: nowrap;
   font-weight: 700;
   line-height: 1.15;

@@ -18,7 +18,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   que nada se corte contra sus bordes; al pasar a la sección siguiente se apagan.
   Hasta 760 px de ancho las islas se ven de a una (`IslandPager.tsx`): se pasa de
   una a otra deslizando, y la ficha sube desde abajo.
-  Al llegar, la sección queda fija en la pantalla mientras se scrollea 75svh más.
+  En la página son una vista previa: "Ver juegos" las abre a pantalla completa
+  (`#islas`, en `scripts/games.js`), y ahí se elige isla y juego.
 - `src/app/jugar/[juego]`: los juegos que se pueden jugar (`src/lib/playable.ts`).
   La ficha de cada uno suma el botón "Jugar". En `src/components/play`, cada juego
   tiene sus reglas sin 3D (`*Rules.ts`, con tests) y su escena, que reusa los

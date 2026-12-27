@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CategoryId } from "@/lib/config/types";
 import type { IslandGame } from "./layout";
@@ -12,13 +12,16 @@ import styles from "./HomeIsland.module.css";
 /** Avisa a la pantalla de carga de la home (loader.js) que ya no espere a la isla. */
 const settle = () => dispatchEvent(new Event("island:settled"));
 
+/** Vuelve un paso: cierra la ficha abierta o, si no hay, sale a la página. Lo maneja games.js. */
+const goBack = () => document.dispatchEvent(new Event("games:back"));
+
 /** Pide abrir la ficha de un juego, o cerrar la abierta. La maneja games.js. */
 const pick = (game: string | null) => document.dispatchEvent(new CustomEvent("games:pick", { detail: game }));
 
 /** Lo que queda libre debajo de las categorías y, con una ficha abierta, a su lado o arriba de ella. */
 function freeSpace(view: IslandView, width: number, height: number): Frame {
   const stage = document.querySelector(".games-stage")!;
-  // Los márgenes del CSS: las categorías arriba y, en el celular, el menú abajo.
+  // Los márgenes del CSS: a pantalla completa, los botones van arriba.
   const { paddingTop, paddingBottom } = getComputedStyle(stage);
   const top = parseFloat(paddingTop);
   const card = view && "game" in view ? document.getElementById(`juego-${view.game}`) : null;
@@ -31,7 +34,10 @@ function freeSpace(view: IslandView, width: number, height: number): Frame {
   return { shiftX: (right - width) / 2, shiftY: (top + bottom - height) / 2, width: right, height: bottom - top };
 }
 
-/** Las islas de la sección "Juegos" de la home, que viene en el markup legado: una por categoría. */
+/**
+ * Las islas de la sección "Juegos" de la home, que viene en el markup legado: una por
+ * categoría. En la página son una vista previa; se usan a pantalla completa (#islas).
+ */
 export function HomeIsland({ games }: { games: IslandGame[] }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -44,6 +50,8 @@ export function HomeIsland({ games }: { games: IslandGame[] }) {
     pick(null);
     setRoot(null);
     document.querySelector(".games-stage")?.removeAttribute("data-island");
+    // Si estaba a pantalla completa, games.js vuelve a la página.
+    dispatchEvent(new Event("hashchange"));
     (window as { ScrollTrigger?: { refresh: () => void } }).ScrollTrigger?.refresh();
   };
   return root && createPortal(<Island root={root} games={games} onUnavailable={showCards} />, root);
@@ -54,6 +62,8 @@ type IslandProps = { root: HTMLElement; games: IslandGame[]; onUnavailable: () =
 function Island({ root, games, onUnavailable }: IslandProps) {
   const [visible, setVisible] = useState(false);
   const [selected, setCategory] = useState<CategoryId | null>(null);
+  const [viewing, setViewing] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
   const isPhone = useIsPhone();
   const ids = categoriesOf(games).map(({ id }) => id);
   // En el celular siempre hay una isla elegida: todas juntas se ven muy chicas.
@@ -101,6 +111,22 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   }, []);
 
   useEffect(() => {
+    const onView = (event: Event) => {
+      scene.current?.glide();
+      setViewing((event as CustomEvent<boolean>).detail);
+    };
+    document.addEventListener("games:view", onView);
+    setViewing(document.body.classList.contains("islands-open"));
+    return () => document.removeEventListener("games:view", onView);
+  }, [scene]);
+
+  useEffect(() => {
+    if (!viewing) return;
+    back.current?.focus({ preventScroll: true });
+    return () => document.querySelector<HTMLElement>(".games-open")?.focus({ preventScroll: true });
+  }, [viewing]);
+
+  useEffect(() => {
     if (ready) settle();
   }, [ready]);
 
@@ -109,10 +135,11 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   }, [ready, visible, scene]);
 
   useEffect(() => {
-    // Al llegar a la sección se van las letras fijadas arriba (ver el CSS).
+    // En la sección se van las letras fijadas arriba (ver el CSS). La franja que se mira
+    // tiene alto: con una línea justa, Safari puede no avisar nunca.
     const middle = new IntersectionObserver(
       ([entry]) => document.body.classList.toggle("at-islands", entry.isIntersecting),
-      { rootMargin: "-40% 0px -60% 0px" },
+      { rootMargin: "-40% 0px -50% 0px" },
     );
     middle.observe(root.closest("section")!);
     return () => {
@@ -128,8 +155,8 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   }, [picked, isPhone, games]);
 
   const view = useMemo<IslandView>(
-    () => (picked ? { game: picked } : category ? { category } : null),
-    [picked, category],
+    () => (!viewing ? null : picked ? { game: picked } : category ? { category } : null),
+    [viewing, picked, category],
   );
   useEffect(() => {
     if (ready) scene.current?.look(view);
@@ -151,11 +178,21 @@ function Island({ root, games, onUnavailable }: IslandProps) {
           </span>
         </div>
       )}
-      {isPhone && category ? (
+      {/* El botón accesible es "Ver juegos", arriba. */}
+      {!viewing && <a className={styles.open} href="#islas" tabIndex={-1} aria-hidden="true" />}
+      {viewing && (
+        <button ref={back} type="button" className={styles.back} aria-label="Volver" onClick={goBack}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 12H5m6-6-6 6 6 6" />
+          </svg>
+        </button>
+      )}
+      {viewing && isPhone && category && (
         <div className={styles.pager}>
           <IslandPager games={games} category={category} onChange={show} />
         </div>
-      ) : (
+      )}
+      {viewing && !isPhone && (
         <div className={styles.chips} role="group" aria-label="Categorías">
           <button type="button" aria-pressed={!category} onClick={() => show(null)}>
             Todos
@@ -177,9 +214,9 @@ function Island({ root, games, onUnavailable }: IslandProps) {
       <IslandLabels
         games={games}
         elements={labels}
-        category={picked ? null : category}
+        category={picked || !viewing ? null : category}
         picked={null}
-        hovered={hovered === picked ? null : hovered}
+        hovered={hovered === picked || !viewing ? null : hovered}
         onPick={pick}
       />
     </div>
