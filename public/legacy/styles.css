@@ -274,7 +274,7 @@
       }
       .bottom-nav a.active {
         background: var(--orange);
-        color: var(--text);
+        color: #fff;
       }
 
       .quote-pill {
@@ -303,24 +303,28 @@
       }
       .hud .quote-pill {
         position: relative;
+        color: #fff;
         transition:
           background-color 180ms ease,
           opacity 0.35s ease,
           transform 0.35s ease,
           visibility 0.35s ease;
       }
-      /* Ondas que salen del botón. Se frenan al apuntarlo o enfocarlo. */
+      /* Ondas finas, como el borde del menú; llegan justo hasta él (gap de 8px).
+         Se frenan al apuntar o enfocar el botón. */
       .hud .quote-pill::before,
       .hud .quote-pill::after {
         content: "";
         position: absolute;
         inset: 0;
-        border-radius: inherit;
+        border: 1px solid var(--orange);
+        border-radius: 999px;
+        opacity: 0;
         pointer-events: none;
-        animation: quote-wave 2.8s ease-out infinite;
+        animation: quote-wave 4s ease-out infinite;
       }
       .hud .quote-pill::after {
-        animation-delay: 0.6s;
+        animation-delay: 0.9s;
       }
       .hud .quote-pill:is(:hover, :focus-visible, .is-hidden)::before,
       .hud .quote-pill:is(:hover, :focus-visible, .is-hidden)::after {
@@ -328,11 +332,13 @@
       }
       @keyframes quote-wave {
         from {
-          box-shadow: 0 0 0 0 color-mix(in srgb, var(--orange) 55%, transparent);
+          inset: 0;
+          opacity: 0.6;
         }
-        70%,
+        60%,
         to {
-          box-shadow: 0 0 0 16px color-mix(in srgb, var(--orange) 0%, transparent);
+          inset: -8px;
+          opacity: 0;
         }
       }
       @media (prefers-reduced-motion: reduce) {
