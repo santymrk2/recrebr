@@ -121,6 +121,7 @@
   margin-right: auto;
 }
 .island .chips button {
+  border-radius: var(--shape-m);
   padding: 0 13px;
 }
 .island .chip {

@@ -639,7 +639,6 @@
         margin: 0;
       }
       .story-text .story-lead {
-        margin-bottom: 1rem;
         font-size: clamp(1.2rem, 2vw, 1.4rem);
         line-height: 1.5;
       }

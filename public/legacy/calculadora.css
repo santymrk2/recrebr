@@ -69,13 +69,6 @@ html:has(.cz) {
 .cz-brand img {
   display: block;
 }
-/* En pantallas muy angostas, lugar para "Presupuesto" en los pasos. */
-@media (max-width: 350px) {
-  .cz-brand img {
-    width: auto;
-    height: 26px;
-  }
-}
 .cz-stepper {
   display: flex;
   gap: 18px;
