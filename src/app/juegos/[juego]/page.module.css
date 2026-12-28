@@ -2,7 +2,7 @@
    de .wrap, que se carga después. */
 main.main {
   --gap: 24px;
-  padding-block: 12px 80px;
+  padding-block: 18px 80px;
 }
 .main section {
   min-width: 0;
@@ -14,18 +14,32 @@ main.main {
   padding: 0;
   list-style: none;
 }
+/* El mismo botón de volver del mundito (HomeIsland), con el nombre al lado. */
 .back {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-bottom: 8px;
-  color: var(--text-soft);
-  font-weight: 600;
+  gap: 12px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  color: var(--text);
+  font-weight: 700;
   text-decoration: none;
 }
-.back:hover {
-  color: var(--text);
+.backIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+}
+.back:hover .backIcon {
+  background: var(--ink);
+}
+.back:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
 }
 .game,
 .rest {
@@ -271,7 +285,7 @@ main.main {
 }
 @media (max-width: 760px) {
   main.main {
-    padding-top: 4px;
+    padding-top: 14px;
   }
   .game,
   .rest {

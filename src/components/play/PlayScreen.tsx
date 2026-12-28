@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BackIcon } from "@/components/quote/icons";
 import type { PlayableId } from "@/lib/playable";
 import { trackGame } from "@/lib/trackGame";
 import type { Action, CreateGame, PlayableGame } from "./stage";
@@ -241,9 +242,7 @@ export function PlayScreen({ id, name, exitTo }: Props) {
 
       <div className={styles.top}>
         <a className={styles.exit} href={exitTo} onClick={exit} aria-label="Volver">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M19 12H5M11 6l-6 6 6 6" />
-          </svg>
+          <BackIcon />
         </a>
         {playing && hud && (
           <div className={styles.hud}>

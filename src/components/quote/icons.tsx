@@ -57,6 +57,13 @@ export function CategoryIcon({ id, size }: { id: CategoryId; size?: number }) {
   return <Svg size={size}>{categoryPaths[id]}</Svg>;
 }
 
+/** La flecha de volver, la misma en todo el sitio. */
+export const BackIcon = ({ size = 24 }: { size?: number }) => (
+  <Svg size={size} width={2.4}>
+    <path d="M19 12H5m6-6-6 6 6 6" />
+  </Svg>
+);
+
 export const SearchIcon = () => (
   <Svg>
     <circle cx="11" cy="11" r="7" />

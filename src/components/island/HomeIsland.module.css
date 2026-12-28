@@ -38,15 +38,6 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
-.back svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .pager {
   position: absolute;
   top: calc(12px + env(safe-area-inset-top));

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackIcon } from "@/components/quote/icons";
 import { adminPath } from "@/lib/adminPath.server";
 import { requireAdmin } from "@/lib/auth";
 import { formatDays, formatLongDay } from "@/lib/calendar";
@@ -22,7 +23,7 @@ export default async function QuotePage({ params }: { params: { id: string } }) 
   );
   return (
     <>
-      <p><Link href={adminPath("/presupuestos")}>← Presupuestos</Link></p>
+      <p><Link className="adm-back" href={adminPath("/presupuestos")}><BackIcon size={20} /> Presupuestos</Link></p>
       <div className="adm-head">
         <div>
           <h1>{quote.customerName}</h1>
