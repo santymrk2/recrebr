@@ -32,6 +32,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   modelos y materiales de la isla. El 3D se descarga recién al entrar a jugar.
 - `src/app/admin`: el panel. Presupuestos (cada pedido se sigue como una venta),
   juegos, precios y traslado. Cada página y cada acción llama a `requireAdmin()`.
+- `src/lib/config/initialReels.ts`: los reels de cada juego hasta que se guardan los
+  juegos en el panel; desde ahí vale lo del panel.
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
   guardado o, si no hay nada, los valores de `defaults.ts`.
 - `src/lib/quotes`: los pedidos. El servidor recalcula los precios al guardar.

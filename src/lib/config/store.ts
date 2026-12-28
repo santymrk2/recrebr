@@ -3,6 +3,7 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { hasDatabase, now, query } from "@/lib/db";
 import { cleanReelUrl } from "@/lib/instagram";
 import { defaultConfig } from "./defaults";
+import { withInitialReels } from "./initialReels";
 import type { GameConfig, SiteConfig } from "./types";
 
 const TAG = "site-config";
@@ -19,7 +20,7 @@ const readStored = unstable_cache(
 /** Antes cada juego guardaba un solo link: si es un reel, pasa a ser el primero. */
 function withReels({ instagramUrl, ...game }: GameConfig & { instagramUrl?: string }): GameConfig {
   const reel = cleanReelUrl(instagramUrl ?? "");
-  return reel && !game.reels ? { ...game, reels: [reel] } : game;
+  return withInitialReels(reel && !game.reels ? { ...game, reels: [reel] } : game);
 }
 
 /**

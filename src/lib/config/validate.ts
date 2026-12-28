@@ -95,7 +95,8 @@ export function parseGames(input: unknown): GameConfig[] {
       tone,
       ...(photo ? { photo } : {}),
       ...(gallery.length ? { gallery } : {}),
-      ...(reels.length ? { reels } : {}),
+      // También vacía: así se sabe que se quitaron y no vuelven los iniciales.
+      reels,
       ...(description ? { description } : {}),
       category,
       inCatalog: row.inCatalog === true,
