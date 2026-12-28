@@ -20,7 +20,7 @@ main.main {
   align-items: center;
   gap: 12px;
   margin-bottom: 14px;
-  border-radius: 999px;
+  border-radius: var(--shape-m);
   color: var(--text);
   font-weight: 700;
   text-decoration: none;
@@ -30,7 +30,7 @@ main.main {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--shape-m);
   background: var(--orange);
   color: #fff;
 }

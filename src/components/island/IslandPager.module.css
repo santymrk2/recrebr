@@ -5,7 +5,7 @@
   margin: 0 12px;
   padding: 0 4px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--shape-m);
   background: var(--card);
 }
 .pager button {
@@ -13,15 +13,12 @@
   flex: none;
   place-items: center;
   width: 44px;
-  height: 48px;
-  padding: 0 0 5px;
+  height: 46px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--shape-s);
   background: none;
   color: var(--text);
-  font: inherit;
-  font-size: 1.9rem;
-  line-height: 1;
   cursor: pointer;
 }
 .pager button:active {
@@ -33,18 +30,26 @@
   flex: 1;
   justify-items: center;
   align-content: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  min-height: 56px;
-  border-radius: 999px;
+  /* Con el borde, 48 px: lo mismo que el botón de volver. */
+  min-height: 46px;
+  border-radius: var(--shape-s);
 }
 .name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   color: var(--text);
   font-size: clamp(0.88rem, 4.1vw, 1.12rem);
   white-space: nowrap;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
+}
+.name svg {
+  flex: none;
+  color: var(--ink);
 }
 .dots {
   display: flex;
@@ -75,6 +80,19 @@
 .current:has(select:focus-visible) {
   outline: 3px solid var(--ink);
   outline-offset: 1px;
+}
+/* En los celulares más angostos, que el nombre más largo no pise las flechas. */
+@media (max-width: 350px) {
+  .pager {
+    padding: 0;
+  }
+  .pager button {
+    width: 40px;
+  }
+  .name {
+    gap: 3px;
+    font-size: 0.76rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .dots i {
