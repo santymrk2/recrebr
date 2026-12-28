@@ -221,7 +221,7 @@
       .hud > * {
         pointer-events: auto;
       }
-      /* En el footer se va el menú; el botón de presupuesto queda siempre. */
+      /* En el footer se va el menú; el botón de presupuesto queda, centrado. */
       .bottom-nav.is-hidden {
         opacity: 0;
         visibility: hidden;
@@ -296,6 +296,27 @@
       .quote-pill:focus-visible {
         outline: 3px solid var(--ink);
         outline-offset: 3px;
+      }
+      /* El menú oculto sigue ocupando su lugar: en el footer el botón se corre
+         al centro de .hud (left es % de .hud; translateX, % del botón). */
+      @media (min-width: 721px) {
+        .hud .quote-pill {
+          position: relative;
+          left: 0;
+          transition:
+            background-color 180ms ease,
+            left 0.35s ease,
+            transform 0.35s ease;
+        }
+        .bottom-nav.is-hidden ~ .quote-pill {
+          left: -50%;
+          transform: translateX(50%);
+        }
+      }
+      @media (min-width: 721px) and (prefers-reduced-motion: reduce) {
+        .hud .quote-pill {
+          transition: none;
+        }
       }
 
       /* ================= Menú hamburguesa (móvil) ================= */
