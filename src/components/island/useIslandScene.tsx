@@ -50,7 +50,7 @@ export function useIslandScene(options: Options) {
       const allowed = Math.min((now - startedAt) / MIN_LOADER_MS, 1);
       const goal = Math.min(real, allowed);
       shown = goal === 1 && shown > 0.985 ? 1 : shown + (goal - shown) * 0.16;
-      // En la home la espera la cubre la pantalla de carga: ni bien está, se muestra.
+      // En la home se arma de fondo mientras se lee la portada: ni bien está, se muestra.
       if (latest.current.backdrop && built) shown = 1;
       if (percent.current) percent.current.textContent = String(Math.round(shown * 100));
       if (shown === 1 && built) {

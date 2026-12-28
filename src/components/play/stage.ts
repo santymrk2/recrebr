@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { Kit, paletteFor } from "@/components/island/kit";
+import { Kit, paletteFor, type Vec } from "@/components/island/kit";
+import { lightScene } from "@/components/island/look";
 import { createMaterials } from "@/components/island/materials";
 import { seededRandom } from "@/components/island/random";
+import { plantTree } from "@/components/island/terrain";
 
 /** Lo que cada juego le cuenta a la pantalla. */
 export type GameEvents = {
@@ -49,25 +50,13 @@ export type Stage = ReturnType<typeof createStage>;
 export function createStage(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
   const canvas = renderer.domElement;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
   scene.add(camera);
   const materials = createMaterials();
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.42;
-  pmrem.dispose();
-  scene.add(new THREE.HemisphereLight("#ffffff", "#e8c9a0", 0.5));
-  const sun = new THREE.DirectionalLight("#fff4e2", 1.6);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 0.05;
-  sun.shadow.bias = -0.0006;
-  sun.shadow.radius = 4;
-  scene.add(sun, sun.target);
+  const sun = lightScene(renderer, scene);
 
   const cleanups: (() => void)[] = [];
   let game: PlayableGame | null = null;
@@ -157,23 +146,24 @@ export function createStage(host: HTMLElement) {
 }
 
 export function tree(k: Kit, x: number, z: number, scale: number) {
-  k.at([x, 0, z], 0, scale, () => {
-    k.limb([0, 0, 0], [0, 0.6, 0], 0.08, "#8a5a34");
-    k.ball(0.42, "#4fae5b", [0, 0.95, 0]);
-    k.ball(0.31, "#6cc36a", [0.19, 1.27, 0.08]);
+  k.at([x, 0, z], x, scale * 1.55, () => {
+    plantTree(k, x);
   });
 }
 
 export function cloud(k: Kit, seed: number) {
   const random = seededRandom(seed);
   for (let puff = 0; puff < 5; puff++) {
-    k.ball(0.5 + random() * 0.45, "#ffffff", [(puff - 2) * 0.6, random() * 0.3, random() * 0.5], [1, 0.72, 1]);
+    const position: Vec = [(puff - 2) * 0.6, random() * 0.3, random() * 0.5];
+    k.soft(() => k.ball(0.5 + random() * 0.45, "#ffffff", position, [1, 0.72, 1]));
   }
 }
 
 /** Bloque de pasto con tierra abajo, como un pedazo de la isla. La tapa queda en y = 0. */
 export function turf(k: Kit, width: number, depth: number, x = 0, z = 0) {
-  k.box([width, 0.5, depth], "#9ccb5c", [x, -0.25, z], undefined, 0.2);
-  k.box([width - 0.4, 1.1, depth - 0.3], "#c98a4e", [x, -0.95, z], undefined, 0.2);
-  k.box([width - 1.4, 0.9, depth - 0.9], "#99603a", [x, -1.8, z], undefined, 0.3);
+  k.soft(() => {
+    k.box([width, 0.5, depth], "#9ccb5c", [x, -0.25, z], undefined, 0.2);
+    k.box([width - 0.4, 1.1, depth - 0.3], "#c98a4e", [x, -0.95, z], undefined, 0.2);
+    k.box([width - 1.4, 0.9, depth - 0.9], "#99603a", [x, -1.8, z], undefined, 0.3);
+  });
 }

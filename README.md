@@ -78,8 +78,10 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,
   redes, JSON-LD de LocalBusiness). Se cambian ahí.
 - `src/app/opengraph-image.tsx` / `icon.tsx`: preview al compartir y favicon.
-- `public/legacy/scripts/hero3d.js`: letras 3D (Three.js + Rapier) y la mano
-  que enseña a arrastrarlas.
+- `src/components/letters/`: letras 3D de la portada (`letters.js`, con su física
+  en `bodies.js`), la mano que enseña a arrastrarlas y los íconos 3D (`icons.js`).
+- `src/components/island/`: las islas de juegos. `models.ts` arma cada juego y
+  `acts.ts` dice qué hace cuando lo tocan.
 
 ## Local
 

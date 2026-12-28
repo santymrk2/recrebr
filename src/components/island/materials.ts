@@ -58,6 +58,26 @@ const waterLight = () =>
     context.putImageData(image, 0, 0);
   });
 
+/** Lo que cada vértice sabe además del color: cuánto brilla (`matte`) y si está en un rincón (`crease`). */
+function addSurface(material: THREE.MeshPhysicalMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float matte;\nattribute float crease;\nvarying vec2 vSurface;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSurface = vec2(matte, crease);");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vSurface;")
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vec3(0.44, 0.38, 0.46), smoothstep(0.08, 0.95, vSurface.y));",
+      )
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.85, vSurface.x);")
+      .replace(
+        "#include <lights_physical_fragment>",
+        "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= (1.0 - vSurface.x) * (1.0 - vSurface.y);\n#endif",
+      );
+  };
+}
+
 export function createMaterials() {
   const water = waterLight();
   const materials: Record<Finish, THREE.MeshPhysicalMaterial> = {
@@ -70,6 +90,7 @@ export function createMaterials() {
     wood: new THREE.MeshPhysicalMaterial({ vertexColors: true, map: woodGrain(), roughness: 0.62 }),
     water: new THREE.MeshPhysicalMaterial({ vertexColors: true, map: water, roughness: 0.12, clearcoat: 0.6 }),
   };
+  for (const finish of ["solid", "wood", "water"] as const) addSurface(materials[finish]);
   return {
     ...materials,
     update(time: number) {
