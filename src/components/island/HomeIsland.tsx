@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CategoryId } from "@/lib/config/types";
+import { trackGame } from "@/lib/trackGame";
 import type { IslandGame } from "./layout";
 import { IslandPager, neighbor, useIsPhone } from "./IslandPager";
 import type { Frame, IslandView } from "./scene";
@@ -74,12 +75,16 @@ function Island({ root, games, onUnavailable }: IslandProps) {
     setCategory(next);
     if (picked) pick(null);
   };
+  const touch = (game: string) => {
+    trackGame("toque", game);
+    pick(game);
+  };
   const { host, percent, labels, scene, ready } = useIslandScene({
     games,
     backdrop: document.getElementById("isla-fondo")!,
     frame: freeSpace,
     // Tocar el cielo vuelve un paso: cierra la ficha o muestra todas las islas.
-    onPick: (game) => (game || picked ? pick(game) : show(null)),
+    onPick: (game) => (game ? touch(game) : picked ? pick(null) : show(null)),
     onPickCategory: show,
     onSwipe: (step) => {
       if (picked) {
@@ -217,7 +222,7 @@ function Island({ root, games, onUnavailable }: IslandProps) {
         category={picked || !viewing ? null : category}
         picked={null}
         hovered={hovered === picked || !viewing ? null : hovered}
-        onPick={pick}
+        onPick={touch}
       />
     </div>
   );
