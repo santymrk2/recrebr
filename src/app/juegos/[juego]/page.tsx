@@ -6,6 +6,7 @@ import { BrandLink } from "@/components/quote/BrandLink";
 import { CategoryIcon } from "@/components/quote/icons";
 import { getConfig } from "@/lib/config/store";
 import { TONES, type GameConfig } from "@/lib/config/types";
+import { pictureOf } from "@/lib/gamePicture";
 import { gameUrl, isPublished, relatedGames } from "@/lib/gamePage";
 import { formatPrice } from "@/lib/format";
 import { reelsOf } from "@/lib/instagram";
@@ -48,15 +49,47 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function GamePhoto({ game, eager = false }: { game: GameConfig; eager?: boolean }) {
+  const picture = pictureOf(game);
   return (
-    <div className={styles.photo} style={{ "--tone": TONES[game.tone] } as React.CSSProperties}>
-      {game.photo ? (
+    <div className={styles.photo} data-model={picture?.isModel} style={{ "--tone": TONES[game.tone] } as React.CSSProperties}>
+      {picture ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={game.photo.src} alt={game.photo.alt} width={1200} height={800} loading={eager ? "eager" : "lazy"} />
+        <img src={picture.src} alt={picture.alt} width={1200} height={800} loading={eager ? "eager" : "lazy"} />
       ) : (
         <CategoryIcon id={game.category} size={eager ? 72 : 40} />
       )}
     </div>
+  );
+}
+
+function Price({ modes }: Pick<GameConfig, "modes">) {
+  if (!modes.length) return <p className={styles.price}>Precio a cotizar</p>;
+  if (modes.length === 1) {
+    const [{ pricePerHour, description }] = modes;
+    return (
+      <>
+        <p className={styles.price}>
+          {formatPrice(pricePerHour)} <small>por hora</small>
+        </p>
+        {description && <p className={styles.includes}>{description}</p>}
+      </>
+    );
+  }
+  return (
+    <>
+      <h2 className={styles.subtitle}>Precio por hora</h2>
+      <dl className={styles.prices}>
+        {modes.map((mode) => (
+          <div key={mode.name}>
+            <dt>
+              {mode.name}
+              {mode.description && <small>{mode.description}</small>}
+            </dt>
+            <dd>{formatPrice(mode.pricePerHour)}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
@@ -88,65 +121,51 @@ export default async function GamePage({ params }: Props) {
               <h1 className="cz-title display">{game.name}</h1>
               <p className={styles.tagline}>{game.tagline}</p>
               {game.detail && <p className={styles.detail}>{game.detail}</p>}
-              {game.description && <p className={styles.description}>{game.description}</p>}
-              <h2 className={styles.subtitle}>{game.modes.length ? "Precio por hora" : "Precio"}</h2>
-              {game.modes.length ? (
-                <dl className={styles.prices}>
-                  {game.modes.map((mode) => (
-                    <div key={mode.name}>
-                      <dt>
-                        {mode.name}
-                        {mode.description && <small>{mode.description}</small>}
-                      </dt>
-                      <dd>{formatPrice(mode.pricePerHour)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p className={styles.detail}>A cotizar según tu evento.</p>
-              )}
-              <div className={styles.actions}>
+              <div className={styles.box}>
+                <Price modes={game.modes} />
                 <a className="cz-btn" href={game.inCalculator ? `/calculadora?juego=${game.id}` : "/calculadora"}>
                   Calculá tu presupuesto
                 </a>
                 {isPlayable(game.id) && <a className="cz-btn cz-btn-line" href={playUrl(game.id)}>Jugar</a>}
               </div>
             </div>
+            <div className={styles.more}>
+              {game.description && <p className={styles.description}>{game.description}</p>}
+              {!!game.gallery?.length && (
+                <section className={styles.section} aria-labelledby="fotos">
+                  <h2 id="fotos" className={styles.heading}>Fotos</h2>
+                  <ul className={styles.gallery}>
+                    {game.gallery.map((photo) => (
+                      <li key={photo.src}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.src} alt={photo.alt} width={1200} height={800} loading="lazy" />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {reels.length > 0 && (
+                <section className={styles.section} aria-labelledby="reels">
+                  <h2 id="reels" className={styles.heading}>Reels</h2>
+                  <ul className={styles.reels}>
+                    {reels.map((url, index) => (
+                      <li key={url}>
+                        <iframe
+                          src={`${url}embed/`}
+                          title={`Reel ${index + 1} de ${game.name} en Instagram`}
+                          loading="lazy"
+                          allow="encrypted-media; picture-in-picture"
+                          scrolling="no"
+                          allowFullScreen
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           </div>
-
-          {!!game.gallery?.length && (
-            <section className={styles.section} aria-labelledby="fotos">
-              <h2 id="fotos" className={styles.heading}>Fotos</h2>
-              <ul className={styles.gallery}>
-                {game.gallery.map((photo) => (
-                  <li key={photo.src}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.src} alt={photo.alt} width={1200} height={800} loading="lazy" />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {reels.length > 0 && (
-            <section className={styles.section} aria-labelledby="reels">
-              <h2 id="reels" className={styles.heading}>Reels</h2>
-              <ul className={styles.reels}>
-                {reels.map((url, index) => (
-                  <li key={url}>
-                    <iframe
-                      src={`${url}embed/`}
-                      title={`Reel ${index + 1} de ${game.name} en Instagram`}
-                      loading="lazy"
-                      allow="encrypted-media; picture-in-picture"
-                      scrolling="no"
-                      allowFullScreen
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
           {related.length > 0 && (
             <section className={styles.section} aria-labelledby="otros">

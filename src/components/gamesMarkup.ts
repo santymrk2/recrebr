@@ -1,11 +1,8 @@
 import { TONES, type GameConfig, type Photo } from "@/lib/config/types";
 import { escapeHtml } from "@/lib/html";
+import { pictureOf } from "@/lib/gamePicture";
 import { gameUrl } from "@/lib/gamePage";
-import { reelsOf } from "@/lib/instagram";
 import { isPlayable, playUrl } from "@/lib/playable";
-
-const instagramIcon =
-  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1"/></svg>';
 
 type GameView = { game: GameConfig; dialogId: string; style: string; number: string };
 
@@ -19,12 +16,14 @@ function renderPhoto(photo: Photo) {
 }
 
 function renderCard({ game, dialogId, style, number }: GameView) {
-  const photo = game.photo ? renderPhoto(game.photo) : "";
+  const picture = pictureOf(game);
+  const photo = picture ? renderPhoto(picture) : "";
   return `<a class="game-card game-card-link reveal" style="${style}" href="#${dialogId}" aria-haspopup="dialog"><div class="game-photo${photo ? " has-photo" : ""}">${photo}<span class="game-photo-index" aria-hidden="true">${number}</span></div><div class="game-body"><h3>${escapeHtml(game.name)}</h3><p>${escapeHtml(game.tagline)}</p>${renderDetail(game)}</div></a>`;
 }
 
 function renderGallery({ game, number }: GameView) {
-  const photos = [...(game.photo ? [game.photo] : []), ...(game.gallery ?? [])];
+  const picture = pictureOf(game);
+  const photos = [...(picture ? [picture] : []), ...(game.gallery ?? [])];
   if (!photos.length) {
     return `<div class="game-gallery is-empty"><span class="game-photo-index" aria-hidden="true">${number}</span></div>`;
   }
@@ -33,7 +32,9 @@ function renderGallery({ game, number }: GameView) {
   const controls = several
     ? `<button class="game-gallery-btn is-prev" type="button" data-gallery-step="-1" aria-label="Foto anterior">‹</button><button class="game-gallery-btn is-next" type="button" data-gallery-step="1" aria-label="Foto siguiente">›</button><span class="game-gallery-count" aria-live="polite">1 / ${photos.length}</span>`
     : "";
-  return `<div class="game-gallery"><ul class="game-gallery-track"${several ? ` tabindex="0" aria-label="Fotos de ${escapeHtml(game.name)}"` : ""}>${slides}</ul>${controls}</div>`;
+  // Al lado de la isla, el modelo ya se ve en 3D: ahí no se repite (catalog-extra.css).
+  const isModel = photos.length === 1 && picture?.isModel;
+  return `<div class="game-gallery${isModel ? " is-model" : ""}"><ul class="game-gallery-track"${several ? ` tabindex="0" aria-label="Fotos de ${escapeHtml(game.name)}"` : ""}>${slides}</ul>${controls}</div>`;
 }
 
 function renderDialog(view: GameView) {
@@ -41,13 +42,9 @@ function renderDialog(view: GameView) {
   const description = game.description
     ? `<p class="game-dialog-text">${escapeHtml(game.description)}</p>`
     : "";
-  const [reel] = reelsOf(game);
-  const instagram = reel
-    ? `<a class="game-ig" href="${escapeHtml(reel)}" target="_blank" rel="noopener">${instagramIcon}Ver en Instagram</a>`
-    : "";
   const play = isPlayable(game.id) ? `<a class="game-play" href="${playUrl(game.id)}">Jugar</a>` : "";
   const more = `<a class="game-more" href="${gameUrl(game.id)}">Ver más<span class="sr-only"> sobre ${escapeHtml(game.name)}</span></a>`;
-  return `<dialog class="game-dialog" id="${dialogId}" style="${style}" aria-labelledby="${dialogId}-titulo"><button class="game-dialog-close" type="button" data-dialog-close aria-label="Cerrar">×</button>${renderGallery(view)}<div class="game-dialog-body"><h3 class="display" id="${dialogId}-titulo">${escapeHtml(game.name)}</h3><p class="game-dialog-tagline">${escapeHtml(game.tagline)}</p>${renderDetail(game)}${description}<div class="game-dialog-actions"><a class="game-quote" href="/calculadora">Calculá tu presupuesto</a>${more}${play}${instagram}</div></div></dialog>`;
+  return `<dialog class="game-dialog" id="${dialogId}" style="${style}" aria-labelledby="${dialogId}-titulo"><button class="game-dialog-close" type="button" data-dialog-close aria-label="Cerrar">×</button>${renderGallery(view)}<div class="game-dialog-body"><h3 class="display" id="${dialogId}-titulo">${escapeHtml(game.name)}</h3><p class="game-dialog-tagline">${escapeHtml(game.tagline)}</p>${renderDetail(game)}${description}<div class="game-dialog-actions"><a class="game-quote" href="/calculadora">Calculá tu presupuesto</a>${more}${play}</div></div></dialog>`;
 }
 
 // Las tarjetas y sus fichas se inyectan como HTML dentro del markup legado (que

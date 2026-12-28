@@ -199,7 +199,6 @@
   gap: 12px;
   margin-top: 22px;
 }
-.game-ig,
 .game-more,
 .game-play {
   display: inline-flex;
@@ -212,21 +211,21 @@
   font-weight: 700;
   text-decoration: none;
 }
-.game-ig:hover,
 .game-more:hover,
 .game-play:hover {
   background: color-mix(in srgb, var(--orange) 12%, transparent);
 }
-@media (max-width: 600px) {
-  .game-dialog-actions > a {
-    flex: 1 1 100%;
-    justify-content: center;
-  }
-  /* "Ver más" y "Jugar" entran en la misma línea. */
-  .game-dialog-actions > :is(.game-more, .game-play) {
-    flex: 1 1 auto;
-    padding-inline: 14px;
-  }
+/* El presupuesto, a todo el ancho; abajo, "Ver más" y "Jugar" en partes iguales. */
+.game-dialog-actions > a {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 48px;
+}
+.game-dialog-actions > .game-quote {
+  flex-basis: 100%;
+  font: 700 1rem var(--font-inter), system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
 }
 /* ---------- Isla 3D en lugar de las tarjetas (HomeIsland.tsx) ---------- */
 #juegos {
@@ -331,6 +330,13 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #resenas, 
 .games-stage[data-island] .game-gallery-track img {
   max-height: 34svh;
 }
+/* Sin foto, la ficha va sin imagen: el juego se ve al lado, en 3D. */
+.games-stage[data-island] .game-gallery:is(.is-empty, .is-model) {
+  display: none;
+}
+.games-stage[data-island] .game-gallery:is(.is-empty, .is-model) + .game-dialog-body h3 {
+  padding-right: 52px;
+}
 /* En la sección no van las letras fijadas arriba ni el degradé, que taparían las islas. */
 #scene,
 .top-fade {
@@ -364,9 +370,6 @@ body.at-islands .pin-hit {
     max-height: none;
     aspect-ratio: auto;
     object-fit: cover;
-  }
-  .games-stage[data-island] .game-gallery.is-empty {
-    height: 72px;
   }
   .games-stage[data-island] .game-dialog-body {
     padding: 16px 20px 0;
