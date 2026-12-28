@@ -220,6 +220,9 @@
         margin: 0 auto;
         border-radius: var(--shape-m);
         box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
+        /* La sombra no se dibuja debajo de la caja: el degradé la continúa en la
+           separación entre las dos piezas, con la misma intensidad. */
+        background: linear-gradient(rgba(0, 0, 0, 0.034), rgba(0, 0, 0, 0.09) 50%, rgba(0, 0, 0, 0.098));
         transition:
           opacity 0.35s ease,
           transform 0.35s ease,
