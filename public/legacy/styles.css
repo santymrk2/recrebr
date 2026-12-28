@@ -213,8 +213,8 @@
         right: 24px;
         bottom: 24px;
         z-index: 40;
-        /* El menú y el botón de presupuesto forman un grupo: la sombra y las
-           ondas son de .hud, y las esquinas que se enfrentan son las chicas. */
+        /* El menú y el botón de presupuesto forman un grupo: la sombra es de
+           .hud y las esquinas que se enfrentan son las chicas. */
         display: flex;
         width: fit-content;
         margin: 0 auto;
@@ -297,37 +297,39 @@
       }
       /* La unión: las cuatro esquinas que se enfrentan son las chicas. */
       .hud > :is(.bottom-nav, .nav-toggle) {
+        /* Por encima de las ondas del botón. */
+        z-index: 1;
         margin-right: 4px;
         border-top-right-radius: var(--shape-m-tip);
         border-bottom-right-radius: var(--shape-m-tip);
       }
       .hud .quote-pill {
+        position: relative;
         height: auto;
         border-top-left-radius: var(--shape-m-tip);
         border-bottom-left-radius: var(--shape-m-tip);
         box-shadow: none;
       }
       .hud .quote-pill:focus-visible {
-        z-index: 1;
+        z-index: 2;
       }
-      /* Ondas finas alrededor de toda la pieza. Se frenan al apuntarla o enfocarla. */
-      .hud::before,
-      .hud::after {
+      /* Ondas finas que salen del botón. Se frenan al apuntarlo o enfocarlo. */
+      .hud .quote-pill::before,
+      .hud .quote-pill::after {
         content: "";
         position: absolute;
         inset: 0;
-        z-index: -1;
         border: 1px solid var(--orange);
         border-radius: inherit;
         opacity: 0;
         pointer-events: none;
         animation: quote-wave 4s ease-out infinite;
       }
-      .hud::after {
+      .hud .quote-pill::after {
         animation-delay: 0.9s;
       }
-      .hud:is(:hover, :focus-within, .is-hidden)::before,
-      .hud:is(:hover, :focus-within, .is-hidden)::after {
+      .hud .quote-pill:is(:hover, :focus-visible)::before,
+      .hud .quote-pill:is(:hover, :focus-visible)::after {
         animation: none;
       }
       @keyframes quote-wave {
@@ -338,13 +340,13 @@
         60%,
         to {
           /* Unos 8px por lado. */
-          transform: scale(var(--wave-x, 1.03), 1.34);
+          transform: scale(1.085, 1.34);
           opacity: 0;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .hud::before,
-        .hud::after {
+        .hud .quote-pill::before,
+        .hud .quote-pill::after {
           animation: none;
         }
       }
@@ -533,7 +535,6 @@
           right: 16px;
           bottom: calc(29px + env(safe-area-inset-bottom));
           z-index: 47;
-          --wave-x: 1.07;
           margin-right: 0;
         }
         /* El logo 3D queda fijo arriba: al ir a una sección no tapa el título. */
