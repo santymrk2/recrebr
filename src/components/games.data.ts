@@ -15,8 +15,8 @@ export type Game = {
   gallery?: GamePhoto[];
   /** Texto largo para la ficha. */
   description?: string;
-  /** Post o reel que muestra el juego en acción. Sin link no hay botón. */
-  instagramUrl?: string;
+  /** Links a reels con el juego en acción. Sin ninguno no hay botón ni sección. */
+  reels?: string[];
 };
 
 export const games: Game[] = [

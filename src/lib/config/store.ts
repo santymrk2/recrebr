@@ -1,8 +1,9 @@
 import "server-only";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { hasDatabase, now, query } from "@/lib/db";
+import { cleanReelUrl } from "@/lib/instagram";
 import { defaultConfig } from "./defaults";
-import type { SiteConfig } from "./types";
+import type { GameConfig, SiteConfig } from "./types";
 
 const TAG = "site-config";
 
@@ -15,6 +16,12 @@ const readStored = unstable_cache(
   { tags: [TAG] },
 );
 
+/** Antes cada juego guardaba un solo link: si es un reel, pasa a ser el primero. */
+function withReels({ instagramUrl, ...game }: GameConfig & { instagramUrl?: string }): GameConfig {
+  const reel = cleanReelUrl(instagramUrl ?? "");
+  return reel && !game.reels ? { ...game, reels: [reel] } : game;
+}
+
 /**
  * Configuración vigente: lo guardado en /admin sobre los valores por defecto.
  * Si la base falla, tira error en vez de publicar precios por defecto: Next
@@ -24,7 +31,7 @@ export async function getConfig(): Promise<SiteConfig> {
   if (!hasDatabase()) return defaultConfig;
   const stored = await readStored();
   return {
-    games: stored.games ?? defaultConfig.games,
+    games: stored.games?.map(withReels) ?? defaultConfig.games,
     pricing: { ...defaultConfig.pricing, ...stored.pricing },
     travel: { ...defaultConfig.travel, ...stored.travel },
     reviews: stored.reviews ?? defaultConfig.reviews,

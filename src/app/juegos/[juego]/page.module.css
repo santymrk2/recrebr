@@ -100,6 +100,28 @@ main.main {
   object-fit: cover;
   border-radius: 20px;
 }
+.reels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(326px, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reels li {
+  max-width: 400px;
+  container-type: inline-size;
+}
+/* Instagram muestra el video en 4:5 y suma casi 190 px entre encabezado y botones: con ese
+   alto el lugar queda reservado y no hace falta su script. */
+.reels iframe {
+  display: block;
+  width: 100%;
+  height: calc(125cqw + 190px);
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--dark) 6%, var(--card));
+}
 .related a {
   display: grid;
   gap: 2px;
@@ -127,6 +149,20 @@ main.main {
   .gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+  /* Uno al lado del otro: apilados, cada uno ocupa casi toda la pantalla. */
+  .reels {
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(-1 * clamp(20px, 5vw, 56px));
+    padding-inline: clamp(20px, 5vw, 56px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: clamp(20px, 5vw, 56px);
+  }
+  .reels li {
+    flex: 0 0 min(326px, 100%);
+    scroll-snap-align: start;
   }
   .related {
     grid-template-columns: minmax(0, 1fr);

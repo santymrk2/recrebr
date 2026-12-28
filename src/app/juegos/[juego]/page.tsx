@@ -8,7 +8,7 @@ import { getConfig } from "@/lib/config/store";
 import { TONES, type GameConfig } from "@/lib/config/types";
 import { gameUrl, isPublished, relatedGames } from "@/lib/gamePage";
 import { formatPrice } from "@/lib/format";
-import { isInstagramUrl } from "@/lib/instagram";
+import { reelsOf } from "@/lib/instagram";
 import { isPlayable, playUrl } from "@/lib/playable";
 import { buildGameJsonLd, site } from "@/lib/site";
 import styles from "./page.module.css";
@@ -64,6 +64,7 @@ export default async function GamePage({ params }: Props) {
   const found = await findGame(params.juego);
   if (!found) notFound();
   const { game, related } = found;
+  const reels = reelsOf(game);
   const criticalCss = fs.readFileSync(path.join(process.cwd(), "public", "legacy", "critical.css"), "utf-8");
   const jsonLd = JSON.stringify(buildGameJsonLd(game)).replace(/</g, "\\u003c");
 
@@ -109,11 +110,6 @@ export default async function GamePage({ params }: Props) {
                   Calculá tu presupuesto
                 </a>
                 {isPlayable(game.id) && <a className="cz-btn cz-btn-line" href={playUrl(game.id)}>Jugar</a>}
-                {game.instagramUrl && isInstagramUrl(game.instagramUrl) && (
-                  <a className="cz-btn cz-btn-line" href={game.instagramUrl} target="_blank" rel="noopener">
-                    Ver en Instagram
-                  </a>
-                )}
               </div>
             </div>
           </div>
@@ -126,6 +122,26 @@ export default async function GamePage({ params }: Props) {
                   <li key={photo.src}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={photo.src} alt={photo.alt} width={1200} height={800} loading="lazy" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {reels.length > 0 && (
+            <section className={styles.section} aria-labelledby="reels">
+              <h2 id="reels" className={styles.heading}>Reels</h2>
+              <ul className={styles.reels}>
+                {reels.map((url, index) => (
+                  <li key={url}>
+                    <iframe
+                      src={`${url}embed/`}
+                      title={`Reel ${index + 1} de ${game.name} en Instagram`}
+                      loading="lazy"
+                      allow="encrypted-media; picture-in-picture"
+                      scrolling="no"
+                      allowFullScreen
+                    />
                   </li>
                 ))}
               </ul>

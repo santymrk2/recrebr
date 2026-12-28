@@ -89,10 +89,13 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                         {Object.entries(TONE_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                       </select>
                     </label>
-                    <TextField label="Link de Instagram" maxLength={300} value={g.instagramUrl ?? ""} onChange={(instagramUrl) => update(g.key, { instagramUrl })} />
                   </div>
                   <label className="adm-field"><span>Descripción</span>
                     <textarea rows={4} maxLength={2000} value={g.description ?? ""} onChange={(e) => update(g.key, { description: e.target.value })} />
+                  </label>
+                  <label className="adm-field"><span>Reels de Instagram</span>
+                    <textarea rows={3} value={(g.reels ?? []).join("\n")} placeholder="https://www.instagram.com/reel/…" onChange={(e) => update(g.key, { reels: e.target.value.split("\n") })} />
+                    <small>Un link por línea.</small>
                   </label>
                   <h3>Fotos</h3>
                   <PhotosField

@@ -61,7 +61,7 @@ const defaultGames: GameConfig[] = [
       tone: game.tone as Tone,
       ...(game.photo ? { photo: game.photo } : {}),
       ...(game.gallery ? { gallery: game.gallery } : {}),
-      ...(game.instagramUrl ? { instagramUrl: game.instagramUrl } : {}),
+      ...(game.reels ? { reels: game.reels } : {}),
       ...(game.description ? { description: game.description } : {}),
       category: extra?.category ?? "custom",
       inCatalog: true,
