@@ -1,10 +1,15 @@
-// Solo links https a instagram.com: el valor se carga a mano y termina en un
-// href, así que no puede ser "javascript:" ni otro sitio parecido.
-export function isInstagramUrl(value: string) {
-  try {
-    const { protocol, hostname } = new URL(value);
-    return protocol === "https:" && /^(www\.)?instagram\.com$/.test(hostname);
-  } catch {
-    return false;
-  }
+/** Cuántos reels se pueden cargar por juego. */
+export const MAX_REELS = 12;
+
+/**
+ * El link limpio de un reel o una publicación, o null si es otra cosa. Acepta los que
+ * copia Instagram: con o sin https, con el usuario en el medio y con ?igsh=… al final.
+ * Se arma de nuevo con el código, así nunca sale "javascript:" ni otro sitio parecido.
+ */
+export function cleanReelUrl(value: string) {
+  const match = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:(?!share\/)[\w.]+\/)?(reels?|p)\/([\w-]{5,40})\/?(?:[?#].*)?$/i.exec(value.trim());
+  return match && `https://www.instagram.com/${match[1].toLowerCase() === "p" ? "p" : "reel"}/${match[2]}/`;
 }
+
+/** Los reels de un juego que se pueden mostrar. */
+export const reelsOf = ({ reels }: { reels?: string[] }) => (reels ?? []).flatMap((link) => cleanReelUrl(link) ?? []);

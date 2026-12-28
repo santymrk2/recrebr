@@ -2,10 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { renderFaqMarkup } from "@/components/faqMarkup";
 import { renderGamesMarkup } from "@/components/gamesMarkup";
+import { renderReviewsMarkup } from "@/components/reviewsMarkup";
 import { HomeIsland } from "@/components/island/HomeIsland";
 import { HomeLetters } from "@/components/letters/HomeLetters";
 import { getConfig } from "@/lib/config/store";
-import type { GameConfig } from "@/lib/config/types";
+import type { GameConfig, Review } from "@/lib/config/types";
 import { buildFaqJsonLd, buildLocalBusinessJsonLd } from "@/lib/site";
 
 // El hero 3D, el nav flotante, el menú mobile y el footer se traen
@@ -17,6 +18,7 @@ function readLegacyFile(relativePath: string) {
 
 const CATALOG_MOUNT = '<div class="games-grid" id="catalog-root" data-catalog-root="true"></div>';
 const FAQ_MOUNT = '<div id="faq-root"></div>';
+const REVIEWS_MOUNT = '<div id="reviews-root"></div>';
 
 function fillMount(markup: string, mount: string, html: string) {
   if (!markup.includes(mount)) {
@@ -30,16 +32,18 @@ function fillMount(markup: string, mount: string, html: string) {
 // servidor DENTRO del markup legado. Antes los juegos se montaban con un
 // portal en useEffect: no venían en el HTML inicial y Google tenía que
 // ejecutar JS para ver el catálogo.
-function buildMarkup(games: GameConfig[]) {
+function buildMarkup(games: GameConfig[], reviews: Review[]) {
   let markup = readLegacyFile("markup.html");
   markup = fillMount(markup, CATALOG_MOUNT, renderGamesMarkup(games));
+  markup = fillMount(markup, REVIEWS_MOUNT, renderReviewsMarkup(reviews));
   markup = fillMount(markup, FAQ_MOUNT, renderFaqMarkup());
   return markup;
 }
 
 export default async function HomePage() {
-  const games = (await getConfig()).games.filter((game) => game.inCatalog);
-  const markup = buildMarkup(games);
+  const config = await getConfig();
+  const games = config.games.filter((game) => game.inCatalog);
+  const markup = buildMarkup(games, config.reviews);
   const criticalCss = readLegacyFile("critical.css");
   const loaderJs = readLegacyFile("scripts/loader.js");
   const interactionsJs = readLegacyFile("scripts/interactions.js");

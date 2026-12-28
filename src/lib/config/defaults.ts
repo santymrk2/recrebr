@@ -1,5 +1,6 @@
 import { games as catalogGames } from "@/components/games.data";
 import { slugify } from "@/lib/slug";
+import { withInitialReels } from "./initialReels";
 import type { CategoryId, GameConfig, GameMode, SiteConfig, Tone } from "./types";
 
 // Valores iniciales: rigen hasta que se guarda algo desde /admin, y también si
@@ -61,7 +62,7 @@ const defaultGames: GameConfig[] = [
       tone: game.tone as Tone,
       ...(game.photo ? { photo: game.photo } : {}),
       ...(game.gallery ? { gallery: game.gallery } : {}),
-      ...(game.instagramUrl ? { instagramUrl: game.instagramUrl } : {}),
+      ...(game.reels ? { reels: game.reels } : {}),
       ...(game.description ? { description: game.description } : {}),
       category: extra?.category ?? "custom",
       inCatalog: true,
@@ -86,7 +87,7 @@ const defaultGames: GameConfig[] = [
 ];
 
 export const defaultConfig: SiteConfig = {
-  games: defaultGames,
+  games: defaultGames.map(withInitialReels),
   pricing: {
     comboDiscountPct: 20,
     durations: [60, 90, 120],
@@ -106,4 +107,6 @@ export const defaultConfig: SiteConfig = {
     roundTrip: false,
     kmOverrides: {},
   },
+  // Solo reseñas reales: las carga el dueño en /admin.
+  reviews: [],
 };

@@ -4,7 +4,7 @@ import { DASHBOARD_HOST } from "@/lib/adminPath";
 // El panel vive en src/app/admin, pero en producción solo se ve en su subdominio
 // y sin /admin en la dirección. En local y en los previews no hay subdominio: ahí
 // se entra por /admin.
-const PANEL = /^\/(?:(?:login|presupuestos|juegos|precios|traslado)(?:\/.*)?|fotos|app\.webmanifest)?$/;
+const PANEL = /^\/(?:(?:login|presupuestos|juegos|resenas|precios|traslado)(?:\/.*)?|fotos|app\.webmanifest)?$/;
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
