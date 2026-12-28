@@ -9,6 +9,7 @@ import { lightScene } from "./look";
 import { createMaterials } from "./materials";
 import { buildModel } from "./models";
 import { seededRandom } from "./random";
+import { soften } from "./soften";
 import { buildTerrain } from "./terrain";
 
 /** Qué mira la cámara: toda la isla, una categoría o un juego. */
@@ -59,8 +60,10 @@ const GLIDE_MS = 700;
 
 const toneOf = (spot: Spot) => TONES[CATEGORY_TONES[spot.game.category]];
 
-/** La foto de fondo va achicada: al estirarla queda borrosa sin un filtro, que se recalcula en cada cuadro. */
-const STILL_SCALE = 1 / 10;
+/** La foto de fondo, respecto de la pantalla: como va borrosa, no hace falta entera. */
+const STILL_SCALE = 1 / 3;
+/** Cuánto se desenfoca, en px de esa foto. */
+const STILL_BLUR = 2;
 /** Muy sutil: no puede competir con la portada ni con los textos. */
 const BACKDROP_OPACITY = 0.09;
 
@@ -122,10 +125,14 @@ export async function createIslandScene(options: Options) {
     still?.remove();
   };
 
-  // Armar todo de un tirón congelaría el porcentaje: se suelta el hilo entre partes.
+  // Armar todo de un tirón congelaría el porcentaje: entre partes se deja pasar un
+  // cuadro (o un rato, si la pestaña está oculta y no hay cuadros).
   const breathe = async (progress: number) => {
     onProgress(progress);
-    await new Promise((resolve) => setTimeout(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => setTimeout(resolve));
+      setTimeout(resolve, 50);
+    });
   };
 
   try {
@@ -427,10 +434,7 @@ export async function createIslandScene(options: Options) {
       context.imageSmoothingQuality = "high";
       context.drawImage(canvas, 0, 0, still.width, still.height);
       const image = context.getImageData(0, 0, still.width, still.height);
-      for (let i = 0; i < image.data.length; i += 4) {
-        const [red, green, blue] = image.data.subarray(i, i + 3);
-        image.data.fill(red * 0.21 + green * 0.72 + blue * 0.07, i, i + 3);
-      }
+      soften(image, STILL_BLUR);
       context.putImageData(image, 0, 0);
     };
     /** El juego que está haciendo su animación, y desde cuándo. */

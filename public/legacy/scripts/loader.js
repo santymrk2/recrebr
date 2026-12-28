@@ -6,9 +6,12 @@
         const start = performance.now();
         const RAMP_MS = 2500;
         const MIN_MS = 600;
-        // Tope de espera al 3D: con una conexión lenta se muestra la portada igual
-        // y aparece cuando está.
-        const WAIT_MAX_MS = 4000;
+        // Tope de espera a que se descargue el 3D: con una conexión lenta se muestra la
+        // portada igual y aparece cuando está.
+        const DOWNLOAD_MAX_MS = 4000;
+        // Ya descargado, se espera a que se arme: hacerlo con la portada a la vista la traba.
+        const BUILD_MAX_MS = 9000;
+        let holding = false;
         let progress = 0;
         let ready = false;
         let readyAt = 0;
@@ -50,6 +53,9 @@
           get progress() {
             return progress;
           },
+          hold() {
+            holding = true;
+          },
           async complete() {
             if (completing) return;
             completing = true;
@@ -61,8 +67,11 @@
         };
 
         setTimeout(() => {
+          if (!completing && !holding) pop();
+        }, DOWNLOAD_MAX_MS);
+        setTimeout(() => {
           if (!completing) pop();
-        }, WAIT_MAX_MS);
+        }, BUILD_MAX_MS);
 
         requestAnimationFrame(loop);
       })();

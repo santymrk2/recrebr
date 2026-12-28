@@ -118,7 +118,7 @@ function createMaterial() {
 }
 
 /** Arma las letras y las deja andando. Si el navegador no tiene 3D, tira error. */
-export function startLetters() {
+export async function startLetters() {
   scene = new THREE.Scene();
 
   ({ w: sceneW, h: sceneH } = readSceneSize());
@@ -188,6 +188,9 @@ export function startLetters() {
   computePinTarget();
   updateScrollProgress();
   addEventListener("scroll", updateScrollProgress, { passive: true });
+
+  // Sin esto el primer dibujo congela la página mientras se preparan los materiales.
+  await renderer.compileAsync(scene, camera);
 
   // Si la pantalla de carga ya se fue, no aparecen de golpe.
   if (!reduceMotion && !document.body.classList.contains("is-loading")) {

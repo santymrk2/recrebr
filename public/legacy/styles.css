@@ -726,7 +726,6 @@
         background-repeat: no-repeat;
         background-position: center;
         background-size: contain;
-        filter: blur(6px);
         opacity: 0.16;
         pointer-events: none;
         user-select: none;
@@ -747,25 +746,22 @@
       }
 
       .icon3d {
-        position: relative;
-        width: 58px;
-        height: 58px;
+        display: block;
         margin-bottom: 14px;
+        animation: icon-sway 4.5s ease-in-out infinite alternate;
       }
-      .icon3d svg {
-        width: 100%;
-        height: 100%;
-        margin-bottom: 0;
+      @keyframes icon-sway {
+        from {
+          transform: perspective(200px) rotate3d(0.4, 1, 0, -16deg);
+        }
+        to {
+          transform: perspective(200px) rotate3d(-0.4, 1, 0, 16deg);
+        }
       }
-      body.has-icon3d .icon3d svg {
-        display: none;
-      }
-      .icon3d-canvas {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
+      @media (prefers-reduced-motion: reduce) {
+        .icon3d {
+          animation: none;
+        }
       }
       .step-block p a {
         color: var(--text);
