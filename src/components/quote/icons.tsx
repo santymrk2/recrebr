@@ -57,6 +57,16 @@ export function CategoryIcon({ id, size }: { id: CategoryId; size?: number }) {
   return <Svg size={size}>{categoryPaths[id]}</Svg>;
 }
 
+const chevronPaths = { down: "m6 9 6 6 6-6", left: "m15 6-6 6 6 6", right: "m9 6 6 6-6 6" };
+
+export function Chevron({ to, size }: { to: keyof typeof chevronPaths; size?: number }) {
+  return (
+    <Svg size={size} width={2.5}>
+      <path d={chevronPaths[to]} />
+    </Svg>
+  );
+}
+
 /** La flecha de volver, la misma en todo el sitio. */
 export const BackIcon = ({ size = 24 }: { size?: number }) => (
   <Svg size={size} width={2.4}>
