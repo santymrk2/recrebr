@@ -47,9 +47,10 @@
         update();
       })();
 
-      /* -------- Ocultar el navbar al llegar al footer -------- */
+      /* -------- Ocultar el navbar y el botón de presupuesto al llegar al footer -------- */
       (function hideNavOnFooter() {
         const nav = document.querySelector(".bottom-nav");
+        const quote = document.querySelector(".hud .quote-pill");
         const navToggle = document.getElementById("navToggle");
         const footer = document.getElementById("contacto");
         if (!nav || !footer) return;
@@ -59,6 +60,7 @@
               const footerIn = entry.isIntersecting;
               window.__footerShown = footerIn;
               nav.classList.toggle("is-hidden", footerIn);
+              quote?.classList.toggle("is-hidden", footerIn);
               if (!navToggle) return;
               const heroH =
                 document.querySelector(".hero-wrap")?.offsetHeight ?? 0;
