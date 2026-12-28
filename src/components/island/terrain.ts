@@ -12,6 +12,40 @@ const RIVER = "#5fd3ee";
 /** Color del piso alrededor de cada juego. */
 export type GroundOf = (spot: Spot) => string;
 
+/** Un arbolito de ≈ 1 de alto; `variety` cambia el verde. */
+export function plantTree(kit: Kit, variety: number) {
+  const tone = ["#4fae5b", "#5cb450", "#3f9e5e"][Math.abs(Math.round(variety)) % 3];
+  kit.soft(() => {
+    kit.cylinder(0.04, 0.07, 0.45, "#8a5a34", [0, 0.2, 0]);
+    kit.limb([0, 0.3, 0], [0.13, 0.48, 0.03], 0.025, "#8a5a34");
+  });
+  kit.foliage(0.27, tone, [0, 0.62, 0]);
+  kit.foliage(0.19, tone, [0.17, 0.7, 0.06]);
+  kit.foliage(0.17, tone, [-0.12, 0.82, -0.05]);
+}
+
+/** Matas de pasto y flores donde no hay juegos. */
+function plantGrass(kit: Kit, { radius, spots }: IslandLayout, random: () => number) {
+  const count = radius * 16;
+  kit.soft(() => {
+    for (let i = 0, planted = 0; i < 900 && planted < count; i++) {
+      const angle = random() * TAU;
+      const distance = radius * Math.sqrt(random()) * 0.95;
+      const [x, z] = [Math.cos(angle) * distance, Math.sin(angle) * distance];
+      if (spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.3)) continue;
+      planted++;
+      for (let blade = 0; blade < 3; blade++) {
+        const lean = blade * 2.1 + angle;
+        kit.add(
+          new THREE.ConeGeometry(0.018, 0.1 + random() * 0.07, 3, 1, true), blade ? "#7fb845" : "#94cf55",
+          [x + Math.cos(lean) * 0.025, 0.05, z + Math.sin(lean) * 0.025], [Math.sin(lean) * 0.35, 0, -Math.cos(lean) * 0.35],
+        );
+      }
+      if (planted % 5 === 0) kit.ball(0.028, ["#ffffff", "#ffd23f", "#ff8fb1"][planted % 3], [x, 0.13, z], [1, 0.6, 1]);
+    }
+  });
+}
+
 /** Superficie de revolución deformable: `point` ubica cada vértice. */
 function revolve(rows: number, segments: number, point: (row: number, angle: number, i: number) => THREE.Vector3) {
   const positions: number[] = [];
@@ -70,7 +104,8 @@ function groundTexture(layout: IslandLayout, groundOf: GroundOf, river: number |
       const x = ((px + 0.5) / SIZE) * 2 * extent - extent;
       const z = ((py + 0.5) / SIZE) * 2 * extent - extent;
       const wave = Math.sin(x * 2.1 + z) * 0.5 + Math.sin(z * 2.7 - x * 1.3) * 0.5;
-      let color = wave > 0.35 ? grassLight : grass;
+      const sunny = THREE.MathUtils.smoothstep(wave, 0.1, 0.6);
+      let color = grass.map((channel, c) => channel + (grassLight[c] - channel) * sunny);
 
       let nearest = Infinity;
       let zone = zones[0];
@@ -195,16 +230,28 @@ export function buildTerrain(
   group.add(new THREE.Mesh(facets, rockMaterial));
 
   // Piedras sueltas que flotan alrededor de la base.
-  const pebbles: THREE.Mesh[] = [];
-  const pebbleMaterial = new THREE.MeshStandardMaterial({ color: "#a86d40", flatShading: true, roughness: 1 });
-  for (let i = 0; i < 7; i++) {
+  const pebbles = Array.from({ length: 7 }, (_, i) => {
     const angle = (i / 7) * TAU + random();
-    const pebble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + random() * 0.32), pebbleMaterial);
+    const size = 0.16 + random() * 0.32;
     const distance = radius * (0.62 + random() * 0.32);
-    pebble.position.set(Math.cos(angle) * distance, (-3.4 - random() * 1.8) * depth, Math.sin(angle) * distance);
-    pebbles.push(pebble);
-    group.add(pebble);
-  }
+    return { size, x: Math.cos(angle) * distance, y: (-3.4 - random() * 1.8) * depth, z: Math.sin(angle) * distance };
+  });
+  const pebbleMaterial = new THREE.MeshStandardMaterial({ color: "#a86d40", flatShading: true, roughness: 1 });
+  const pebbleMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1), pebbleMaterial, pebbles.length);
+  pebbleMesh.frustumCulled = false;
+  group.add(pebbleMesh);
+  const pose = new THREE.Object3D();
+  const float = (time: number) => {
+    pebbles.forEach(({ size, x, y, z }, i) => {
+      pose.position.set(x, y + Math.sin(time * 0.9 + i * 1.7) * 0.1, z);
+      pose.rotation.y = time * 0.2 + i;
+      pose.scale.setScalar(size);
+      pose.updateMatrix();
+      pebbleMesh.setMatrixAt(i, pose.matrix);
+    });
+    pebbleMesh.instanceMatrix.needsUpdate = true;
+  };
+  float(0);
 
   // Arbolitos en los huecos cerca del borde.
   const kit = new Kit(paletteFor("#32a875"));
@@ -221,11 +268,10 @@ export function buildTerrain(
     if (nearRiver || inFront || layout.spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.42)) continue;
     trees++;
     kit.at([x, 0, z], random() * TAU, 0.7 + random() * 0.4, () => {
-      kit.limb([0, 0, 0], [0, 0.4, 0], 0.05, "#8a5a34");
-      kit.ball(0.27, "#4fae5b", [0, 0.62, 0]);
-      kit.ball(0.2, "#6cc36a", [0.12, 0.82, 0.05]);
+      plantTree(kit, trees);
     });
   }
+  plantGrass(kit, layout, random);
   kit.addTo(group, materials);
 
   const waterfall = river === null ? null : buildWaterfall(radius * coast(river), river, depth);
@@ -234,10 +280,7 @@ export function buildTerrain(
   return {
     group,
     update(time: number) {
-      pebbles.forEach((pebble, i) => {
-        pebble.rotation.y = time * 0.2 + i;
-        pebble.position.y += Math.sin(time * 0.9 + i * 1.7) * 0.0016;
-      });
+      float(time);
       if (waterfall) waterfall.texture.offset.y = (time * 0.55) % 1;
     },
   };

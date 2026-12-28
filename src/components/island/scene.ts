@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { CATEGORY_TONES, TONES, type CategoryId } from "@/lib/config/types";
+import { createAct, type Act } from "./acts";
 import { Kit, mix, mute, paletteFor } from "./kit";
 import { layoutArchipelago, type IslandGame, type PlacedIsland, type Spot } from "./layout";
+import { lightScene } from "./look";
 import { createMaterials } from "./materials";
 import { buildModel } from "./models";
 import { seededRandom } from "./random";
@@ -93,7 +94,6 @@ export async function createIslandScene(options: Options) {
   const { host, games, backdrop, reduceMotion, onProgress } = options;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
   const canvas = renderer.domElement;
   const surface = backdrop ?? host;
   const listeners = new AbortController();
@@ -127,29 +127,17 @@ export async function createIslandScene(options: Options) {
   };
 
   try {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.42;
-    pmrem.dispose();
-
     const { islands, radius } = layoutArchipelago(games);
     // Todas las islas: flotan juntas.
     const island = new THREE.Group();
     scene.add(island);
 
-    island.add(new THREE.HemisphereLight("#ffffff", "#e8c9a0", 0.5));
-    const sun = new THREE.DirectionalLight("#fff4e2", 1.6);
+    // El sol y a dónde apunta se mueven con la isla: las sombras quedan igual.
+    const sun = lightScene(renderer, scene, island);
     sun.position.set(-radius * 0.8, radius * 1.7, radius * 0.7);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.normalBias = 0.05;
-    sun.shadow.bias = -0.0006;
-    sun.shadow.radius = 4;
     Object.assign(sun.shadow.camera, {
       left: -radius * 1.1, right: radius * 1.1, top: radius * 1.1, bottom: -radius * 1.1, near: 1, far: radius * 4,
     });
-    // El sol y a dónde apunta se mueven con la isla: las sombras quedan igual.
-    island.add(sun, sun.target);
     await breathe(0.1);
 
     const materials = createMaterials();
@@ -177,24 +165,28 @@ export async function createIslandScene(options: Options) {
       const floor = new THREE.Mesh(new THREE.CylinderGeometry(home.radius, home.radius * 0.8, 1, 24));
       floor.position.y = -0.5;
       addHitArea(ground, floor, { category: home.category });
+
+      const bases = new Kit(paletteFor(TONES.orange));
+      for (const spot of home.spots) {
+        const { cream, tone } = paletteFor(toneOf(spot));
+        const paint = (color: string) => (isMuted(spot) ? mute(color) : color);
+        bases.cylinder(1.12, 1.16, PAD_HEIGHT, paint(cream), [spot.x, PAD_HEIGHT / 2, spot.z]);
+        bases.ring(1.13, 0.05, paint(tone), [spot.x, PAD_HEIGHT * 0.6, spot.z]);
+      }
+      bases.addTo(ground, materials);
       home.spots.forEach((spot) => places.push({ spot, ground, home }));
       await breathe(0.1 + 0.2 * ((seed + 1) / islands.length));
     }
 
-    const entries: { spot: Spot; ground: THREE.Group; model: THREE.Group; pin: THREE.Group | null; top: number }[] = [];
+    const entries: { spot: Spot; ground: THREE.Group; model: THREE.Group; act: Act; pin: THREE.Group | null; top: number }[] = [];
     for (const [index, { spot, ground }] of places.entries()) {
       const palette = paletteFor(toneOf(spot));
-      const base = new Kit(palette, isMuted(spot));
-      base.cylinder(1.12, 1.16, PAD_HEIGHT, palette.cream, [spot.x, PAD_HEIGHT / 2, spot.z]);
-      base.ring(1.13, 0.05, palette.tone, [spot.x, PAD_HEIGHT * 0.6, spot.z]);
-      base.addTo(ground, materials);
-
       const model = new THREE.Group();
       model.position.set(spot.x, PAD_HEIGHT, spot.z);
       model.rotation.y = Math.PI / 2 - spot.facing;
       const kit = new Kit(palette, isMuted(spot));
       buildModel(kit, spot.game.id, spot.game.category);
-      kit.addTo(model, materials);
+      const act = createAct(spot.game.id, model, kit.addTo(model, materials, { floor: true }));
       const top = PAD_HEIGHT + new THREE.Box3().setFromObject(model).max.y;
       ground.add(model);
 
@@ -214,7 +206,7 @@ export async function createIslandScene(options: Options) {
       hit.position.set(spot.x, top / 2, spot.z);
       addHitArea(ground, hit, { game: spot.game.id });
 
-      entries.push({ spot, ground, model, pin, top });
+      entries.push({ spot, ground, model, act, pin, top });
       await breathe(0.3 + 0.55 * ((index + 1) / places.length));
       if (disposed) throw new Error("Se cerró la isla antes de terminar de armarla");
     }
@@ -373,6 +365,7 @@ export async function createIslandScene(options: Options) {
       if (isPhone() && Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 1.4) return options.onSwipe(dx < 0 ? 1 : -1);
       if (Math.hypot(dx, dy) >= 7) return;
       const { game, category } = targetAt(event);
+      if (game) perform(game);
       if (category) options.onPickCategory(category);
       else options.onPick(game ?? null);
     }, { signal });
@@ -422,7 +415,14 @@ export async function createIslandScene(options: Options) {
       const opacity = THREE.MathUtils.lerp(faint, 1, (1 - far) ** 2) * fadeIn * (1 - scrollExit(host));
       canvas.style.opacity = String(opacity);
     };
-    let bounce: { id: string; at: number } | null = null;
+    /** El juego que está haciendo su animación, y desde cuándo. */
+    let show: { act: Act; at: number } | null = null;
+    const perform = (id: string) => {
+      const act = entries.find(({ spot }) => spot.game.id === id)?.act;
+      if (reduceMotion || !introDone || !act || show?.act === act) return;
+      show?.act.pose(0);
+      show = { act, at: clock.getElapsed() };
+    };
 
     const render = () => {
       clock.update();
@@ -479,7 +479,7 @@ export async function createIslandScene(options: Options) {
         });
         if (introStart !== null && (reduceMotion || elapsed > entries.length * 0.05 + 0.6)) {
           introDone = true;
-          // De acá en más nada que haga sombra se mueve: no hace falta recalcularla.
+          // De acá en más solo se mueve el juego que se toca: la sombra se recalcula ahí.
           renderer.shadowMap.autoUpdate = false;
           renderer.shadowMap.needsUpdate = true;
         }
@@ -498,11 +498,12 @@ export async function createIslandScene(options: Options) {
           if (!pin) return;
           pin.position.y = top + 0.2 + Math.abs(Math.sin(time * 2.2 + spot.angle)) * 0.16;
         });
-        if (bounce && introDone) {
-          const t = (time - bounce.at) / 0.5;
-          const entry = entries.find(({ spot }) => spot.game.id === bounce?.id);
-          entry?.model.scale.setScalar(t >= 1 ? 1 : 1 + Math.sin(t * Math.PI) * 0.13);
-          if (t >= 1) bounce = null;
+        if (show) {
+          const elapsed = time - show.at;
+          const ended = elapsed >= show.act.seconds;
+          show.act.pose(ended ? 0 : elapsed);
+          if (ended) show = null;
+          renderer.shadowMap.needsUpdate = true;
         }
       }
 
@@ -526,7 +527,7 @@ export async function createIslandScene(options: Options) {
     // Si el equipo no da abasto, se baja la resolución en vez de ir a los saltos.
     let slowFrames = 0;
     let previousFrame = 0;
-    let skipped = false;
+    let skipped = 0;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       const lapse = now - previousFrame;
@@ -538,8 +539,9 @@ export async function createIslandScene(options: Options) {
         renderer.setPixelRatio(fullPixelRatio);
         slowFrames = 0;
       }
-      // Mientras es solo el fondo de la página, con la mitad de los cuadros alcanza.
-      skipped = !!backdrop && entrance === 0 && !skipped && scrollEntrance(host) === 0;
+      // Mientras es solo el fondo de la página, con uno de cada tres cuadros alcanza.
+      const idle = !!backdrop && entrance === 0 && scrollEntrance(host) === 0;
+      skipped = idle && skipped < 2 ? skipped + 1 : 0;
       if (!skipped) render();
     };
 
@@ -574,9 +576,7 @@ export async function createIslandScene(options: Options) {
         moved = false;
         controls.autoRotate = false;
         goal = poseFor(next);
-        const previous = bounce && entries.find(({ spot }) => spot.game.id === bounce?.id);
-        if (previous) previous.model.scale.setScalar(1);
-        bounce = next && "game" in next ? { id: next.game, at: clock.getElapsed() } : null;
+        if (next && "game" in next) perform(next.game);
       },
       /** Elementos HTML que siguen a cada juego en pantalla. */
       setLabels(next: Map<string, HTMLElement>) {
@@ -591,22 +591,23 @@ export async function createIslandScene(options: Options) {
   }
 }
 
+/** Nubes de panza chata alrededor de las islas, todas en una sola malla. */
 function buildClouds(radius: number) {
   const random = seededRandom(21);
-  const group = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, transparent: true, opacity: 0.92 });
+  const kit = new Kit(paletteFor("#ffffff"));
   for (let i = 0; i < 7; i++) {
-    const kit = new Kit(paletteFor("#ffffff"));
-    for (let puff = 0; puff < 5; puff++) {
-      kit.ball(0.5 + random() * 0.45, "#ffffff", [(puff - 2) * 0.6, random() * 0.3, random() * 0.5], [1, 0.72, 1]);
-    }
-    const mesh = new THREE.Mesh(kit.geometry("solid")!, material);
     const angle = (i / 7) * Math.PI * 2 + random() * 0.5;
     const distance = radius * (1.02 + random() * 0.3);
-    mesh.position.set(Math.cos(angle) * distance, -radius * (0.28 + random() * 0.35), Math.sin(angle) * distance);
-    mesh.rotation.y = -angle + Math.PI / 2;
-    mesh.scale.setScalar(0.7 + random() * 0.6);
-    group.add(mesh);
+    const height = -radius * (0.28 + random() * 0.35);
+    const scale = 0.7 + random() * 0.6;
+    kit.at([Math.cos(angle) * distance, height, Math.sin(angle) * distance], -angle + Math.PI / 2, scale, () => {
+      for (let puff = 0; puff < 9; puff++) {
+        const side = (puff - 4) / 4;
+        const size = (0.78 - Math.abs(side) * 0.42) * (0.8 + random() * 0.4);
+        kit.ball(size, "#ffffff", [side * 1.5, size * 0.5, (random() - 0.5) * 0.7], [1.15, 0.72, 1]);
+      }
+    });
   }
-  return group;
+  const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, emissive: "#fff6ea", emissiveIntensity: 0.32 });
+  return new THREE.Mesh(kit.geometry("solid")!, material);
 }

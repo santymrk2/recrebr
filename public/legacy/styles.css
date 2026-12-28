@@ -138,7 +138,7 @@
 
       /* Alto estable (100lvh = con la barra del navegador oculta): la barra
          móvil aparece/desaparece al scrollear y no debe redimensionar el
-         canvas 3D. Ver readSceneSize() en hero3d.js. */
+         canvas 3D. Ver readSceneSize() en letters.js. */
       #scene {
         position: fixed;
         top: 0;
@@ -899,7 +899,7 @@
         color: var(--orange);
         margin-bottom: 10px;
       }
-      /* La "B&R" naranja del footer es solo el anchor que mide hero3d.js para
+      /* La "B&R" naranja del footer es solo el anchor que mide letters.js para
          posar las letras 3D: conserva layout pero no se pinta. */
       #footBrandText {
         visibility: hidden;

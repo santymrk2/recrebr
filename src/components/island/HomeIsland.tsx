@@ -5,13 +5,11 @@ import { createPortal } from "react-dom";
 import type { CategoryId } from "@/lib/config/types";
 import { trackGame } from "@/lib/trackGame";
 import type { IslandGame } from "./layout";
+import { lettersSettled } from "@/components/letters/HomeLetters";
 import { IslandPager, neighbor, useIsPhone } from "./IslandPager";
 import type { Frame, IslandView } from "./scene";
 import { categoriesOf, IslandLabels, toneStyle, useIslandScene } from "./useIslandScene";
 import styles from "./HomeIsland.module.css";
-
-/** Avisa a la pantalla de carga de la home (loader.js) que ya no espere a la isla. */
-const settle = () => dispatchEvent(new Event("island:settled"));
 
 /** Vuelve un paso: cierra la ficha abierta o, si no hay, sale a la página. Lo maneja games.js. */
 const goBack = () => document.dispatchEvent(new Event("games:back"));
@@ -43,11 +41,21 @@ export function HomeIsland({ games }: { games: IslandGame[] }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     // Sin data-island el navegador no tiene 3D y quedan las tarjetas.
-    if (document.querySelector(".games-stage[data-island]")) setRoot(document.getElementById("isla-root"));
+    if (!document.querySelector(".games-stage[data-island]")) return;
+    const show = () => setRoot(document.getElementById("isla-root"));
+    // Primero la portada; si entran directo a las islas, no se espera.
+    if (/^#(islas|juego)/.test(location.hash)) return show();
+    let cancelled = false;
+    const start = () => !cancelled && show();
+    lettersSettled.then(start);
+    document.addEventListener("games:view", start, { once: true });
+    return () => {
+      cancelled = true;
+      document.removeEventListener("games:view", start);
+    };
   }, []);
 
   const showCards = () => {
-    settle();
     pick(null);
     setRoot(null);
     document.querySelector(".games-stage")?.removeAttribute("data-island");
@@ -130,10 +138,6 @@ function Island({ root, games, onUnavailable }: IslandProps) {
     back.current?.focus({ preventScroll: true });
     return () => document.querySelector<HTMLElement>(".games-open")?.focus({ preventScroll: true });
   }, [viewing]);
-
-  useEffect(() => {
-    if (ready) settle();
-  }, [ready]);
 
   useEffect(() => {
     if (ready) scene.current?.setRunning(visible);
