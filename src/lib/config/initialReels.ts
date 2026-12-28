@@ -4,7 +4,7 @@ const reel = (code: string) => `https://www.instagram.com/reel/${code}/`;
 
 /** Reels de @recrebr que muestran cada juego. Rigen hasta que se guardan los juegos en el panel. */
 const INITIAL_REELS: Record<string, string[]> = {
-  "gel-blaster": ["DeSyx7vT-rq", "Dfk8GRdzKuu", "DfbAw0fzirL", "Dgf2WmvzGXj"].map(reel),
+  "gel-blaster": ["DeSyx7vT-rq", "Dfk8GRdzKuu", "Dgf2WmvzGXj"].map(reel),
   "laser-shot": [reel("Dgf2WmvzGXj")],
   "burbu-futbol": [reel("DdC402mzSoW")],
   "dinos-inflables": [reel("DgaDwwmRIT7")],
