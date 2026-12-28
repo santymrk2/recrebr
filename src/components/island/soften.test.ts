@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { soften } from "./soften";
 
 const image = (width: number, height: number, paint: (x: number, y: number) => number[]) => ({
@@ -12,10 +13,10 @@ test("un borde duro queda en un degradé parejo, en gris", () => {
   soften(picture, 3);
   const row = Array.from({ length: 40 }, (_, x) => picture.data[(15 * 40 + x) * 4 + 3]);
   const steps = row.slice(10, 32).map((value, i, all) => (i ? all[i - 1] - value : 0));
-  expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-  expect(Math.max(...steps)).toBeLessThan(50);
+  assert.ok(Math.min(...steps) >= 0);
+  assert.ok(Math.max(...steps) < 50);
   const [red, green, blue] = picture.data.slice((15 * 40 + 19) * 4);
-  expect([green, blue]).toEqual([red, red]);
+  assert.deepEqual([green, blue], [red, red]);
   // Lo transparente no oscurece el borde.
-  expect(Math.abs(red - 54)).toBeLessThan(2);
+  assert.ok(Math.abs(red - 54) < 2);
 });

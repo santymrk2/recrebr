@@ -1,10 +1,10 @@
 type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 
-/** Promedia cada punto con sus vecinos de la fila. Escribe girado: dos veces seguidas cubre filas y columnas. */
+/** Promedia cada punto con sus vecinos de la fila (afuera sigue el del borde). Escribe girado: dos veces seguidas cubre filas y columnas. */
 function blurRows(from: Float32Array, to: Float32Array, width: number, height: number, radius: number) {
   const span = radius * 2 + 1;
   for (let y = 0; y < height; y++) {
-    const at = (x: number) => (x < 0 || x >= width ? 0 : from[y * width + x]);
+    const at = (x: number) => from[y * width + Math.min(Math.max(x, 0), width - 1)];
     let sum = 0;
     for (let x = -radius; x <= radius; x++) sum += at(x);
     for (let x = 0; x < width; x++) {
