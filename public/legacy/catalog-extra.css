@@ -646,7 +646,7 @@ body.has-scrolled .top-fade {
   padding: 12px 20px;
   border-radius: 999px;
   background: var(--orange);
-  color: var(--text);
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
 }
