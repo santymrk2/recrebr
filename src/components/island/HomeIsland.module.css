@@ -76,7 +76,7 @@
   min-height: 44px;
   padding: 0 15px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--shape-m);
   background: var(--card);
   color: var(--text);
   font: inherit;
