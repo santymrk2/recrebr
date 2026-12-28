@@ -11,5 +11,9 @@ export function cleanReelUrl(value: string) {
   return match && `https://www.instagram.com/${match[1].toLowerCase() === "p" ? "p" : "reel"}/${match[2]}/`;
 }
 
-/** Los reels de un juego que se pueden mostrar. */
-export const reelsOf = ({ reels }: { reels?: string[] }) => (reels ?? []).flatMap((link) => cleanReelUrl(link) ?? []);
+/** Cuántos se ven en la página de un juego. */
+export const SHOWN_REELS = 3;
+
+/** Los reels de un juego que se muestran: los primeros. */
+export const reelsOf = ({ reels }: { reels?: string[] }) =>
+  (reels ?? []).flatMap((link) => cleanReelUrl(link) ?? []).slice(0, SHOWN_REELS);

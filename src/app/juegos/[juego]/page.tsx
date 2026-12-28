@@ -7,11 +7,15 @@ import { CategoryIcon } from "@/components/quote/icons";
 import { getConfig } from "@/lib/config/store";
 import { TONES, type GameConfig } from "@/lib/config/types";
 import { pictureOf } from "@/lib/gamePicture";
-import { gameUrl, isPublished, relatedGames } from "@/lib/gamePage";
+import { gameUrl, isPublished, PREFETCH_GAMES, relatedGames } from "@/lib/gamePage";
 import { formatPrice } from "@/lib/format";
 import { reelsOf } from "@/lib/instagram";
+import { PHOTO_LOADING } from "@/lib/photoLoading";
 import { isPlayable, playUrl } from "@/lib/playable";
 import { buildGameJsonLd, site } from "@/lib/site";
+import { GamePhotos } from "./GamePhotos";
+import { PageTransition } from "./PageTransition";
+import { Reels } from "./Reels";
 import styles from "./page.module.css";
 
 type Props = { params: { juego: string } };
@@ -51,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function GamePhoto({ game, eager = false }: { game: GameConfig; eager?: boolean }) {
   const picture = pictureOf(game);
   return (
-    <div className={styles.photo} data-model={picture?.isModel} style={{ "--tone": TONES[game.tone] } as React.CSSProperties}>
+    <div className={styles.photo} data-photo data-game-photo={eager || undefined} data-model={picture?.isModel} style={{ "--tone": TONES[game.tone] } as React.CSSProperties}>
       {picture ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={picture.src} alt={picture.alt} width={1200} height={800} loading={eager ? "eager" : "lazy"} />
@@ -98,6 +102,7 @@ export default async function GamePage({ params }: Props) {
   if (!found) notFound();
   const { game, related } = found;
   const reels = reelsOf(game);
+  const photos = game.photo && game.gallery?.length ? [game.photo, ...game.gallery] : null;
   const criticalCss = fs.readFileSync(path.join(process.cwd(), "public", "legacy", "critical.css"), "utf-8");
   const jsonLd = JSON.stringify(buildGameJsonLd(game)).replace(/</g, "\\u003c");
 
@@ -105,23 +110,31 @@ export default async function GamePage({ params }: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <style dangerouslySetInnerHTML={{ __html: criticalCss }} />
+      {/* La transición necesita la foto y el nombre en el primer dibujo de la página. */}
+      <link rel="expect" href="#detalle" {...{ blocking: "render" }} />
+      <script type="speculationrules" dangerouslySetInnerHTML={{ __html: PREFETCH_GAMES }} />
       <link rel="stylesheet" href="/legacy/styles.css" />
       <link rel="stylesheet" href="/legacy/calculadora.css" />
       <div className="cz">
         <header className="cz-top">
           <div className="wrap cz-top-row">
             <BrandLink />
-            <a className={styles.all} href="/#juegos">Todos los juegos</a>
           </div>
         </header>
         <main className={`wrap ${styles.main}`}>
+          <a className={styles.back} data-all-games href="/#juegos">
+            <span aria-hidden="true">←</span> Todos los juegos
+          </a>
           <div className={styles.game}>
-            <GamePhoto game={game} eager />
-            <div className={styles.info}>
-              <h1 className="cz-title display">{game.name}</h1>
+            <div className={styles.media} style={{ "--tone": TONES[game.tone] } as React.CSSProperties}>
+              {photos ? <GamePhotos name={game.name} photos={photos} /> : <GamePhoto game={game} eager />}
+            </div>
+            <div id="detalle" className={styles.info}>
+              <script dangerouslySetInnerHTML={{ __html: PHOTO_LOADING }} />
+              <h1 className="cz-title display" data-game-title>{game.name}</h1>
               <p className={styles.tagline}>{game.tagline}</p>
               {game.detail && <p className={styles.detail}>{game.detail}</p>}
-              <div className={styles.box}>
+              <div className={styles.buy}>
                 <Price modes={game.modes} />
                 <a className="cz-btn" href={game.inCalculator ? `/calculadora?juego=${game.id}` : "/calculadora"}>
                   Calculá tu presupuesto
@@ -129,62 +142,37 @@ export default async function GamePage({ params }: Props) {
                 {isPlayable(game.id) && <a className="cz-btn cz-btn-line" href={playUrl(game.id)}>Jugar</a>}
               </div>
             </div>
-            <div className={styles.more}>
-              {game.description && <p className={styles.description}>{game.description}</p>}
-              {!!game.gallery?.length && (
-                <section className={styles.section} aria-labelledby="fotos">
-                  <h2 id="fotos" className={styles.heading}>Fotos</h2>
-                  <ul className={styles.gallery}>
-                    {game.gallery.map((photo) => (
-                      <li key={photo.src}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={photo.src} alt={photo.alt} width={1200} height={800} loading="lazy" />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {reels.length > 0 && (
-                <section className={styles.section} aria-labelledby="reels">
-                  <h2 id="reels" className={styles.heading}>Reels</h2>
-                  <ul className={styles.reels}>
-                    {reels.map((url, index) => (
-                      <li key={url}>
-                        <iframe
-                          src={`${url}embed/`}
-                          title={`Reel ${index + 1} de ${game.name} en Instagram`}
-                          loading="lazy"
-                          allow="encrypted-media; picture-in-picture"
-                          scrolling="no"
-                          allowFullScreen
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </div>
           </div>
 
-          {related.length > 0 && (
-            <section className={styles.section} aria-labelledby="otros">
-              <h2 id="otros" className={styles.heading}>Otros juegos</h2>
-              <ul className={styles.related}>
-                {related.map((item) => (
-                  <li key={item.id}>
-                    <a href={gameUrl(item.id)}>
-                      <GamePhoto game={item} />
-                      <b>{item.name}</b>
-                      <span>{item.tagline}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {game.description && <p className={styles.description}>{game.description}</p>}
+
+          <div className={styles.rest} data-reels={reels.length}>
+            {reels.length > 0 && (
+              <section aria-labelledby="videos">
+                <h2 id="videos" className={styles.heading}>Videos</h2>
+                <Reels name={game.name} urls={reels} />
+              </section>
+            )}
+            {related.length > 0 && (
+              <section aria-labelledby="otros">
+                <h2 id="otros" className={styles.heading}>Otros juegos</h2>
+                <ul className={styles.related} data-related>
+                  {related.map((item) => (
+                    <li key={item.id}>
+                      <a href={gameUrl(item.id)}>
+                        <GamePhoto game={item} />
+                        <b>{item.name}</b>
+                        <span>{item.tagline}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         </main>
       </div>
+      <PageTransition />
     </>
   );
 }

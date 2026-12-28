@@ -126,14 +126,14 @@
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-/* contain: las fotos verticales se ven enteras, sobre el color del juego. */
+/* Siempre de lado a lado. En una pantalla baja se recorta de alto, sin franjas al costado. */
 .game-gallery-track img {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 3 / 2;
   max-height: 55dvh;
-  object-fit: contain;
+  object-fit: cover;
 }
 .game-gallery-btn {
   position: absolute;
@@ -333,7 +333,7 @@ body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #resenas, 
   box-shadow: 0 18px 44px rgba(32, 18, 5, 0.18);
 }
 .games-stage[data-island] .game-gallery-track img {
-  max-height: 34svh;
+  max-height: 42svh;
 }
 /* Sin foto, la ficha va sin imagen: el juego se ve al lado, en 3D. */
 .games-stage[data-island] .game-gallery:is(.is-empty, .is-model) {
@@ -371,10 +371,7 @@ body.at-islands .pin-hit {
     box-shadow: 0 -14px 40px rgba(32, 18, 5, 0.18);
   }
   .games-stage[data-island] .game-gallery-track img {
-    height: 25svh;
-    max-height: none;
-    aspect-ratio: auto;
-    object-fit: cover;
+    max-height: 32svh;
   }
   .games-stage[data-island] .game-dialog-body {
     padding: 16px 20px 0;

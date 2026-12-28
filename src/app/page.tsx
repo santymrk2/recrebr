@@ -3,10 +3,13 @@ import path from "node:path";
 import { renderFaqMarkup } from "@/components/faqMarkup";
 import { renderGamesMarkup } from "@/components/gamesMarkup";
 import { renderReviewsMarkup } from "@/components/reviewsMarkup";
+import { GamePagePrefetch } from "@/components/GamePagePrefetch";
 import { HomeIsland } from "@/components/island/HomeIsland";
 import { HomeLetters } from "@/components/letters/HomeLetters";
 import { getConfig } from "@/lib/config/store";
 import type { GameConfig, Review } from "@/lib/config/types";
+import { PREFETCH_GAMES } from "@/lib/gamePage";
+import { PHOTO_LOADING } from "@/lib/photoLoading";
 import { buildFaqJsonLd, buildLocalBusinessJsonLd } from "@/lib/site";
 
 // El hero 3D, el nav flotante, el menú mobile y el footer se traen
@@ -66,6 +69,9 @@ export default async function HomePage() {
       <link rel="stylesheet" href="/legacy/catalog-extra.css" />
 
       <div dangerouslySetInnerHTML={{ __html: markup }} />
+      <script dangerouslySetInnerHTML={{ __html: PHOTO_LOADING }} />
+      <script type="speculationrules" dangerouslySetInnerHTML={{ __html: PREFETCH_GAMES }} />
+      <GamePagePrefetch />
       <HomeLetters />
       <HomeIsland games={games.map(({ id, name, category }) => ({ id, name, category }))} />
 

@@ -1,0 +1,77 @@
+/* Paso entre la ficha de un juego (home) y su página, de ida y de vuelta: la foto y el
+   nombre viajan de un lugar al otro. Un navegador sin
+   transiciones entre páginas simplemente cambia de página. */
+@view-transition {
+  navigation: auto;
+}
+.game-dialog[open] .game-gallery-track,
+[data-game-photo] {
+  view-transition-name: juego-foto;
+}
+.game-dialog[open] h3,
+[data-game-title] {
+  width: fit-content;
+  view-transition-name: juego-titulo;
+}
+::view-transition {
+  background: #fdf8f2;
+}
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 420ms;
+}
+/* Una página se va antes de que entre la otra: superpuestas, se leen las dos a la vez. */
+::view-transition-old(root) {
+  animation: transicion-sale 140ms ease-in both;
+}
+::view-transition-new(root) {
+  animation: transicion-entra 280ms 140ms ease-out both;
+}
+@keyframes transicion-sale {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes transicion-entra {
+  from {
+    opacity: 0;
+  }
+}
+/* La foto y el nombre cambian de tamaño sin deformarse. */
+::view-transition-group(juego-foto) {
+  overflow: clip;
+  border-radius: 24px;
+}
+::view-transition-old(juego-foto),
+::view-transition-new(juego-foto) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-old(juego-titulo),
+::view-transition-new(juego-titulo) {
+  height: 100%;
+  object-fit: contain;
+  object-position: 0 0;
+}
+/* Al lado del mapa los juegos sin foto no llevan imagen: crece en su lugar. */
+::view-transition-new(juego-foto):only-child {
+  animation: juego-foto-entra 420ms cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+::view-transition-old(juego-foto):only-child {
+  animation: juego-foto-entra 240ms ease-in reverse both;
+}
+@keyframes juego-foto-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

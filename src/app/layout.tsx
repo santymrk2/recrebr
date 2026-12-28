@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { site } from "@/lib/site";
 import { anton, inter } from "./fonts";
+import "./transition.css";
+import "./photos.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
