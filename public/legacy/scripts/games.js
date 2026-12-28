@@ -136,10 +136,13 @@
     sync();
   };
 
+  // Se pidió volver un paso y el navegador todavía no avisó.
+  let leaving = false;
   const dismiss = () => {
     // Un segundo toque durante el cierre no tiene que volver otra página atrás.
-    if (closing.size) return;
+    if (leaving || dialogs.every((d) => !d.open || closing.has(d))) return;
     if (history.state?.gameDialog) {
+      leaving = true;
       history.back();
     } else {
       history.replaceState(null, "", hasIsland() ? VIEW : location.pathname + location.search);
@@ -149,8 +152,11 @@
 
   const back = () => {
     if (dialogs.some((d) => d.open)) dismiss();
-    else if (history.state?.islandView) history.back();
-    else {
+    else if (leaving) return;
+    else if (history.state?.islandView) {
+      leaving = true;
+      history.back();
+    } else {
       history.replaceState(null, "", location.pathname + location.search);
       sync();
     }
@@ -219,12 +225,17 @@
     update();
   });
 
-  addEventListener("popstate", () => {
+  addEventListener("popstate", (e) => {
+    leaving = false;
+    // Un paso guardado antes de que cargara Next no tiene sus datos, y Next recargaría
+    // la página al volver a él.
+    if ((e.state?.gameDialog || e.state?.islandView) && !e.state.__NA) e.stopImmediatePropagation();
     sync();
     // Recién después de que el navegador decidió no mover el scroll.
     setTimeout(() => (history.scrollRestoration = "auto"));
-  });
+  }, { capture: true }); // antes que Next
   addEventListener("hashchange", sync);
+  addEventListener("pageshow", () => (leaving = false));
 
   // Link directo a una ficha: se espera a que termine la pantalla de carga y se
   // deja la página en su tarjeta, para que al cerrar se siga desde ahí.

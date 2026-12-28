@@ -4,6 +4,7 @@ import { CATEGORY_TONES, TONES, type CategoryId } from "@/lib/config/types";
 import { createAct, type Act } from "./acts";
 import { Kit, mix, mute, paletteFor } from "./kit";
 import { layoutArchipelago, type IslandGame, type PlacedIsland, type Spot } from "./layout";
+import { pixelRatioFor } from "@/lib/pixelRatio";
 import { lightScene } from "./look";
 import { createMaterials } from "./materials";
 import { buildModel } from "./models";
@@ -31,7 +32,7 @@ type Options = {
   /**
    * Capa fija detrás de una página que se scrollea. El canvas la ocupa entera y dibuja
    * las islas donde esté `host`: así nada se corta contra los bordes de la sección.
-   * Arrancan grandes, grises y borrosas, y van a su lugar con el scroll.
+   * Arrancan grandes, como una foto fija gris y borrosa, y van a su lugar con el scroll.
    */
   backdrop?: HTMLElement;
   reduceMotion: boolean;
@@ -58,8 +59,8 @@ const GLIDE_MS = 700;
 
 const toneOf = (spot: Spot) => TONES[CATEGORY_TONES[spot.game.category]];
 
-/** De fondo se ve borrosa: alcanza con dibujarla a esta resolución. */
-const BACKDROP_PIXEL_RATIO = 0.5;
+/** La foto de fondo va achicada: al estirarla queda borrosa sin un filtro, que se recalcula en cada cuadro. */
+const STILL_SCALE = 1 / 10;
 /** Muy sutil: no puede competir con la portada ni con los textos. */
 const BACKDROP_OPACITY = 0.09;
 
@@ -93,9 +94,9 @@ export type IslandScene = Awaited<ReturnType<typeof createIslandScene>>;
 export async function createIslandScene(options: Options) {
   const { host, games, backdrop, reduceMotion, onProgress } = options;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
   const surface = backdrop ?? host;
+  const still = backdrop && document.createElement("canvas");
   const listeners = new AbortController();
   const scene = new THREE.Scene();
   const cleanups: (() => void)[] = [];
@@ -118,6 +119,7 @@ export async function createIslandScene(options: Options) {
     scene.environment?.dispose();
     renderer.dispose();
     canvas.remove();
+    still?.remove();
   };
 
   // Armar todo de un tirón congelaría el porcentaje: se suelta el hilo entre partes.
@@ -312,10 +314,13 @@ export async function createIslandScene(options: Options) {
       camera.setViewOffset(width, height, -x, -y, area.width, area.height);
     };
 
+    let needsStill = !!still;
     const resize = () => {
       const width = host.clientWidth;
       const height = host.clientHeight;
       if (!width || !height) return;
+      needsStill = true;
+      renderer.setPixelRatio(pixelRatioFor(surface.clientWidth, surface.clientHeight));
       renderer.setSize(surface.clientWidth, surface.clientHeight);
       settle(0);
       const full = home().distance;
@@ -329,6 +334,7 @@ export async function createIslandScene(options: Options) {
       }
     };
 
+    if (still) surface.appendChild(still);
     surface.appendChild(canvas);
     camera.position.set(0, 10, 20);
     resize();
@@ -354,6 +360,7 @@ export async function createIslandScene(options: Options) {
     let hovered: string | null = null;
     const { signal } = listeners;
     host.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
       // Con un segundo dedo es zoom, no un toque.
       pressed = pressed ? null : { x: event.clientX, y: event.clientY, id: event.pointerId };
     }, { signal });
@@ -399,21 +406,32 @@ export async function createIslandScene(options: Options) {
     let introStart: number | null = null;
     let introDone = false;
     let entrance = backdrop ? 0 : 1;
-    let fullPixelRatio = renderer.getPixelRatio();
 
     /** Pasa las islas del fondo de la página a su lugar, según `entrance`, y las apaga al irse. */
     const travel = (time: number) => {
       const far = 1 - THREE.MathUtils.smoothstep(entrance, 0, 1);
       settle(reduceMotion ? 0 : far);
-      if (!backdrop) return;
-      const ratio = entrance === 0 ? BACKDROP_PIXEL_RATIO : fullPixelRatio;
-      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-      canvas.style.filter = far && !reduceMotion ? `grayscale(${far}) blur(${4 * far}px)` : "";
+      if (!still) return;
       // Si la isla terminó de cargar con la página ya abierta, aparece de a poco.
       const fadeIn = introStart === null ? 0 : Math.min((time - introStart) / 0.8, 1);
-      const faint = reduceMotion ? 0 : BACKDROP_OPACITY;
-      const opacity = THREE.MathUtils.lerp(faint, 1, (1 - far) ** 2) * fadeIn * (1 - scrollExit(host));
-      canvas.style.opacity = String(opacity);
+      canvas.style.opacity = String((1 - far) ** 2 * fadeIn * (1 - scrollExit(host)));
+      still.style.opacity = String(reduceMotion ? 0 : BACKDROP_OPACITY * far ** 2 * fadeIn);
+    };
+    /** Copia lo recién dibujado a la foto de fondo, chica y en gris. */
+    const takeStill = () => {
+      if (!still) return;
+      needsStill = false;
+      still.width = Math.ceil(surface.clientWidth * STILL_SCALE);
+      still.height = Math.ceil(surface.clientHeight * STILL_SCALE);
+      const context = still.getContext("2d", { willReadFrequently: true })!;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(canvas, 0, 0, still.width, still.height);
+      const image = context.getImageData(0, 0, still.width, still.height);
+      for (let i = 0; i < image.data.length; i += 4) {
+        const [red, green, blue] = image.data.subarray(i, i + 3);
+        image.data.fill(red * 0.21 + green * 0.72 + blue * 0.07, i, i + 3);
+      }
+      context.putImageData(image, 0, 0);
     };
     /** El juego que está haciendo su animación, y desde cuándo. */
     let show: { act: Act; at: number } | null = null;
@@ -527,22 +545,25 @@ export async function createIslandScene(options: Options) {
     // Si el equipo no da abasto, se baja la resolución en vez de ir a los saltos.
     let slowFrames = 0;
     let previousFrame = 0;
-    let skipped = 0;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       const lapse = now - previousFrame;
       previousFrame = now;
+      // Mientras es solo el fondo de la página alcanza con la foto: no se dibuja nada.
+      const idle = !!still && introDone && entrance === 0 && scrollEntrance(host) === 0;
+      if (idle && !needsStill) {
+        clock.update();
+        travel(clock.getElapsed());
+        return;
+      }
       // Más de un cuarto de segundo es una pestaña que estuvo oculta, no lentitud.
       if (introDone && lapse < 250) slowFrames = lapse > 30 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
       if (slowFrames > 25 && renderer.getPixelRatio() > 1) {
-        fullPixelRatio = Math.max(1, renderer.getPixelRatio() * 0.75);
-        renderer.setPixelRatio(fullPixelRatio);
+        renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.75));
         slowFrames = 0;
       }
-      // Mientras es solo el fondo de la página, con uno de cada tres cuadros alcanza.
-      const idle = !!backdrop && entrance === 0 && scrollEntrance(host) === 0;
-      skipped = idle && skipped < 2 ? skipped + 1 : 0;
-      if (!skipped) render();
+      render();
+      if (idle) takeStill();
     };
 
     await renderer.compileAsync(scene, camera);
@@ -576,6 +597,9 @@ export async function createIslandScene(options: Options) {
         moved = false;
         controls.autoRotate = false;
         goal = poseFor(next);
+        // La cámara se va: lo que quedaba bajo el mouse ya no es ese juego.
+        hovered = null;
+        options.onHover(null);
         if (next && "game" in next) perform(next.game);
       },
       /** Elementos HTML que siguen a cada juego en pantalla. */

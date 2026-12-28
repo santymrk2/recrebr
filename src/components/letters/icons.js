@@ -25,7 +25,7 @@ let envTexture = null;
 
 export function startIcons() {
   if (slots.length || bgSlots.length) {
-    initIconLayer().catch((err) => console.warn("icon3d:", err));
+    return initIconLayer();
   }
 }
 
@@ -81,7 +81,7 @@ async function initIconLayer() {
 
   if (bgSlots.length) {
     try {
-      renderSectionBackgrounds();
+      await renderSectionBackgrounds();
     } catch (err) {
       console.warn("icon3d bg:", err);
     }
@@ -122,11 +122,16 @@ async function initIconLayer() {
     viewObserver.observe(item.el);
   }
 
+  // Se hamacan despacio: con 30 cuadros por segundo alcanza.
+  const FRAME_MS = 30;
+  let lastFrame = 0;
   const timer = new THREE.Timer();
   requestAnimationFrame(tick);
 
-  function tick() {
+  function tick(now) {
     requestAnimationFrame(tick);
+    if (now - lastFrame < FRAME_MS) return;
+    lastFrame = now;
     // Sin movimiento, se redibuja solo si cambió tamaño o visibilidad.
     if (reduceMotion && !dirty) return;
     dirty = false;
@@ -206,7 +211,7 @@ function renderSectionBackgrounds() {
     }
   };
 
-  Promise.all(bgSlots.map(paint)).then(() => {
+  return Promise.all(bgSlots.map(paint)).then(() => {
     renderer.dispose();
     renderer.forceContextLoss();
   });

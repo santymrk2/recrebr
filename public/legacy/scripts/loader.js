@@ -4,18 +4,16 @@
         document.body.classList.add("is-loading");
         const pctEl = overlay.querySelector("#loaderPct");
         const start = performance.now();
-        const RAMP_MS = 1800;
+        const RAMP_MS = 2500;
         const MIN_MS = 600;
-        // Tope de espera a las letras 3D: con una conexión lenta se muestra la
-        // portada igual y ellas aparecen cuando están.
-        const LETTERS_MAX_MS = 2500;
+        // Tope de espera al 3D: con una conexión lenta se muestra la portada igual
+        // y aparece cuando está.
+        const WAIT_MAX_MS = 4000;
         let progress = 0;
         let ready = false;
         let readyAt = 0;
         let popped = false;
         let completing = false;
-        let showCover;
-        const coverShown = new Promise((resolve) => (showCover = resolve));
 
         function render() {
           pctEl.textContent = String(Math.round(progress * 100));
@@ -26,10 +24,7 @@
           popped = true;
           overlay.classList.add("popping");
           document.body.classList.remove("is-loading");
-          setTimeout(() => {
-            overlay.classList.add("hidden");
-            showCover();
-          }, 800);
+          setTimeout(() => overlay.classList.add("hidden"), 800);
         }
 
         function loop(now) {
@@ -55,22 +50,19 @@
           get progress() {
             return progress;
           },
-          // Se cumple cuando la portada ya se ve, para no trabarle la entrada.
           async complete() {
-            if (popped || completing) return coverShown;
+            if (completing) return;
             completing = true;
             const after = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
             await after(MIN_MS - (performance.now() - start));
             ready = true;
             readyAt = performance.now();
-            return coverShown;
           },
-          hide: pop,
         };
 
         setTimeout(() => {
           if (!completing) pop();
-        }, LETTERS_MAX_MS);
+        }, WAIT_MAX_MS);
 
         requestAnimationFrame(loop);
       })();
