@@ -1,0 +1,8 @@
+/* La forma de B&R: arriba a la izquierda y abajo a la derecha, esquinas grandes; las
+   otras dos, chicas. Cuándo usar cada tamaño, en el README ("Forma"). */
+:root {
+  --shape-s: 14px 6px;
+  --shape-m: 22px 8px;
+  --shape-l: 28px 12px;
+  --shape-xl: 34px 14px;
+}

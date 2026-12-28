@@ -45,7 +45,7 @@
   top: 12px;
   left: 14px;
   padding: 4px 10px 2px;
-  border-radius: 12px;
+  border-radius: var(--shape-s);
   background: var(--tone);
   color: #fff;
   font-size: 1.4rem;
@@ -71,7 +71,7 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 28px;
+  border-radius: var(--shape-xl);
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 30px 80px rgba(32, 18, 5, 0.35);
@@ -206,7 +206,7 @@
   gap: 8px;
   padding: 10px 20px;
   border: 2px solid var(--orange);
-  border-radius: 999px;
+  border-radius: var(--shape-m);
   color: var(--ink);
   font-weight: 700;
   text-decoration: none;
@@ -399,7 +399,7 @@ body.at-islands .pin-hit {
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  border-radius: 22px 8px 22px 8px;
+  border-radius: var(--shape-m);
 }
 .game-photo-index {
   font-family: var(--display);
@@ -615,7 +615,7 @@ body.has-scrolled .top-fade {
 .faq-zones {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 28px;
+  border-radius: var(--shape-l);
   padding: 28px 24px;
 }
 .faq-zones h3 {
@@ -646,7 +646,7 @@ body.has-scrolled .top-fade {
 .faq-cta {
   display: inline-block;
   padding: 12px 20px;
-  border-radius: 999px;
+  border-radius: var(--shape-m);
   background: var(--orange);
   color: #fff;
   font-weight: 700;
@@ -663,7 +663,7 @@ body.has-scrolled .top-fade {
 .faq-item {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--shape-m);
   padding: 0 22px;
 }
 .faq-item summary {
@@ -713,7 +713,7 @@ body.has-scrolled .top-fade {
   min-height: 44px;
   padding: 0 18px;
   border: 2px solid var(--orange);
-  border-radius: 999px;
+  border-radius: var(--shape-m);
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -770,7 +770,7 @@ body.has-scrolled .top-fade {
   margin: 0;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: var(--shape-l);
   background: var(--bg);
 }
 .review blockquote {

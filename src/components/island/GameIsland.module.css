@@ -28,7 +28,7 @@
   width: min(340px, calc(100% - 24px));
   padding: 22px 24px;
   border: 1px solid var(--line);
-  border-radius: 28px 12px 28px 12px;
+  border-radius: var(--shape-l);
   background: var(--card);
 }
 .receipt h1 {

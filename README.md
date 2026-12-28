@@ -84,6 +84,22 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/components/island/`: las islas de juegos. `models.ts` arma cada juego y
   `acts.ts` dice qué hace cuando lo tocan.
 
+## Forma
+
+La forma de B&R tiene dos esquinas grandes (arriba a la izquierda y abajo a la
+derecha) y dos chicas. Los tamaños están en `src/app/shape.css`; no escribir los
+números a mano.
+
+- `--shape-s`: lo que mide hasta unos 44 px o va adentro de otra pieza (días del
+  calendario, opciones del menú, miniaturas).
+- `--shape-m`: botones con texto, el menú, fotos, mapa y preguntas.
+- `--shape-l`: tarjetas y paneles.
+- `--shape-xl`: ventanas (`<dialog>`).
+
+No la llevan los botones redondos de solo ícono, los filtros y opciones para elegir,
+las etiquetas, los campos para escribir ni lo que va pegado a un borde de la pantalla.
+El panel todavía usa sus propias esquinas.
+
 ## Local
 
 ```bash
