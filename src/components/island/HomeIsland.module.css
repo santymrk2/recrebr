@@ -27,7 +27,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--orange);
-  color: var(--text);
+  color: #fff;
   cursor: pointer;
 }
 .back:hover {

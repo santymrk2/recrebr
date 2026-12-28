@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CategoryId } from "@/lib/config/types";
+import { islands, letters } from "@/lib/homeReady";
 import { trackGame } from "@/lib/trackGame";
 import type { IslandGame } from "./layout";
-import { lettersSettled } from "@/components/letters/HomeLetters";
 import { IslandPager, neighbor, useIsPhone } from "./IslandPager";
 import type { Frame, IslandView } from "./scene";
 import { categoriesOf, IslandLabels, toneStyle, useIslandScene } from "./useIslandScene";
@@ -41,13 +41,13 @@ export function HomeIsland({ games }: { games: IslandGame[] }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     // Sin data-island el navegador no tiene 3D y quedan las tarjetas.
-    if (!document.querySelector(".games-stage[data-island]")) return;
+    if (!document.querySelector(".games-stage[data-island]")) return islands.done();
     const show = () => setRoot(document.getElementById("isla-root"));
-    // Primero la portada; si entran directo a las islas, no se espera.
+    // Primero las letras de la portada; si entran directo a las islas, no se espera.
     if (/^#(islas|juego)/.test(location.hash)) return show();
     let cancelled = false;
     const start = () => !cancelled && show();
-    lettersSettled.then(start);
+    letters.settled.then(start);
     document.addEventListener("games:view", start, { once: true });
     return () => {
       cancelled = true;
@@ -56,6 +56,7 @@ export function HomeIsland({ games }: { games: IslandGame[] }) {
   }, []);
 
   const showCards = () => {
+    islands.done();
     pick(null);
     setRoot(null);
     document.querySelector(".games-stage")?.removeAttribute("data-island");
@@ -82,17 +83,21 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   const show = (next: CategoryId | null) => {
     setCategory(next);
     if (picked) pick(null);
+    // Ya era la elegida: se vuelve a encuadrar, por si la movieron.
+    else if (next === category) scene.current?.look(next && { category: next });
   };
   const touch = (game: string) => {
     trackGame("toque", game);
-    pick(game);
+    if (game === picked) scene.current?.look({ game });
+    else pick(game);
   };
   const { host, percent, labels, scene, ready } = useIslandScene({
     games,
     backdrop: document.getElementById("isla-fondo")!,
     frame: freeSpace,
-    // Tocar el cielo vuelve un paso: cierra la ficha o muestra todas las islas.
-    onPick: (game) => (game ? touch(game) : picked ? pick(null) : show(null)),
+    // Tocar el cielo vuelve un paso: cierra la ficha o muestra todas las islas (en el
+    // celular, donde se ven de a una, sigue en la misma).
+    onPick: (game) => (game ? touch(game) : picked ? pick(null) : show(isPhone ? category : null)),
     onPickCategory: show,
     onSwipe: (step) => {
       if (picked) {
@@ -140,6 +145,10 @@ function Island({ root, games, onUnavailable }: IslandProps) {
   }, [viewing]);
 
   useEffect(() => {
+    if (ready) islands.done();
+  }, [ready]);
+
+  useEffect(() => {
     if (ready) scene.current?.setRunning(visible);
   }, [ready, visible, scene]);
 
@@ -157,10 +166,10 @@ function Island({ root, games, onUnavailable }: IslandProps) {
     };
   }, [root]);
 
-  // Al cerrar la ficha se sigue en la isla de ese juego.
+  // Al cerrar la ficha se sigue en la isla de ese juego, salvo que se vieran todas.
   useEffect(() => {
     const island = games.find(({ id }) => id === picked)?.category;
-    if (isPhone && island) setCategory(island);
+    if (island) setCategory((current) => (isPhone || current ? island : current));
   }, [picked, isPhone, games]);
 
   const view = useMemo<IslandView>(

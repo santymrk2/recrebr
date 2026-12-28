@@ -80,7 +80,7 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   redes, JSON-LD de LocalBusiness). Se cambian ahí.
 - `src/app/opengraph-image.tsx` / `icon.tsx`: preview al compartir y favicon.
 - `src/components/letters/`: letras 3D de la portada (`letters.js`, con su física
-  en `bodies.js`), la mano que enseña a arrastrarlas y los íconos 3D (`icons.js`).
+  en `bodies.js`), y la mano que enseña a arrastrarlas.
 - `src/components/island/`: las islas de juegos. `models.ts` arma cada juego y
   `acts.ts` dice qué hace cuando lo tocan.
 
