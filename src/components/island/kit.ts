@@ -39,6 +39,8 @@ type Look = {
   shoes?: string;
   /** Sin remera, para la pileta. */
   bare?: boolean;
+  /** Con el agua a la cintura: de la rodilla para abajo no se ve. */
+  wading?: boolean;
   /** Largo del paso, para los que corren. */
   stride?: number;
   /** Separación de los pies. */
@@ -67,7 +69,7 @@ const newPart = (name: string, parent: Part | null, rest: THREE.Matrix4): Part =
 
 /** Lados y anillos de una esfera: las chicas se ven igual con muchas menos caras. */
 const ballDetail = (radius: number): [number, number] =>
-  radius > 0.2 ? [24, 16] : radius > 0.07 ? [16, 11] : radius > 0.03 ? [10, 7] : [7, 5];
+  radius > 0.2 ? [24, 16] : radius > 0.12 ? [18, 12] : radius > 0.07 ? [14, 10] : radius > 0.04 ? [10, 7] : radius > 0.02 ? [8, 6] : [6, 4];
 
 /** Los modelos repiten mucho las mismas cajas y tablas. */
 const roundedBoxes = new Map<string, THREE.BufferGeometry>();
@@ -88,13 +90,15 @@ export class Kit {
   private parts = [this.body];
   private current = this.body;
   private matte = 0;
+  /** Cuánto tapa lo transparente, de 0 a 1. */
+  private cover = 0.42;
   private people = 0;
   private matrix = new THREE.Matrix4();
 
-  /** Con `muted` todas las piezas salen en gris. */
+  /** Con `isMuted` todas las piezas salen en gris. */
   constructor(
     readonly palette: Palette,
-    private readonly muted = false,
+    readonly isMuted = false,
   ) {}
 
   /** Dibuja `build` movido, girado y escalado. */
@@ -132,6 +136,14 @@ export class Kit {
     this.matte = previous;
   }
 
+  /** Lo transparente que arma `build` tapa `amount` de lo que tiene atrás. */
+  sheer(amount: number, build: () => void) {
+    const previous = this.cover;
+    this.cover = amount;
+    build();
+    this.cover = previous;
+  }
+
   add(
     source: THREE.BufferGeometry,
     color: string,
@@ -140,7 +152,7 @@ export class Kit {
     scale: Vec = [1, 1, 1],
     finish: Finish = "solid",
   ) {
-    if (this.muted) {
+    if (this.isMuted) {
       color = mute(color);
       // Las texturas de madera y agua tienen color propio.
       if (finish !== "clear") finish = "solid";
@@ -158,10 +170,12 @@ export class Kit {
     );
     geometry.applyMatrix4(this.matrix);
     const { r, g, b } = new THREE.Color(color);
-    const colors = new Float32Array(geometry.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i);
-    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute("matte", new THREE.BufferAttribute(new Float32Array(colors.length / 3).fill(this.matte), 1));
+    const { count } = geometry.attributes.position;
+    const tint = finish === "clear" ? [r, g, b, this.cover] : [r, g, b];
+    const colors = new Float32Array(count * tint.length);
+    for (let i = 0; i < colors.length; i += tint.length) colors.set(tint, i);
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, tint.length));
+    geometry.setAttribute("matte", new THREE.BufferAttribute(new Float32Array(count).fill(this.matte), 1));
     this.current.geometries[finish].push(geometry);
     return geometry;
   }
@@ -175,18 +189,20 @@ export class Kit {
     this.add(new THREE.SphereGeometry(radius, ...ballDetail(radius * Math.max(...(scale ?? [1])))), color, position, rotation, scale);
   }
 
-  /** Esfera transparente. */
-  bubble(radius: number, color: string, position: Vec) {
-    this.add(new THREE.SphereGeometry(radius, 28, 20), color, position, undefined, undefined, "clear");
+  /** Sombra suave en el piso, para lo transparente, que no proyecta la suya. */
+  shade(radius: number, position: Vec) {
+    const { color } = this.add(new THREE.CircleGeometry(radius, 24).rotateX(-Math.PI / 2), "#1d2a12", position, undefined, undefined, "clear").attributes;
+    // El centro es el primer vértice; el borde se pierde.
+    for (let i = 0; i < color.count; i++) color.setW(i, i ? 0 : 0.42);
   }
 
   cylinder(top: number, bottom: number, height: number, color: string, position: Vec, rotation?: Vec) {
-    this.add(new THREE.CylinderGeometry(top, bottom, height, Math.max(top, bottom) > 0.5 ? 44 : 22), color, position, rotation);
+    this.add(new THREE.CylinderGeometry(top, bottom, height, Math.max(top, bottom) > 0.5 ? 44 : Math.max(top, bottom) > 0.1 ? 22 : 16), color, position, rotation);
   }
 
   /** Aro acostado; con `rotation` [π/2, 0, 0] queda parado. */
   ring(radius: number, thickness: number, color: string, position: Vec, rotation: Vec = [0, 0, 0]) {
-    const geometry = new THREE.TorusGeometry(radius, thickness, thickness < 0.02 ? 5 : 10, radius > 0.5 ? 56 : 28).rotateX(Math.PI / 2);
+    const geometry = new THREE.TorusGeometry(radius, thickness, thickness < 0.02 ? 4 : thickness < 0.05 ? 7 : 10, radius > 0.5 ? 56 : radius > 0.2 ? 28 : 20).rotateX(Math.PI / 2);
     this.add(geometry, color, position, rotation);
   }
 
@@ -198,7 +214,7 @@ export class Kit {
     // Hilos y sogas: muchos y muy finos, alcanza con pocas caras.
     const geometry = radius < 0.013
       ? new THREE.CylinderGeometry(radius, radius, direction.length(), 5, 1, true)
-      : new THREE.CapsuleGeometry(radius, direction.length(), radius > 0.06 ? 4 : 2, radius > 0.06 ? 16 : 8);
+      : new THREE.CapsuleGeometry(radius, direction.length(), radius > 0.06 ? 3 : 2, radius > 0.09 ? 16 : radius > 0.045 ? 12 : radius > 0.03 ? 8 : 6);
     geometry.applyQuaternion(
       new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()),
     );
@@ -209,7 +225,7 @@ export class Kit {
   /** Tubo inflado que pasa por varios puntos. */
   tube(points: Vec[], radius: number, color: string) {
     const curve = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)));
-    this.add(new THREE.TubeGeometry(curve, points.length * 5, radius, radius > 0.04 ? 14 : 6), color);
+    this.add(new THREE.TubeGeometry(curve, points.length * 4, radius, radius > 0.04 ? 12 : radius > 0.01 ? 6 : 4), color);
     this.ball(radius, color, points[0]);
     this.ball(radius, color, points[points.length - 1]);
   }
@@ -248,10 +264,10 @@ export class Kit {
   /** Madera cortada a láser: caras claras y canto quemado. */
   cutWood(shape: THREE.Shape, depth: number, position: Vec, rotation?: Vec, shade = 0.2) {
     const edge = new THREE.ExtrudeGeometry(shape, {
-      depth, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 1, curveSegments: 12,
+      depth, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 1, curveSegments: 9,
     }).translate(0, 0, -depth / 2);
     const face = new THREE.ExtrudeGeometry(shape, {
-      depth: depth + 0.018, bevelEnabled: false, curveSegments: 12,
+      depth: depth + 0.018, bevelEnabled: false, curveSegments: 9,
     }).translate(0, 0, -depth / 2 - 0.009);
     this.add(edge, "#2e2013", position, rotation);
     this.add(face, woodColor(shade), position, rotation, undefined, "wood");
@@ -272,7 +288,7 @@ export class Kit {
       );
       const width = size * (0.75 + ((i * 7) % 5) * 0.13);
       this.add(
-        new THREE.SphereGeometry(1, 8, 5), colors[i % colors.length],
+        new THREE.SphereGeometry(1, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2), colors[i % colors.length],
         [center[0] + position.x, center[1] + position.y, center[2] + position.z],
         [turn.x, turn.y, turn.z], [width, size * 0.16, width * (0.6 + ((i * 3) % 4) * 0.15)],
       );
@@ -302,11 +318,12 @@ export class Kit {
         const step = side * stride;
         const spread = look.spread ?? 0.055;
         this.limb([side * 0.05, 0.24, 0], [side * spread, 0.17, step * 0.5], 0.052, shorts);
+        if (look.wading) continue;
         this.limb([side * spread, 0.15, step * 0.5], [side * spread, 0.05, step], 0.034, skin);
         this.ball(0.045, look.shoes ?? "#f4f4f2", [side * spread, 0.03, step + 0.025], [0.85, 0.65, 1.5]);
       }
       const torso = look.bare ? skin : color;
-      this.add(new THREE.CapsuleGeometry(0.082, 0.13, 6, 18), torso, [0, 0.33, 0], undefined, [1.12, 1, 0.82]);
+      this.add(new THREE.CapsuleGeometry(0.082, 0.13, 4, 16), torso, [0, 0.33, 0], undefined, [1.12, 1, 0.82]);
       this.ball(0.09, shorts, [0, 0.245, 0], [1.02, 0.55, 0.85]);
       this.limb([0, 0.43, 0], [0, 0.47, 0], 0.032, skin);
       this.ball(0.088, skin, [0, 0.55, 0], [0.92, 1.05, 0.95]);

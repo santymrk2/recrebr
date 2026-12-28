@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Kit } from "@/components/island/kit";
-import { football } from "@/components/island/models";
+import { bubbleSuit, football } from "@/components/island/models";
 import { TONES } from "@/lib/config/types";
 import { createBubbleRules, LANE, SPAWN_AT, type Item } from "./bubbleRules";
 import { cloud, fixedSteps, STEP, tree, turf, type CreateGame } from "./stage";
@@ -77,10 +77,7 @@ export const createBubble: CreateGame = (stage, { onHud, onOver }) => {
   scene.add(bubble);
   model(TONES.blue, (k) => {
     k.person([0, -0.36, 0], Math.PI, TONES.orange, "up", 1.12);
-    k.bubble(RADIUS, k.palette.light, [0, 0, 0]);
-    k.ring(RADIUS - 0.01, 0.035, TONES.blue, [0, 0, 0], [0, 0, Math.PI / 2]);
-    for (const side of [-1, 1]) k.ring(RADIUS * 0.8, 0.03, TONES.blue, [side * RADIUS * 0.6, 0, 0], [0, 0, Math.PI / 2]);
-    k.ring(RADIUS - 0.01, 0.03, "#ffffff", [0, 0, 0], [Math.PI / 2, 0, 0]);
+    k.at([0, 0, 0], Math.PI, RADIUS / 0.44, () => bubbleSuit(k, TONES.blue, 1.25));
   }, bubble);
 
   // Cada cosa se arma una vez y se reusa.
