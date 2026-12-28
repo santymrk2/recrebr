@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { shadeCreases } from "./creases";
 import type { Finish, IslandMaterials } from "./materials";
 
 export type Vec = [number, number, number];
@@ -44,14 +45,49 @@ type Look = {
   spread?: number;
   /** Mano izquierda y derecha (x negativa y positiva). */
   hands?: [Vec, Vec];
+  hairStyle?: "short" | "tail" | "curls";
+  /** Nombre de la pieza móvil: la persona entera, con los brazos en `<rig>.left` y `<rig>.right`. */
+  rig?: string;
 };
+
+const FINISHES = ["solid", "wood", "water", "clear"] as const;
+
+/** Lo que se mueve junto: el cuerpo del modelo o una pieza con nombre. */
+type Part = {
+  name: string;
+  parent: Part | null;
+  /** Dónde está su eje dentro de la pieza que la contiene. */
+  rest: THREE.Matrix4;
+  geometries: Record<Finish, THREE.BufferGeometry[]>;
+};
+
+const newPart = (name: string, parent: Part | null, rest: THREE.Matrix4): Part => ({
+  name, parent, rest, geometries: { solid: [], clear: [], wood: [], water: [] },
+});
+
+/** Lados y anillos de una esfera: las chicas se ven igual con muchas menos caras. */
+const ballDetail = (radius: number): [number, number] =>
+  radius > 0.2 ? [24, 16] : radius > 0.07 ? [16, 11] : radius > 0.03 ? [10, 7] : [7, 5];
+
+/** Los modelos repiten mucho las mismas cajas y tablas. */
+const roundedBoxes = new Map<string, THREE.BufferGeometry>();
+function roundedBox(size: Vec, segments: number, radius: number) {
+  const key = [...size, segments, radius].join();
+  let box = roundedBoxes.get(key);
+  if (!box) roundedBoxes.set(key, (box = mergeVertices(new RoundedBoxGeometry(...size, segments, radius))));
+  return box.clone();
+}
 
 /**
  * Junta piezas simples en una sola malla con color por vértice: cada juego se
  * dibuja de una vez, que es lo que hace que la isla ande fluida en el celular.
+ * Lo que después se anima va aparte, con `part`.
  */
 export class Kit {
-  private parts: Record<Finish, THREE.BufferGeometry[]> = { solid: [], clear: [], wood: [], water: [] };
+  private body = newPart("", null, new THREE.Matrix4());
+  private parts = [this.body];
+  private current = this.body;
+  private matte = 0;
   private people = 0;
   private matrix = new THREE.Matrix4();
 
@@ -76,6 +112,26 @@ export class Kit {
     this.matrix = previous;
   }
 
+  /** Lo que arma `build` se puede mover aparte del resto; gira alrededor de `pivot`. */
+  part(name: string, pivot: Vec, build: () => void) {
+    const { matrix, current } = this;
+    const part = newPart(name, current, matrix.clone().multiply(new THREE.Matrix4().makeTranslation(...pivot)));
+    this.parts.push(part);
+    this.current = part;
+    this.matrix = new THREE.Matrix4().makeTranslation(-pivot[0], -pivot[1], -pivot[2]);
+    build();
+    this.matrix = matrix;
+    this.current = current;
+  }
+
+  /** Tela, piel u hojas: sin el brillo de los inflables. `amount` 1 es mate del todo. */
+  soft(build: () => void, amount = 1) {
+    const previous = this.matte;
+    this.matte = amount;
+    build();
+    this.matte = previous;
+  }
+
   add(
     source: THREE.BufferGeometry,
     color: string,
@@ -89,11 +145,10 @@ export class Kit {
       // Las texturas de madera y agua tienen color propio.
       if (finish !== "clear") finish = "solid";
     }
-    const geometry = source;
-    if (!geometry.index) {
-      // Para juntarlas todas tienen que tener índice.
-      geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_, i) => i));
-    }
+    // Solo la madera y el agua tienen textura.
+    if (finish === "solid" || finish === "clear") source.deleteAttribute("uv");
+    // Para juntarlas todas tienen que tener índice.
+    const geometry = source.index ? source : mergeVertices(source);
     geometry.applyMatrix4(
       new THREE.Matrix4().compose(
         new THREE.Vector3(...position),
@@ -102,22 +157,22 @@ export class Kit {
       ),
     );
     geometry.applyMatrix4(this.matrix);
-    // Solo la madera y el agua tienen textura.
-    if (finish === "solid" || finish === "clear") geometry.deleteAttribute("uv");
     const { r, g, b } = new THREE.Color(color);
     const colors = new Float32Array(geometry.attributes.position.count * 3);
     for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i);
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    this.parts[finish].push(geometry);
+    geometry.setAttribute("matte", new THREE.BufferAttribute(new Float32Array(colors.length / 3).fill(this.matte), 1));
+    this.current.geometries[finish].push(geometry);
+    return geometry;
   }
 
   box(size: Vec, color: string, position: Vec, rotation?: Vec, round = 0.05) {
     const radius = Math.min(round, Math.min(...size) / 2.01);
-    this.add(new RoundedBoxGeometry(...size, 3, radius), color, position, rotation);
+    this.add(roundedBox(size, Math.max(...size) > 0.25 ? 2 : 1, radius), color, position, rotation);
   }
 
   ball(radius: number, color: string, position: Vec, scale?: Vec, rotation?: Vec) {
-    this.add(new THREE.SphereGeometry(radius, ...(radius > 0.06 ? ([26, 18] as const) : ([12, 8] as const))), color, position, rotation, scale);
+    this.add(new THREE.SphereGeometry(radius, ...ballDetail(radius * Math.max(...(scale ?? [1])))), color, position, rotation, scale);
   }
 
   /** Esfera transparente. */
@@ -126,12 +181,12 @@ export class Kit {
   }
 
   cylinder(top: number, bottom: number, height: number, color: string, position: Vec, rotation?: Vec) {
-    this.add(new THREE.CylinderGeometry(top, bottom, height, 36), color, position, rotation);
+    this.add(new THREE.CylinderGeometry(top, bottom, height, Math.max(top, bottom) > 0.5 ? 44 : 22), color, position, rotation);
   }
 
   /** Aro acostado; con `rotation` [π/2, 0, 0] queda parado. */
   ring(radius: number, thickness: number, color: string, position: Vec, rotation: Vec = [0, 0, 0]) {
-    const geometry = new THREE.TorusGeometry(radius, thickness, 14, 48).rotateX(Math.PI / 2);
+    const geometry = new THREE.TorusGeometry(radius, thickness, thickness < 0.02 ? 5 : 10, radius > 0.5 ? 56 : 28).rotateX(Math.PI / 2);
     this.add(geometry, color, position, rotation);
   }
 
@@ -143,7 +198,7 @@ export class Kit {
     // Hilos y sogas: muchos y muy finos, alcanza con pocas caras.
     const geometry = radius < 0.013
       ? new THREE.CylinderGeometry(radius, radius, direction.length(), 5, 1, true)
-      : new THREE.CapsuleGeometry(radius, direction.length(), radius > 0.06 ? 7 : 4, radius > 0.06 ? 20 : 10);
+      : new THREE.CapsuleGeometry(radius, direction.length(), radius > 0.06 ? 4 : 2, radius > 0.06 ? 16 : 8);
     geometry.applyQuaternion(
       new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()),
     );
@@ -154,7 +209,7 @@ export class Kit {
   /** Tubo inflado que pasa por varios puntos. */
   tube(points: Vec[], radius: number, color: string) {
     const curve = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)));
-    this.add(new THREE.TubeGeometry(curve, 32, radius, 12), color);
+    this.add(new THREE.TubeGeometry(curve, points.length * 5, radius, radius > 0.04 ? 14 : 6), color);
     this.ball(radius, color, points[0]);
     this.ball(radius, color, points[points.length - 1]);
   }
@@ -187,16 +242,16 @@ export class Kit {
   /** Tabla o bloque de madera; `shade` va de 0 (clara) a 1 (tostada). */
   wood(size: Vec, position: Vec, rotation?: Vec, shade = 0.3, round = 0.012) {
     const radius = Math.min(round, Math.min(...size) / 2.01);
-    this.add(new RoundedBoxGeometry(...size, 2, radius), woodColor(shade), position, rotation, undefined, "wood");
+    this.add(roundedBox(size, 1, radius), woodColor(shade), position, rotation, undefined, "wood");
   }
 
   /** Madera cortada a láser: caras claras y canto quemado. */
   cutWood(shape: THREE.Shape, depth: number, position: Vec, rotation?: Vec, shade = 0.2) {
     const edge = new THREE.ExtrudeGeometry(shape, {
-      depth, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 1, curveSegments: 24,
+      depth, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 1, curveSegments: 12,
     }).translate(0, 0, -depth / 2);
     const face = new THREE.ExtrudeGeometry(shape, {
-      depth: depth + 0.018, bevelEnabled: false, curveSegments: 24,
+      depth: depth + 0.018, bevelEnabled: false, curveSegments: 12,
     }).translate(0, 0, -depth / 2 - 0.009);
     this.add(edge, "#2e2013", position, rotation);
     this.add(face, woodColor(shade), position, rotation, undefined, "wood");
@@ -217,7 +272,7 @@ export class Kit {
       );
       const width = size * (0.75 + ((i * 7) % 5) * 0.13);
       this.add(
-        new THREE.SphereGeometry(1, 10, 6), colors[i % colors.length],
+        new THREE.SphereGeometry(1, 8, 5), colors[i % colors.length],
         [center[0] + position.x, center[1] + position.y, center[2] + position.z],
         [turn.x, turn.y, turn.z], [width, size * 0.16, width * (0.6 + ((i * 3) % 4) * 0.15)],
       );
@@ -238,7 +293,11 @@ export class Kit {
       up: [[-0.2, 0.62, 0.04], [0.2, 0.62, 0.04]] as [Vec, Vec],
       front: [[-0.09, 0.34, 0.24], [0.09, 0.34, 0.24]] as [Vec, Vec],
     }[arms];
-    this.at(position, facing, scale, () => {
+    const hairStyle = look.hairStyle ?? (["short", "tail", "short", "curls"] as const)[index % 4];
+    const { rig } = look;
+    /** Con `rig`, lo que arma `build` queda como pieza móvil. */
+    const piece = (suffix: string, pivot: Vec, build: () => void) => (rig ? this.part(rig + suffix, pivot, build) : build());
+    this.at(position, facing, scale, () => piece("", [0, 0, 0], () => this.soft(() => {
       for (const side of [-1, 1]) {
         const step = side * stride;
         const spread = look.spread ?? 0.055;
@@ -254,9 +313,25 @@ export class Kit {
       // Pelo: casquete corrido hacia atrás y un mechón adelante.
       this.ball(0.094, hair, [0, 0.578, -0.016], [0.98, 0.86, 0.98]);
       this.ball(0.05, hair, [0.02, 0.632, 0.035], [1.25, 0.55, 0.9]);
+      if (hairStyle === "tail") {
+        this.ball(0.026, color || "#ff5095", [0, 0.6, -0.105]);
+        this.limb([0, 0.6, -0.12], [0, 0.47, -0.15], 0.034, hair);
+      }
+      if (hairStyle === "curls") {
+        for (let i = 0; i < 11; i++) {
+          const angle = Math.PI + (i / 10) * Math.PI;
+          this.ball(0.036, hair, [Math.cos(angle) * 0.078, 0.575 + (i % 2) * 0.045, Math.sin(angle) * 0.075 - 0.01]);
+        }
+        for (const x of [-0.045, 0, 0.045]) this.ball(0.034, hair, [x, 0.655, 0]);
+      }
+      // Cara: nariz y sonrisa.
+      this.ball(0.012, mix(skin, "#b5562f", 0.25), [0, 0.533, 0.084]);
+      this.tube([[-0.024, 0.517, 0.078], [0, 0.507, 0.083], [0.024, 0.517, 0.078]], 0.0045, "#8c3b2e");
       for (const side of [-1, 1]) {
         this.ball(0.011, "#1b120b", [side * 0.032, 0.545, 0.08]);
         this.ball(0.018, skin, [side * 0.082, 0.54, 0]);
+        this.limb([side * 0.044, 0.57, 0.072], [side * 0.02, 0.572, 0.079], 0.0045, hair);
+        this.ball(0.013, mix(skin, "#f0605a", 0.4), [side * 0.05, 0.521, 0.062], [1, 0.7, 0.5]);
         const [x, y, z] = hands[side < 0 ? 0 : 1];
         const shoulder: Vec = [side * 0.098, 0.4, 0];
         const reach = Math.hypot(x - shoulder[0], y - shoulder[1], z);
@@ -268,32 +343,82 @@ export class Kit {
           shoulder[1] + (elbow[1] - shoulder[1]) * 0.7,
           elbow[2] * 0.7,
         ];
-        this.limb(shoulder, cuff, 0.036, sleeve);
-        this.limb(shoulder, elbow, 0.027, skin);
-        this.limb(elbow, [x, y, z], 0.025, skin);
-        this.ball(0.032, skin, [x, y, z]);
+        piece(side < 0 ? ".left" : ".right", shoulder, () => {
+          this.limb(shoulder, cuff, 0.036, sleeve);
+          this.limb(shoulder, elbow, 0.027, skin);
+          this.limb(elbow, [x, y, z], 0.025, skin);
+          this.ball(0.032, skin, [x, y, z]);
+        });
+      }
+    })));
+  }
+
+  /** Copa de árbol: una bola irregular, más clara donde le da el sol. */
+  foliage(radius: number, color: string, position: Vec) {
+    const source = new THREE.IcosahedronGeometry(radius, 3).deleteAttribute("uv").deleteAttribute("normal");
+    const leaves = mergeVertices(source, 1e-4);
+    const points = leaves.attributes.position;
+    const point = new THREE.Vector3();
+    const [a, b] = [position[0] * 9, position[1] * 7];
+    for (let i = 0; i < points.count; i++) {
+      const { x, y, z } = point.fromBufferAttribute(points, i).divideScalar(radius);
+      const lump = Math.sin(x * 5 + a) * Math.sin(y * 6 + b) * Math.sin(z * 5 + a);
+      const leaf = Math.sin(x * 11 + b) * Math.sin(z * 12) * Math.sin(y * 10 + a);
+      point.multiplyScalar(radius * (1 + lump * 0.13 + leaf * 0.06)).toArray(points.array, i * 3);
+    }
+    leaves.computeVertexNormals();
+    this.soft(() => {
+      const { color: colors, normal } = this.add(leaves, color, position).attributes;
+      for (let i = 0; i < colors.count; i++) {
+        const light = 0.94 + 0.2 * normal.getY(i);
+        colors.setXYZ(i, colors.getX(i) * light * (light > 1 ? 1.15 : 1), colors.getY(i) * light, colors.getZ(i) * light);
       }
     });
   }
 
+  /** El cuerpo del modelo, sin las piezas móviles. */
   geometry(finish: Finish) {
-    const parts = this.parts[finish];
-    if (!parts.length) return null;
-    const merged = mergeGeometries(parts);
-    parts.forEach((part) => part.dispose());
-    this.parts[finish] = [];
+    return this.merge(this.body, finish);
+  }
+
+  private merge({ geometries }: Part, finish: Finish) {
+    const pieces = geometries[finish];
+    if (!pieces.length) return null;
+    const merged = mergeGeometries(pieces);
+    pieces.forEach((piece) => piece.dispose());
+    geometries[finish] = [];
     return merged;
   }
 
-  /** Suma a `parent` una malla por acabado. */
-  addTo(parent: THREE.Object3D, materials: IslandMaterials) {
-    for (const finish of ["solid", "wood", "water", "clear"] as const) {
-      const geometry = this.geometry(finish);
-      if (!geometry) continue;
-      const mesh = new THREE.Mesh(geometry, materials[finish]);
-      mesh.castShadow = finish === "solid" || finish === "wood";
-      mesh.receiveShadow = finish !== "clear";
-      parent.add(mesh);
+  /**
+   * Suma a `parent` una malla por acabado y por pieza móvil, y devuelve las piezas por
+   * nombre. `floor`: el modelo está apoyado en y = 0.
+   */
+  addTo(parent: THREE.Object3D, materials: IslandMaterials, { floor = false } = {}) {
+    const groups = new Map<Part, THREE.Object3D>([[this.body, parent]]);
+    const places = new Map([[this.body, new THREE.Matrix4()]]);
+    const moving = new Map<string, THREE.Object3D>();
+    const placed: Parameters<typeof shadeCreases>[0] = [];
+    for (const part of this.parts) {
+      if (part.parent) {
+        const group = new THREE.Group();
+        part.rest.decompose(group.position, group.quaternion, group.scale);
+        groups.get(part.parent)!.add(group);
+        groups.set(part, group);
+        places.set(part, places.get(part.parent)!.clone().multiply(part.rest));
+        moving.set(part.name, group);
+      }
+      for (const finish of FINISHES) {
+        const geometry = this.merge(part, finish);
+        if (!geometry) continue;
+        const mesh = new THREE.Mesh(geometry, materials[finish]);
+        mesh.castShadow = finish === "solid" || finish === "wood";
+        mesh.receiveShadow = finish !== "clear";
+        groups.get(part)!.add(mesh);
+        if (finish !== "clear") placed.push({ geometry, matrix: places.get(part)! });
+      }
     }
+    shadeCreases(placed, floor);
+    return moving;
   }
 }

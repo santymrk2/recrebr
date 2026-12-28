@@ -4,22 +4,18 @@
         document.body.classList.add("is-loading");
         const pctEl = overlay.querySelector("#loaderPct");
         const start = performance.now();
-        const RAMP_MS = 3200;
-        const MIN_MS = 1600;
-        // Tope de espera a la isla 3D cuando el resto ya está: si no llega,
-        // termina de cargar en su sección.
-        const ISLAND_MAX_MS = 6000;
-        // Tope de espera a las letras 3D. Dependen de otros servidores: si no
-        // cargan, la página se muestra igual, sin ellas.
-        const LETTERS_MAX_MS = 10000;
-        const island = new Promise((resolve) => {
-          addEventListener("island:settled", resolve, { once: true });
-        });
+        const RAMP_MS = 1800;
+        const MIN_MS = 600;
+        // Tope de espera a las letras 3D: con una conexión lenta se muestra la
+        // portada igual y ellas aparecen cuando están.
+        const LETTERS_MAX_MS = 2500;
         let progress = 0;
         let ready = false;
         let readyAt = 0;
         let popped = false;
         let completing = false;
+        let showCover;
+        const coverShown = new Promise((resolve) => (showCover = resolve));
 
         function render() {
           pctEl.textContent = String(Math.round(progress * 100));
@@ -30,7 +26,10 @@
           popped = true;
           overlay.classList.add("popping");
           document.body.classList.remove("is-loading");
-          setTimeout(() => overlay.classList.add("hidden"), 800);
+          setTimeout(() => {
+            overlay.classList.add("hidden");
+            showCover();
+          }, 800);
         }
 
         function loop(now) {
@@ -56,17 +55,15 @@
           get progress() {
             return progress;
           },
+          // Se cumple cuando la portada ya se ve, para no trabarle la entrada.
           async complete() {
-            if (completing) return;
+            if (popped || completing) return coverShown;
             completing = true;
             const after = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-            const hasIsland = document.querySelector(".games-stage[data-island]");
-            await Promise.all([
-              after(MIN_MS - (performance.now() - start)),
-              hasIsland && Promise.race([island, after(ISLAND_MAX_MS)]),
-            ]);
+            await after(MIN_MS - (performance.now() - start));
             ready = true;
             readyAt = performance.now();
+            return coverShown;
           },
           hide: pop,
         };
@@ -74,15 +71,6 @@
         setTimeout(() => {
           if (!completing) pop();
         }, LETTERS_MAX_MS);
-        // Si el script de las letras falla, no hace falta esperar el tope. El error
-        // de un <script> no burbujea: se escucha en la captura.
-        addEventListener(
-          "error",
-          (event) => {
-            if (event.target instanceof HTMLScriptElement && event.target.src.endsWith("/hero3d.js")) pop();
-          },
-          true,
-        );
 
         requestAnimationFrame(loop);
       })();

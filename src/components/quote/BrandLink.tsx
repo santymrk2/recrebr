@@ -1,4 +1,4 @@
-/** Las mismas letras 3D de la portada (hero3d.js), exportadas a una imagen para no cargar la escena acá. */
+/** Las mismas letras 3D de la portada (letters.js), exportadas a una imagen para no cargar la escena acá. */
 export function BrandLink() {
   return (
     <a className="cz-brand" href="/">

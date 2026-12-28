@@ -3,6 +3,7 @@ import path from "node:path";
 import { renderFaqMarkup } from "@/components/faqMarkup";
 import { renderGamesMarkup } from "@/components/gamesMarkup";
 import { HomeIsland } from "@/components/island/HomeIsland";
+import { HomeLetters } from "@/components/letters/HomeLetters";
 import { getConfig } from "@/lib/config/store";
 import type { GameConfig } from "@/lib/config/types";
 import { buildFaqJsonLd, buildLocalBusinessJsonLd } from "@/lib/site";
@@ -43,13 +44,6 @@ export default async function HomePage() {
   const loaderJs = readLegacyFile("scripts/loader.js");
   const interactionsJs = readLegacyFile("scripts/interactions.js");
 
-  const importMap = JSON.stringify({
-    imports: {
-      three: "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
-    },
-  });
-
   // `<` escapado: el JSON va dentro de un <script> y no puede cerrarlo.
   const jsonLd = JSON.stringify([buildLocalBusinessJsonLd(games), buildFaqJsonLd()]).replace(
     /</g,
@@ -68,13 +62,11 @@ export default async function HomePage() {
       <link rel="stylesheet" href="/legacy/catalog-extra.css" />
 
       <div dangerouslySetInnerHTML={{ __html: markup }} />
+      <HomeLetters />
       <HomeIsland games={games.map(({ id, name, category }) => ({ id, name, category }))} />
 
       {/* ===== Scripts, en el mismo orden que el sitio original ===== */}
       <script dangerouslySetInnerHTML={{ __html: loaderJs }} />
-      <script type="importmap" dangerouslySetInnerHTML={{ __html: importMap }} />
-      <script type="module" src="/legacy/scripts/hero3d.js" />
-      <script type="module" src="/legacy/scripts/icons3d.js" />
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" />
       <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" />
       <script dangerouslySetInnerHTML={{ __html: interactionsJs }} />

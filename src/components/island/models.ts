@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { CategoryId } from "@/lib/config/types";
 import type { Kit, Vec } from "./kit";
 
 // Una miniatura por juego, armada con piezas simples. Los que tienen foto en
 // public/games/ copian sus formas y colores; el resto usa los de la categoría. Ocupan un círculo de
-// radio 1 apoyado en y = 0 y miran hacia +z. La clave es el id del juego; un
+// radio 1 apoyado en y = 0 y miran hacia +z. Lo que va con `k.part` (o `rig`, en las
+// personas) se mueve al tocar el juego: cómo, está en acts.ts. La clave es el id del juego; un
 // juego nuevo cargado en /admin usa el modelo genérico de más abajo.
 
 const PI = Math.PI;
@@ -27,9 +29,9 @@ function pool(k: Kit) {
 }
 
 /** Jugador con el agua a la cintura. */
-function swimmer(k: Kit, x: number, z: number, facing: number, hands?: [Vec, Vec], jump = 0) {
+function swimmer(k: Kit, x: number, z: number, facing: number, hands?: [Vec, Vec], jump = 0, rig?: string) {
   const scale = 1.05;
-  k.person([x, -0.08 + jump, z], facing, "", "up", scale, { bare: true, shorts: "#22252e", hands });
+  k.person([x, -0.08 + jump, z], facing, "", "up", scale, { bare: true, shorts: "#22252e", hands, rig });
   k.ring(0.13, 0.009, "#e8fbff", [x, 0.184, z]);
   k.ring(0.19, 0.006, "#c9f3fb", [x, 0.182, z]);
 }
@@ -116,11 +118,27 @@ export function dinoBody(k: Kit, body: string, spot: string, arms: number) {
   });
 }
 
+/** Pliegues de tela acolchada, más marcados abajo. */
+function creased(geometry: THREE.BufferGeometry) {
+  const { position } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    const angle = Math.atan2(z, x);
+    const fold = Math.sin(angle * 8 + Math.sin(y * 9) * 1.4) * 0.6 + Math.sin(angle * 5 - y * 14) * 0.4;
+    const size = 1 + fold * 0.035 * THREE.MathUtils.smoothstep(0.9 - y, 0.05, 0.45);
+    position.setXYZ(i, x * size, y, z * size);
+  }
+  // Sin la costura: así las normales quedan continuas en toda la vuelta.
+  const smooth = mergeVertices(geometry.deleteAttribute("uv").deleteAttribute("normal"), 1e-4);
+  smooth.computeVertexNormals();
+  return smooth;
+}
+
 /** Traje de sumo acolchado con capucha; adentro va una persona. */
 export function sumoSuit(k: Kit, z: number, facing: number, hands: [Vec, Vec], suit = SUMO_YELLOW) {
   const trim = "#1d1a18";
   const skin = facing ? "#c98a5c" : "#f0b98d";
-  k.at([0, 0.06, z], [0.16, facing, 0], 1, () => {
+  k.at([0, 0.06, z], [0.16, facing, 0], 1, () => k.soft(() => {
     for (const side of [-1, 1]) {
       k.limb([side * 0.14, 0.32, 0], [side * 0.18, 0.08, side * 0.1], 0.062, skin);
       k.limb([side * 0.18, 0.13, side * 0.1], [side * 0.18, 0.07, side * 0.1], 0.066, trim);
@@ -134,7 +152,7 @@ export function sumoSuit(k: Kit, z: number, facing: number, hands: [Vec, Vec], s
     // Cuerpo de pera con la costura al frente y el borde negro abajo.
     const profile = [[0, 0.2], [0.26, 0.21], [0.37, 0.3], [0.4, 0.42], [0.37, 0.58], [0.29, 0.74], [0.2, 0.85], [0.12, 0.9], [0, 0.91]];
     const curve = new THREE.SplineCurve(profile.map(([x, y]) => new THREE.Vector2(x, y)));
-    k.add(new THREE.LatheGeometry(curve.getPoints(36), 40), suit, [0, 0, 0]);
+    k.add(creased(new THREE.LatheGeometry(curve.getPoints(24), 48)), suit);
     k.ring(0.345, 0.05, trim, [0, 0.265, 0]);
     k.tube([[0, 0.31, 0.385], [0, 0.45, 0.4], [0, 0.6, 0.365], [0, 0.78, 0.26]], 0.009, "#9c7220");
     // Capucha cuadrada con la cara a la vista.
@@ -145,7 +163,7 @@ export function sumoSuit(k: Kit, z: number, facing: number, hands: [Vec, Vec], s
     }
     k.box([0.34, 0.09, 0.3], suit, [0, 1.16, 0.01], undefined, 0.04);
     k.box([0.32, 0.32, 0.1], suit, [0, 1.02, -0.11], undefined, 0.045);
-  });
+  }, 0.55));
 }
 
 /** Lanzadora de gel de ≈ 1 de largo que apunta a +x, con la mano en el origen. */
@@ -182,12 +200,13 @@ function gelBlaster(k: Kit) {
 }
 
 /** Atril de Quién Soy: tarjeta con retrato de un lado, madera lisa del otro. */
-function portrait(k: Kit, x: number, z: number, facing: number, index: number) {
+function portrait(k: Kit, x: number, z: number, facing: number, index: number, folds = false) {
   const backgrounds = ["#27408f", "#8c1d3f", "#1f7d6b", "#5b2c86", "#c8541e", "#1c6fa8"];
   const clothes = ["#f5f1e8", "#ffca05", "#e04848", "#2b2b33"];
   k.at([x, 0, z], facing, 1, () => {
     k.wood([0.32, 0.035, 0.16], [0, 0.05, 0], undefined, 0.5);
-    k.at([0, 0.06, 0.02], [-0.13, 0, 0], 1, () => {
+    const card = (build: () => void) => (folds ? k.part(`card${index}`, [0, 0, 0], build) : build());
+    k.at([0, 0.06, 0.02], [-0.13, 0, 0], 1, () => card(() => {
       k.wood([0.28, 0.37, 0.022], [0, 0.185, 0], undefined, 0.15 + (index % 3) * 0.12);
       k.box([0.225, 0.3, 0.012], "#fffdf8", [0, 0.2, 0.013], undefined, 0.004);
       k.box([0.2, 0.25, 0.012], backgrounds[index % 6], [0, 0.21, 0.017], undefined, 0.004);
@@ -197,7 +216,7 @@ function portrait(k: Kit, x: number, z: number, facing: number, index: number) {
       k.ball(0.07, clothes[index % 4], [0, 0.118, 0.024], [1.15, 0.62, 0.25]);
       k.ball(0.053, skin, [0, 0.212, 0.03], [0.92, 1.12, 0.4]);
       for (const side of [-1, 1]) k.ball(0.007, "#1b120b", [side * 0.02, 0.222, 0.05]);
-    });
+    }));
   });
 }
 
@@ -224,6 +243,9 @@ export function laserTarget(k: Kit) {
   TARGET_RINGS.forEach((radius, i) => k.cylinder(radius, radius, 0.07, colors[i], [0, 0, i * 0.03], [PI / 2, 0, 0]));
 }
 
+/** Los retratos de Quién Soy que se descartan al tocarlo. */
+export const FOLDING_CARDS = [1, 2, 4, 5, 8];
+
 const models: Record<string, (k: Kit) => void> = {
   "gel-blaster"(k) {
     const { tone } = k.palette;
@@ -240,6 +262,8 @@ const models: Record<string, (k: Kit) => void> = {
     }
     // El jugador apunta por encima, de perfil para que se vea la lanzadora.
     k.at([-0.16, 0, -0.2], PI / 2 - 0.42, 1.85, () => {
+      for (let i = 0; i < 3; i++) k.part(`shot${i}`, [0.055, 0.485, 0.5], () => k.ball(0.022, i % 2 ? "#2fa8e6" : tone, [0.055, 0.485, 0.5]));
+      k.part("player", [0, 0, 0], () => {
       k.person([0, 0, 0], 0, "#1f57d6", "front", 1, {
         skin: "#e3a577", stride: 0.05, hands: [[0.03, 0.43, 0.33], [0.075, 0.4, 0.13]],
       });
@@ -250,6 +274,7 @@ const models: Record<string, (k: Kit) => void> = {
       k.ball(0.05, "#b6f02a", [0, 0.507, 0.066], [1.05, 0.85, 0.75]);
       for (const y of [0.495, 0.512]) k.box([0.05, 0.006, 0.02], "#2b2f33", [0, y, 0.098], undefined, 0.002);
       k.at([0.055, 0.41, 0.16], -PI / 2, 0.5, () => gelBlaster(k));
+      });
     });
     [[0.5, 0.16], [-0.72, 0.72], [0.1, 0.9], [-0.3, 0.86], [0.75, 0.0]].forEach(([x, z], i) => k.ball(0.04, i % 2 ? tone : "#2fa8e6", [x, 0.04, z]));
   },
@@ -260,15 +285,15 @@ const models: Record<string, (k: Kit) => void> = {
     k.cylinder(0.42, 0.42, 0.012, "#d3202c", [0, 0.052, 0]);
     k.add(new THREE.RingGeometry(0.8, 0.835, 64).rotateX(-PI / 2), "#d3202c", [0, 0.054, 0]);
     k.at([0, 0, 0], PI / 2 - 0.35, 1, () => {
-      sumoSuit(k, -0.47, 0, [[-0.2, 0.72, 0.52], [0.24, 0.6, 0.5]]);
-      sumoSuit(k, 0.47, PI, [[-0.3, 0.86, 0.46], [0.2, 0.66, 0.5]]);
+      k.part("near", [0, 0.06, -0.47], () => sumoSuit(k, -0.47, 0, [[-0.2, 0.72, 0.52], [0.24, 0.6, 0.5]]));
+      k.part("far", [0, 0.06, 0.47], () => sumoSuit(k, 0.47, PI, [[-0.3, 0.86, 0.46], [0.2, 0.66, 0.5]]));
     });
   },
 
   torpedo(k) {
     // Rollos de lona con manijas; los equipos corren montados.
     const team = (z: number, x: number, color: string, strap: string, vest: string, phase: number) =>
-      k.at([x, 0, z], [0, 0, 0.03], 1, () => {
+      k.at([x, 0, z], [0, 0, 0.03], 1, () => k.part(phase ? "yellow" : "blue", [0, 0, 0], () => {
         const y = 0.235;
         k.cylinder(0.125, 0.125, 1.42, color, [0, y, 0], [0, 0, PI / 2]);
         for (const end of [-1, 1]) {
@@ -285,22 +310,22 @@ const models: Record<string, (k: Kit) => void> = {
           });
           // Pechera del equipo.
           k.at([at, 0.03 + (i % 2) * 0.03, 0], PI / 2, 1.12, () => {
-            k.add(new THREE.CapsuleGeometry(0.092, 0.09, 6, 18), vest, [0, 0.355, 0], undefined, [1.16, 0.95, 0.86]);
+            k.soft(() => k.add(new THREE.CapsuleGeometry(0.092, 0.09, 4, 16), vest, [0, 0.355, 0], undefined, [1.16, 0.95, 0.86]));
           });
         });
-      });
+      }));
     team(-0.4, 0.1, "#1d5fd0", "#17223a", "#14614a", 0);
     team(0.34, -0.1, "#f5d021", "#7c1f35", "#f2a21a", 1);
   },
 
   "laser-shot"(k) {
     k.at([-0.28, 0.05, 0.1], [0, 0.25, 0.1], 0.95, () => {
-      laserBlaster(k);
-      k.limb([0.68, 0.72, 0], [1.02, 0.72, 0], 0.022, LASER_BEAM);
+      k.part("gun", [-0.2, 0.3, 0], () => laserBlaster(k));
+      k.part("beam", [0.68, 0.72, 0], () => k.limb([0.68, 0.72, 0], [1.02, 0.72, 0], 0.022, LASER_BEAM));
     });
     k.at([0.72, 0, -0.18], -PI / 2 + 0.25, 1, () => {
       k.cylinder(0.05, 0.16, 0.5, k.palette.deep, [0, 0.25, 0]);
-      k.at([0, 0.82, 0], 0, 1, () => laserTarget(k));
+      k.at([0, 0.82, 0], 0, 1, () => k.part("target", [0, 0, 0], () => laserTarget(k)));
     });
   },
 
@@ -311,12 +336,12 @@ const models: Record<string, (k: Kit) => void> = {
     for (const side of [-1, 1]) {
       k.cylinder(0.2, 0.28, 0.45, side < 0 ? tone : deep, [side * 0.42, 0.42, 0]);
       k.cylinder(0.24, 0.24, 0.07, cream, [side * 0.42, 0.66, 0]);
-      k.at([side * 0.42, 0.69, 0], (-side * PI) / 2, 1, () => {
+      k.at([side * 0.42, 0.69, 0], (-side * PI) / 2, 1, () => k.part(side < 0 ? "left" : "right", [0, 0, 0], () => {
         k.person([0, 0, 0], 0, side < 0 ? deep : tone, "front", 1.15);
         k.limb([-0.3, 0.3, 0.26], [0.3, 0.52, 0.26], 0.025, cream);
         k.limb([-0.4, 0.26, 0.26], [-0.26, 0.31, 0.26], 0.08, tone);
         k.limb([0.26, 0.5, 0.26], [0.4, 0.55, 0.26], 0.08, tone);
-      });
+      }));
     }
   },
 
@@ -325,7 +350,7 @@ const models: Record<string, (k: Kit) => void> = {
     k.cylinder(0.9, 0.9, 0.12, light, [0, 0.06, 0]);
     k.ring(0.8, 0.2, tone, [0, 0.2, 0]);
     k.cylinder(0.12, 0.2, 0.35, dark, [0, 0.3, 0]);
-    k.at([0, 0.72, 0], [0, 0.5, 0.16], 1, () => {
+    k.at([0, 0.72, 0], [0, 0.5, 0.16], 1, () => k.part("bull", [0, -0.2, 0], () => {
       k.limb([-0.32, 0, 0], [0.24, 0, 0], 0.24, deep);
       k.ball(0.25, deep, [0.28, 0.06, 0]);
       k.ball(0.19, deep, [0.56, 0.14, 0], [1.1, 1, 0.95]);
@@ -339,7 +364,7 @@ const models: Record<string, (k: Kit) => void> = {
       k.tube([[-0.54, 0.05, 0], [-0.7, 0.12, 0.05], [-0.74, -0.12, 0.08]], 0.03, dark);
       k.cylinder(0.255, 0.255, 0.26, tone, [-0.06, 0.01, 0], [0, 0, PI / 2]);
       k.person([-0.06, 0.14, 0], PI / 2, cream, "up", 1.05);
-    });
+    }));
   },
 
   "carrera-de-obstaculos"(k) {
@@ -360,22 +385,22 @@ const models: Record<string, (k: Kit) => void> = {
       ramp.closePath();
       k.plate(ramp, 0.62, tone, [0.1, 0.16, 0]);
       for (let i = 1; i < 4; i++) k.limb([0.12 + i * 0.09, 0.16 + i * 0.17, -0.26], [0.12 + i * 0.09, 0.16 + i * 0.17, 0.26], 0.03, cream);
-      k.person([0.47, 0.8, 0.05], PI / 2, deep, "up", 0.85);
+      k.person([0.47, 0.8, 0.05], PI / 2, deep, "up", 0.85, { rig: "runner" });
     });
   },
 
   "burbu-futbol"(k) {
     const { tone, light, deep } = k.palette;
-    const player = (x: number, z: number, facing: number, color: string) => {
+    const player = (name: string, x: number, z: number, facing: number, color: string) => k.part(name, [x, 0.13, z], () => {
       k.person([x, 0.02, z], facing, color, "down", 1.2);
       k.bubble(0.43, light, [x, 0.56, z]);
       k.ring(0.42, 0.028, color, [x, 0.56, z]);
       k.ring(0.29, 0.028, color, [x, 0.88, z]);
       k.ring(0.29, 0.028, color, [x, 0.25, z]);
-    };
-    player(-0.48, -0.15, PI / 2, tone);
-    player(0.5, -0.3, -PI / 2, deep);
-    football(k, 0.17, [0.05, 0.17, 0.52]);
+    });
+    player("left", -0.48, -0.15, PI / 2, tone);
+    player("right", 0.5, -0.3, -PI / 2, deep);
+    k.part("ball", [0.05, 0.17, 0.52], () => football(k, 0.17, [0.05, 0.17, 0.52]));
   },
 
   "futbol-pool"(k) {
@@ -390,10 +415,11 @@ const models: Record<string, (k: Kit) => void> = {
       for (let row = 0; row < 3; row++) {
         for (let i = 0; i <= row; i++) {
           const z = (i - row / 2) * 0.21;
-          k.ball(0.1, colors[index++], [0.22 + row * 0.18, 0.28, z]);
+          const at: Vec = [0.22 + row * 0.18, 0.28, z];
+          k.part(`ball${index}`, at, () => k.ball(0.1, colors[index++], at));
         }
       }
-      k.ball(0.1, "#ffffff", [-0.3, 0.28, 0.05]);
+      k.part("cue", [-0.3, 0.28, 0.05], () => k.ball(0.1, "#ffffff", [-0.3, 0.28, 0.05]));
       k.person([-0.56, 0.18, 0.1], PI / 2, cream, "down", 1.15);
     });
   },
@@ -411,9 +437,9 @@ const models: Record<string, (k: Kit) => void> = {
         }
       }
       for (const x of [-0.86, 0.86]) k.at([x, 0.08, 0], PI / 2, 1, () => k.arch(0.56, 0.62, 0.07, deep));
-      k.person([-0.32, 0.1, 0.12], PI / 2, tone, "down", 1.05);
-      k.person([0.36, 0.1, -0.16], -PI / 2, deep, "up", 1.05);
-      football(k, 0.1, [0.02, 0.2, 0.08]);
+      k.person([-0.32, 0.1, 0.12], PI / 2, tone, "down", 1.05, { rig: "left" });
+      k.person([0.36, 0.1, -0.16], -PI / 2, deep, "up", 1.05, { rig: "right" });
+      k.part("ball", [0.02, 0.2, 0.08], () => football(k, 0.1, [0.02, 0.2, 0.08]));
     });
   },
 
@@ -421,6 +447,7 @@ const models: Record<string, (k: Kit) => void> = {
     const { tone } = k.palette;
     table(k, 0.8, 0.8, 0.3);
     const height = 0.066;
+    const top: (() => void)[] = [];
     for (let level = 0; level < 17; level++) {
       const turned = level % 2 === 1;
       for (let i = 0; i < 3; i++) {
@@ -430,12 +457,17 @@ const models: Record<string, (k: Kit) => void> = {
         const offset = (i - 1) * 0.142;
         const size: Vec = turned ? [0.138, height - 0.004, 0.42] : [0.42, height - 0.004, 0.138];
         const shade = ((level * 5 + i * 3) % 7) / 7;
-        k.wood(size, [turned ? offset : pulled, 0.3 + (level + 0.5) * height, turned ? pulled : offset], undefined, shade, 0.01);
+        const at: Vec = [turned ? offset : pulled, 0.3 + (level + 0.5) * height, turned ? pulled : offset];
+        const piece = () => k.wood(size, at, undefined, shade, 0.01);
+        if (pulled > 0.1) k.part("piece", at, piece);
+        else if (level > 11) top.push(piece);
+        else piece();
       }
     }
-    k.person([0.76, 0, 0.42], -PI / 2 - 0.5, "#7d1f2d", "front", 1.35, { hands: [[-0.09, 0.3, 0.1], [0.1, 0.62, 0.26]] });
+    k.part("top", [0, 0.3 + 12 * height, 0], () => top.forEach((piece) => piece()));
+    k.person([0.76, 0, 0.42], -PI / 2 - 0.5, "#7d1f2d", "front", 1.35, { hands: [[-0.09, 0.3, 0.1], [0.1, 0.62, 0.26]], rig: "player" });
     k.person([-0.72, 0, 0.3], PI / 2 + 0.35, tone, "down", 1.35, { hands: [[-0.06, 0.28, 0.16], [0.06, 0.28, 0.16]] });
-    k.person([-0.35, 0, -0.72], 0.4, "#f4f4f2", "up", 1.35);
+    k.person([-0.35, 0, -0.72], 0.4, "#f4f4f2", "up", 1.35, { rig: "fan" });
   },
 
   "balance-xl"(k) {
@@ -466,10 +498,12 @@ const models: Record<string, (k: Kit) => void> = {
     k.cutWood(arch, 0.035, [0, 0.26, 0], undefined, 0.25);
     for (const side of [-1, 1]) k.wood([0.1, 0.13, 0.14], [side * 0.475, 0.325, 0], undefined, 0.4);
     // Soga trenzada.
-    for (let i = 0; i < 26; i++) {
-      const y = 0.7 + i * 0.0232;
-      k.ball(0.016, i % 2 ? "#f6efe2" : "#d9cbb2", [Math.sin(i * 1.3) * 0.005, y, Math.cos(i * 1.3) * 0.005], [1, 1.1, 1]);
-    }
+    k.part("rope", [0, 1.3, 0], () => {
+      for (let i = 0; i < 26; i++) {
+        const y = 0.7 + i * 0.0232;
+        k.ball(0.016, i % 2 ? "#f6efe2" : "#d9cbb2", [Math.sin(i * 1.3) * 0.005, y, Math.cos(i * 1.3) * 0.005], [1, 1.1, 1]);
+      }
+    });
     k.ball(0.032, "#f6efe2", [0, 1.3, 0]);
     const pieces: [number, number, number, number, number][] = [
       [-0.2, 0.035, 0.12, 0.4, 0], [-0.14, 0.035, -0.18, 1.5, 1], [0.16, 0.035, -0.12, 0.2, 2],
@@ -481,13 +515,13 @@ const models: Record<string, (k: Kit) => void> = {
         k.wood([0.19, 0.052, 0.06], [0, 0, 0], undefined, 0.12 + dot * 0.14);
         for (const side of [-1, 1]) k.cylinder(0.014, 0.014, 0.004, dots[dot], [side * 0.096, 0, 0], [0, 0, PI / 2]);
       });
-    k.at([0, 0.7, 0], [0.1, 0, -0.13], 1, () => {
+    k.part("tray", [0, 1.3, 0], () => k.at([0, 0.7, 0], [0.1, 0, -0.13], 1, () => {
       k.cutWood(disc(0.385), 0.022, [0, 0, 0], [-PI / 2, 0, 0], 0.1);
       for (const radius of [0.1, 0.2, 0.3]) k.ring(radius, 0.0035, "#a8793f", [0, 0.021, 0]);
       for (const [x, y, z, turn, dot] of pieces) block(x, y + 0.015, z, turn, dot);
-    });
+    }));
     for (let i = 0; i < 9; i++) block(Math.cos(i * 2.1) * (0.1 + (i % 3) * 0.08), 0.29 + (i % 3) * 0.045, 0.2 + Math.sin(i * 2.1) * 0.14, i * 0.9, i % 4);
-    k.person([0.86, 0, 0.28], -PI / 2 - 0.3, "#1f57d6", "front", 1.3, { hands: [[-0.08, 0.36, 0.16], [0.08, 0.56, 0.24]] });
+    k.person([0.86, 0, 0.28], -PI / 2 - 0.3, "#1f57d6", "front", 1.3, { hands: [[-0.08, 0.36, 0.16], [0.08, 0.56, 0.24]], rig: "player" });
     k.person([-0.86, 0, 0.2], PI / 2 + 0.2, tone, "front", 1.3);
   },
 
@@ -529,10 +563,10 @@ const models: Record<string, (k: Kit) => void> = {
         }),
       );
       // La ficha que está por caer.
-      k.cylinder(0.076, 0.076, 0.045, sage, [cell, h + 0.075, 0], [PI / 2, 0, 0]);
+      k.part("chip", [cell, h + 0.075, 0], () => k.cylinder(0.076, 0.076, 0.045, sage, [cell, h + 0.075, 0], [PI / 2, 0, 0]));
     });
-    k.person([0.5, 0, -0.62], -0.35, "#1f57d6", "up", 1.75, { hands: [[-0.16, 0.8, 0.27], [0.17, 0.22, 0.06]] });
-    k.person([-0.5, 0, -0.66], 0.2, "#8fc3ea", "down", 1.6);
+    k.person([0.5, 0, -0.62], -0.35, "#1f57d6", "up", 1.75, { hands: [[-0.16, 0.8, 0.27], [0.17, 0.22, 0.06]], rig: "player" });
+    k.person([-0.5, 0, -0.66], 0.2, "#8fc3ea", "down", 1.6, { rig: "rival" });
     for (let i = 0; i < 4; i++) k.cylinder(0.076, 0.076, 0.03, i % 2 ? sage : tone, [0.62, 0.255 + i * 0.031, 0.22]);
   },
 
@@ -544,15 +578,15 @@ const models: Record<string, (k: Kit) => void> = {
     for (const [z, count] of rows) {
       const width = (count - 1) * 0.35;
       k.wood([width + 0.36, 0.03, 0.05], [0, 0.03, z], undefined, 0.6);
-      for (let i = 0; i < count; i++) portrait(k, -width / 2 + i * 0.35, z, 0, index++);
+      for (let i = 0; i < count; i++) portrait(k, -width / 2 + i * 0.35, z, 0, index++, FOLDING_CARDS.includes(index - 1));
     }
     for (const [z, count] of [[-0.2, 4], [-0.48, 3]]) {
       const width = (count - 1) * 0.35;
       for (let i = 0; i < count; i++) portrait(k, -width / 2 + i * 0.35, z, PI, index++);
     }
     k.person([0.18, 0, -0.84], 0, "#8fc3ea", "down", 1.45, { hands: [[-0.17, 0.2, 0.05], [0.07, 0.5, 0.13]] });
-    k.person([-0.28, 0, -0.84], 0.2, "#7d1f2d", "front", 1.4);
-    k.person([0.84, 0, 0.48], PI + 0.7, tone, "up", 1.4, { hands: [[-0.12, 0.4, 0.24], [0.17, 0.2, 0.05]] });
+    k.person([-0.28, 0, -0.84], 0.2, "#7d1f2d", "front", 1.4, { rig: "rival" });
+    k.person([0.84, 0, 0.48], PI + 0.7, tone, "up", 1.4, { hands: [[-0.12, 0.4, 0.24], [0.17, 0.2, 0.05]], rig: "player" });
   },
 
   "basquet-pileta"(k) {
@@ -578,10 +612,10 @@ const models: Record<string, (k: Kit) => void> = {
       }
     });
     // Volcada: uno salta del agua con la pelota en alto.
-    swimmer(k, -0.36, 0.12, PI / 2 + 0.35, [[-0.2, 0.34, 0.1], [0.1, 0.78, 0.12]], 0.24);
-    basketball(k, 0.095, [-0.24, 1.08, 0.02]);
+    swimmer(k, -0.36, 0.12, PI / 2 + 0.35, [[-0.2, 0.34, 0.1], [0.1, 0.78, 0.12]], 0.24, "player");
+    k.part("ball", [-0.24, 1.08, 0.02], () => basketball(k, 0.095, [-0.24, 1.08, 0.02]));
     for (let i = 0; i < 12; i++) k.ball(0.016 + (i % 3) * 0.006, "#eafaff", [-0.36 + Math.cos(i * 2.4) * 0.17, 0.2 + (i % 4) * 0.045, 0.12 + Math.sin(i * 2.4) * 0.17]);
-    swimmer(k, 0.35, 0.55, PI + 0.4);
+    swimmer(k, 0.35, 0.55, PI + 0.4, undefined, 0, "fan");
     swimmer(k, -0.45, -0.5, 0.7, [[-0.08, 0.6, 0.02], [0.08, 0.6, 0.02]]);
   },
 
@@ -612,12 +646,14 @@ const models: Record<string, (k: Kit) => void> = {
       }
     });
     k.at([0, 0, 0], 0.55, 1, () => {
-      swimmer(k, -0.12, -0.36, 0, [[-0.06, 0.8, 0.12], [0.08, 0.8, 0.12]], 0.18);
-      swimmer(k, 0.2, 0.42, PI, [[-0.2, 0.62, 0.06], [0.06, 0.78, 0.1]], 0.08);
+      swimmer(k, -0.12, -0.36, 0, [[-0.06, 0.8, 0.12], [0.08, 0.8, 0.12]], 0.18, "near");
+      swimmer(k, 0.2, 0.42, PI, [[-0.2, 0.62, 0.06], [0.06, 0.78, 0.1]], 0.08, "far");
       swimmer(k, -0.36, 0.56, PI - 0.4);
       swimmer(k, 0.5, -0.5, -0.4, [[-0.18, 0.36, 0.2], [0.18, 0.36, 0.2]]);
-      k.ball(0.105, "#fbfbfb", [-0.11, 1.16, -0.22]);
-      k.patches([-0.11, 1.16, -0.22], [0.103, 0.103, 0.103], ["#ff5c8a", "#38c6e0", "#8ee05a", "#fbfbfb"], 18, 0.042);
+      k.part("ball", [-0.11, 1.16, -0.22], () => {
+        k.ball(0.105, "#fbfbfb", [-0.11, 1.16, -0.22]);
+        k.patches([-0.11, 1.16, -0.22], [0.103, 0.103, 0.103], ["#ff5c8a", "#38c6e0", "#8ee05a", "#fbfbfb"], 18, 0.042);
+      });
     });
   },
 
@@ -642,10 +678,10 @@ const models: Record<string, (k: Kit) => void> = {
         }
       }
     });
-    swimmer(k, -0.1, -0.2, 0, [[-0.26, 0.56, 0.06], [0.26, 0.6, 0.06]]);
-    swimmer(k, 0.38, 0.12, -2.1, [[-0.2, 0.62, 0.05], [0.08, 0.72, 0.16]], 0.05);
+    swimmer(k, -0.1, -0.2, 0, [[-0.26, 0.56, 0.06], [0.26, 0.6, 0.06]], 0, "keeper");
+    swimmer(k, 0.38, 0.12, -2.1, [[-0.2, 0.62, 0.05], [0.08, 0.72, 0.16]], 0.05, "player");
     swimmer(k, -0.48, 0.36, 2.5);
-    basketball(k, 0.1, [0.12, 0.86, 0.12]);
+    k.part("ball", [0.12, 0.86, 0.12], () => basketball(k, 0.1, [0.12, 0.86, 0.12]));
     // Salvavidas celeste suelto en el agua.
     k.ring(0.13, 0.058, "#3fa9ea", [0.28, 0.215, 0.6]);
     k.ring(0.13, 0.006, "#ffffff", [0.28, 0.274, 0.6]);
@@ -653,7 +689,7 @@ const models: Record<string, (k: Kit) => void> = {
 
   "tejo-pileta"(k) {
     pool(k);
-    k.at([0.08, 0.17, 0.1], [0.05, 0.2, 0], 1, () => {
+    k.at([0.08, 0.17, 0.1], [0.05, 0.2, 0], 1, () => k.part("target", [0, 0, 0], () => {
       // Blanco gigante: anillos amarillo, azul, rojo y centro celeste.
       const yellow = "#f7dc1c";
       const navy = "#26388f";
@@ -672,14 +708,14 @@ const models: Record<string, (k: Kit) => void> = {
           );
         }
       }
-    });
+    }));
     // Tejo celeste en el aire.
-    k.at([-0.14, 0.72, -0.08], [0.55, 0, 0.5], 1, () => {
+    k.part("disc", [-0.14, 0.72, -0.08], () => k.at([-0.14, 0.72, -0.08], [0.55, 0, 0.5], 1, () => {
       k.ring(0.1, 0.045, "#2f9fe0", [0, 0, 0]);
       k.cylinder(0.1, 0.1, 0.03, "#2583c4", [0, 0, 0]);
-    });
-    swimmer(k, -0.42, -0.58, 0.55, [[-0.18, 0.4, 0.12], [0.1, 0.62, 0.22]]);
-    swimmer(k, 0.1, -0.7, 0.1);
+    }));
+    swimmer(k, -0.42, -0.58, 0.55, [[-0.18, 0.4, 0.12], [0.1, 0.62, 0.22]], 0, "player");
+    swimmer(k, 0.1, -0.7, 0.1, undefined, 0, "fan");
     swimmer(k, 0.62, -0.52, -0.5, [[-0.16, 0.3, 0.14], [0.16, 0.3, 0.14]]);
   },
 
@@ -691,11 +727,12 @@ const models: Record<string, (k: Kit) => void> = {
       [0.22, -0.12, 0, "#c9731f", "#6b3560", 0.14],
       [0.62, 0.26, -0.35, "#35d65a", "#a03a86", -0.1],
     ];
+    let dino = 0;
     for (const [x, z, facing, body, spot, arms] of suits) {
-      k.at([x, 0, z], facing, 0.96, () => {
+      k.at([x, 0, z], facing, 0.96, () => k.part(`dino${dino++}`, [0, 0, 0], () => {
         dinoBody(k, body, spot, arms);
         for (const side of [-1, 1]) dinoLeg(k, body, spot, side);
-      });
+      }));
     }
   },
 
@@ -716,7 +753,7 @@ const models: Record<string, (k: Kit) => void> = {
       const radius = Math.sqrt(i / 12) * 0.24;
       k.ball(0.075, balls[i % 4], [0.18 + Math.cos(angle) * radius, 0.15, 0.55 + Math.sin(angle) * radius]);
     }
-    k.person([-0.45, 0.66, -0.42], 0.6, cream, "up", 0.8);
+    k.person([-0.45, 0.66, -0.42], PI / 2, cream, "up", 0.8, { rig: "kid" });
   },
 
   kermesse(k) {
@@ -731,25 +768,32 @@ const models: Record<string, (k: Kit) => void> = {
       k.cylinder(0.117, 0.117, 0.05, color, [x, 1.05, 0.56], [PI / 2, 0, 0]);
     }
     k.box([1.45, 0.05, 0.25], deep, [0, 0.62, -0.32], undefined, 0.02);
-    [[0, -0.18], [0, 0], [0, 0.18], [1, -0.09], [1, 0.09], [2, 0]].forEach(([level, x], i) =>
-      k.cylinder(0.07, 0.07, 0.15, [light, tone, "#ffca05"][i % 3], [x, 0.72 + level * 0.155, -0.32]),
-    );
+    [[0, -0.18], [0, 0], [0, 0.18], [1, -0.09], [1, 0.09], [2, 0]].forEach(([level, x], i) => {
+      const at: Vec = [x, 0.72 + level * 0.155, -0.32];
+      k.part(`can${i}`, at, () => k.cylinder(0.07, 0.07, 0.15, [light, tone, "#ffca05"][i % 3], at));
+    });
     for (const x of [-0.5, 0.5]) k.ball(0.12, x < 0 ? "#ffca05" : "#00b4d8", [x, 0.76, -0.32]);
-    k.ball(0.07, dark, [0.45, 0.59, 0.38]);
-    k.person([0.1, 0, 0.82], PI, deep, "up", 1.05);
+    k.part("ball", [0.45, 0.59, 0.38], () => k.ball(0.07, dark, [0.45, 0.59, 0.38]));
+    k.person([0.1, 0, 0.82], PI, deep, "up", 1.05, { rig: "player" });
   },
 
   "combo-a-medida"(k) {
     const { tone, light, deep, cream } = k.palette;
     k.box([1.0, 0.72, 1.0], tone, [0, 0.36, 0], undefined, 0.08);
-    k.box([1.12, 0.2, 1.12], light, [0, 0.76, 0], undefined, 0.08);
-    k.box([0.2, 0.9, 1.15], cream, [0, 0.43, 0], undefined, 0.03);
-    k.box([1.15, 0.9, 0.2], cream, [0, 0.43, 0], undefined, 0.03);
-    for (const side of [-1, 1]) {
-      k.tube([[0, 0.9, 0], [side * 0.2, 1.18, 0], [side * 0.42, 1.2, 0], [side * 0.36, 0.98, 0], [0, 0.9, 0]], 0.07, deep);
-    }
-    k.ball(0.11, deep, [0, 0.93, 0]);
+    k.box([0.2, 0.735, 1.04], cream, [0, 0.365, 0], undefined, 0.03);
+    k.box([1.04, 0.735, 0.2], cream, [0, 0.365, 0], undefined, 0.03);
     const extras = ["#ffca05", "#ff5095", "#32a875"];
+    // Lo que salta de la caja al abrirse.
+    for (let i = 0; i < 4; i++) k.part(`gift${i}`, [0, 0.6, 0], () => k.ball(0.1, [...extras, tone][i], [0, 0.6, 0]));
+    k.part("lid", [0, 0.76, 0], () => {
+      k.box([1.12, 0.2, 1.12], light, [0, 0.76, 0], undefined, 0.08);
+      k.box([0.2, 0.22, 1.15], cream, [0, 0.77, 0], undefined, 0.03);
+      k.box([1.15, 0.22, 0.2], cream, [0, 0.77, 0], undefined, 0.03);
+      for (const side of [-1, 1]) {
+        k.tube([[0, 0.9, 0], [side * 0.2, 1.18, 0], [side * 0.42, 1.2, 0], [side * 0.36, 0.98, 0], [0, 0.9, 0]], 0.07, deep);
+      }
+      k.ball(0.11, deep, [0, 0.93, 0]);
+    });
     extras.forEach((color, i) => k.ball(0.13, color, [0.72 - i * 0.1, 0.13, 0.25 + i * 0.27]));
   },
 
@@ -758,15 +802,15 @@ const models: Record<string, (k: Kit) => void> = {
     [[0, 0.5, tone], [-0.5, 0.34, light], [0.5, 0.22, deep]].forEach(([x, height, color]) =>
       k.box([0.48, height as number, 0.5], color as string, [x as number, (height as number) / 2, -0.25], undefined, 0.05),
     );
-    k.person([0, 0.5, -0.25], 0, cream, "up", 1.15);
-    k.person([-0.5, 0.34, -0.25], 0, tone, "up", 1.05);
-    k.person([0.5, 0.22, -0.25], 0, light, "up", 1.05);
-    k.at([0.05, 0.36, 0.5], [0, 0.4, 0.3], 1, () => {
+    k.person([0, 0.5, -0.25], 0, cream, "up", 1.15, { rig: "first" });
+    k.person([-0.5, 0.34, -0.25], 0, tone, "up", 1.05, { rig: "second" });
+    k.person([0.5, 0.22, -0.25], 0, light, "up", 1.05, { rig: "third" });
+    k.at([0.05, 0.36, 0.5], [0, 0.4, 0.3], 1, () => k.part("horn", [0, -0.2, 0], () => {
       k.cylinder(0.27, 0.07, 0.5, tone, [0.12, 0, 0], [0, 0, -PI / 2]);
       k.ring(0.27, 0.04, cream, [0.37, 0, 0], [0, 0, PI / 2]);
       k.cylinder(0.08, 0.08, 0.16, deep, [-0.18, 0, 0], [0, 0, PI / 2]);
       k.limb([-0.05, -0.08, 0], [-0.08, -0.25, 0], 0.045, deep);
-    });
+    }));
     for (const x of [-0.6, 0.68]) {
       k.cylinder(0.02, 0.12, 0.3, "#ff7a00", [x, 0.17, 0.42]);
       k.cylinder(0.15, 0.15, 0.04, "#ff7a00", [x, 0.02, 0.42]);
@@ -789,7 +833,7 @@ function castle(k: Kit) {
     k.limb([-0.5, y, -0.5], [0.5, y, -0.5], 0.09, y === 0.62 ? cream : tone);
     for (const x of [-0.6, 0.6]) k.limb([x, y, -0.4], [x, y, 0.4], 0.08, y === 0.62 ? cream : tone);
   }
-  k.person([0, 0.34, 0.05], 0, deep, "up", 1.1);
+  k.person([0, 0.34, 0.05], 0, deep, "up", 1.1, { rig: "kid" });
 }
 
 /** Con pileta, para los juegos acuáticos nuevos. */
@@ -799,7 +843,7 @@ function floatingRings(k: Kit) {
   k.ring(0.28, 0.12, tone, [-0.35, 0.24, -0.2]);
   k.ring(0.24, 0.1, "#ffca05", [0.42, 0.23, 0.25]);
   k.ball(0.2, light, [0.3, 0.36, -0.45]);
-  swimmer(k, -0.1, 0.45, 0.4);
+  swimmer(k, -0.1, 0.45, 0.4, undefined, 0, "kid");
 }
 
 export function buildModel(kit: Kit, gameId: string, category: CategoryId) {

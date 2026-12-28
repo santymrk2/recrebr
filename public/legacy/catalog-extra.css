@@ -467,7 +467,7 @@ body.has-scrolled .top-fade {
 }
 
 /* ---------- Mano "fantasma" que enseña a arrastrar las letras ----------
-   La posición, opacidad y "apretón" los escribe hero3d.js en cada frame
+   La posición, opacidad y "apretón" los escribe letters.js en cada frame
    (--hand-x / --hand-y = punto donde la yema toca la R). */
 .ghost-hand {
   --hand-size: clamp(56px, 7vw, 76px);
