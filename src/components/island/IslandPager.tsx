@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { CategoryId } from "@/lib/config/types";
+import { Chevron } from "@/components/quote/icons";
 import type { IslandGame } from "./layout";
 import { categoriesOf, toneStyle } from "./useIslandScene";
 import styles from "./IslandPager.module.css";
@@ -36,12 +37,13 @@ export function IslandPager({ games, category, onChange }: Props) {
     <div className={styles.pager} style={toneStyle(category)}>
       {several && (
         <button type="button" aria-label="Isla anterior" onClick={() => onChange(neighbor(ids, category, -1))}>
-          ‹
+          <Chevron to="left" />
         </button>
       )}
       <div className={styles.current}>
         <span className={styles.name} aria-hidden="true">
-          {categories.find(({ id }) => id === category)?.name} <small>▾</small>
+          {categories.find(({ id }) => id === category)?.name}
+          <Chevron to="down" size={16} />
         </span>
         <span className={styles.dots} aria-hidden="true">
           {ids.map((id) => (
@@ -58,7 +60,7 @@ export function IslandPager({ games, category, onChange }: Props) {
       </div>
       {several && (
         <button type="button" aria-label="Isla siguiente" onClick={() => onChange(neighbor(ids, category, 1))}>
-          ›
+          <Chevron to="right" />
         </button>
       )}
     </div>
