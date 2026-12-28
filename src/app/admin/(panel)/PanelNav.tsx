@@ -9,6 +9,7 @@ const LINKS = [
   ["", "Inicio"],
   ["/presupuestos", "Presupuestos"],
   ["/juegos", "Juegos"],
+  ["/resenas", "Reseñas"],
   ["/precios", "Precios"],
   ["/traslado", "Traslado"],
 ] as const;

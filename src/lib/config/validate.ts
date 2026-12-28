@@ -1,8 +1,8 @@
 import {
   BENEFIT_KINDS, CATEGORIES, TONES,
-  type GameConfig, type Photo, type PricingConfig, type SiteConfig, type Tone, type TravelConfig,
+  type GameConfig, type Photo, type PricingConfig, type Review, type SiteConfig, type Tone, type TravelConfig,
 } from "./types";
-import { isInstagramUrl } from "@/lib/instagram";
+import { cleanReelUrl, MAX_REELS } from "@/lib/instagram";
 import { findPlace } from "@/lib/localities";
 import { slugify } from "@/lib/slug";
 
@@ -38,13 +38,15 @@ function parsePhoto(value: unknown, gameName: string): Photo | undefined {
   return { src: value.src, alt: text(value.alt, `${gameName}: descripción de la foto`, 200) || gameName };
 }
 
-function parseInstagram(value: unknown, gameName: string) {
-  const raw = text(value, `${gameName}: link de Instagram`, 300);
-  if (!raw) return "";
-  const link = raw.replace(/^(https?:\/\/)?/i, "https://");
-  // Sin los parámetros de seguimiento (?igsh=…).
-  if (isInstagramUrl(link) && new URL(link).pathname.length > 1) return link.split(/[?#]/)[0];
-  throw new ConfigError(`${gameName}: el link tiene que ser de instagram.com.`);
+function parseReels(value: unknown, gameName: string) {
+  const links = Array.isArray(value) ? value.filter((link): link is string => typeof link === "string" && !!link.trim()) : [];
+  if (links.length > MAX_REELS) throw new ConfigError(`${gameName}: máximo ${MAX_REELS} reels.`);
+  const clean = links.map((link) => {
+    const url = cleanReelUrl(link);
+    if (!url) throw new ConfigError(`${gameName}: “${link.trim().slice(0, 60)}” no es el link de un reel. Abrí el reel y copiá su link.`);
+    return url;
+  });
+  return [...new Set(clean)];
 }
 
 const MAX_PRICE = 100_000_000;
@@ -73,7 +75,7 @@ export function parseGames(input: unknown): GameConfig[] {
     const gallery = list(row.gallery ?? [], `${name}: fotos`, 12)
       .map((item) => parsePhoto(item, name))
       .filter((item): item is Photo => item !== undefined && item.src !== photo?.src);
-    const instagramUrl = parseInstagram(row.instagramUrl, name);
+    const reels = parseReels(row.reels, name);
     const description = text(row.description, `${name}: descripción`, 2000);
     const modes = list(row.modes, `${name}: precios`, 10).map((mode) => {
       const includes = text(mode.description, `${name}: qué incluye la modalidad`, 200);
@@ -93,7 +95,7 @@ export function parseGames(input: unknown): GameConfig[] {
       tone,
       ...(photo ? { photo } : {}),
       ...(gallery.length ? { gallery } : {}),
-      ...(instagramUrl ? { instagramUrl } : {}),
+      ...(reels.length ? { reels } : {}),
       ...(description ? { description } : {}),
       category,
       inCatalog: row.inCatalog === true,
@@ -154,6 +156,22 @@ export function parseTravel(input: unknown): TravelConfig {
   };
 }
 
+export function parseReviews(input: unknown): Review[] {
+  const seen = new Set<string>();
+  return list(input, "Reseñas", 60).map((row, index) => {
+    const name = text(row.name, "el nombre en cada reseña", 60, true);
+    let id = typeof row.id === "string" && /^[a-z0-9-]{1,40}$/.test(row.id) ? row.id : `r-${index}`;
+    while (seen.has(id)) id = `${id}-2`;
+    seen.add(id);
+    return {
+      id,
+      name,
+      event: text(row.event, `Reseña de ${name}: evento`, 80),
+      text: text(row.text, `el texto de la reseña de ${name}`, 400, true),
+    };
+  });
+}
+
 export const parsers: { [K in keyof SiteConfig]: (input: unknown) => SiteConfig[K] } = {
-  games: parseGames, pricing: parsePricing, travel: parseTravel,
+  games: parseGames, pricing: parsePricing, travel: parseTravel, reviews: parseReviews,
 };

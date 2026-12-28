@@ -13,6 +13,12 @@
         );
       })();
 
+      /* -------- Frenar y seguir la cinta de reseñas -------- */
+      document.querySelector("[data-reviews-pause]")?.addEventListener("click", (e) => {
+        const paused = document.querySelector(".reviews").classList.toggle("is-paused");
+        e.currentTarget.textContent = paused ? "Reanudar" : "Pausar";
+      });
+
       /* -------- Degradé superior: solo una vez que se empezó a scrollear -------- */
       (function toggleTopFade() {
         let scrolled = null;
@@ -223,9 +229,9 @@
         const navLinks = document.querySelectorAll(
           ".bottom-nav a, .drawer-nav a",
         );
-        // "preguntas" no tiene link en el nav: está en la lista para que al llegar
+        // "resenas" y "preguntas" no tienen link en el nav: están en la lista para que al llegar
         // ahí se apague el activo anterior en vez de quedar "Juegos".
-        ["hero-wrap", "nosotros", "proceso", "juegos", "preguntas"].forEach(
+        ["hero-wrap", "nosotros", "proceso", "juegos", "resenas", "preguntas"].forEach(
           (id) => {
             const target = document.getElementById(id);
             if (!target) return;

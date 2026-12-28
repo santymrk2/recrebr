@@ -58,8 +58,8 @@ export type GameConfig = {
   photo?: Photo;
   /** Más fotos para la ficha de detalle. */
   gallery?: Photo[];
-  /** Link a un post o reel con el juego en acción. */
-  instagramUrl?: string;
+  /** Links a reels con el juego en acción. */
+  reels?: string[];
   /** Texto largo para la ficha de detalle. */
   description?: string;
   category: CategoryId;
@@ -91,10 +91,14 @@ export type PricingConfig = {
   benefits: Benefit[];
 };
 
+/** Lo que escribió un cliente. `event` es opcional: "Cumpleaños en Olivos". */
+export type Review = { id: string; name: string; event: string; text: string };
+
 export type { TravelConfig };
 
 export type SiteConfig = {
   games: GameConfig[];
   pricing: PricingConfig;
   travel: TravelConfig;
+  reviews: Review[];
 };
