@@ -73,6 +73,7 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   Alberti), partidos del IGN y barrios del GCBA (vía `argentina-map-react`, MIT).
 - `src/components/DatePicker.tsx`: el calendario para elegir una fecha o, con
   `multiple`, varios días. Usarlo en vez de `<input type="date">`.
+- `src/app/transition.css`: la transición entre la ficha de un juego y su página.
 - `public/legacy/scripts/games.js`: abre y cierra las fichas de los juegos
   (link directo `/#juego-<id>`) y mueve las fotos.
 - `src/lib/site.ts`: datos del negocio para SEO (título, descripción, teléfono,

@@ -1,0 +1,49 @@
+/* Carga de las fotos de los juegos: mientras baja, un brillo cruza el color del juego; al
+   llegar entera, la foto se enfoca. `data-photo` va en el marco y data-loaded lo pone
+   photoLoading.ts; sin JavaScript la foto se ve como siempre. */
+[data-photo] {
+  position: relative;
+  overflow: hidden;
+}
+[data-photos] [data-photo] img {
+  transition:
+    opacity 420ms ease-out,
+    filter 520ms ease-out,
+    scale 620ms cubic-bezier(0.2, 0, 0.1, 1),
+    transform 400ms ease;
+}
+[data-photos] [data-photo] img:not([data-loaded]) {
+  opacity: 0;
+  filter: blur(16px);
+  scale: 1.08;
+}
+[data-photos] [data-photo]:has(img:not([data-loaded]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.6) 50%, transparent 70%);
+  animation: photo-sweep 1.3s ease-in-out infinite;
+  pointer-events: none;
+}
+/* La que ya estaba guardada en el navegador aparece de una. */
+[data-photos] [data-photo] img[data-loaded="cached"] {
+  transition: transform 400ms ease;
+}
+@keyframes photo-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-photos] [data-photo] img:not([data-loaded]) {
+    filter: none;
+    scale: none;
+  }
+  [data-photos] [data-photo]:has(img:not([data-loaded]))::after {
+    animation: none;
+    opacity: 0;
+  }
+}

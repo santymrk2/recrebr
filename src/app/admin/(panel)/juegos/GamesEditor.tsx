@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CATEGORIES, TONES, type CategoryId, type GameConfig, type Tone } from "@/lib/config/types";
 import { formatPrice } from "@/lib/format";
+import { SHOWN_REELS } from "@/lib/instagram";
 import { saveSection } from "../../actions";
 import { Check, NumberField, SaveBar, TextField } from "../fields";
 import { Grip, SortableItem, SortableList } from "../Sortable";
@@ -95,7 +96,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                   </label>
                   <label className="adm-field"><span>Reels de Instagram</span>
                     <textarea rows={3} value={(g.reels ?? []).join("\n")} placeholder="https://www.instagram.com/reel/…" onChange={(e) => update(g.key, { reels: e.target.value.split("\n") })} />
-                    <small>Un link por línea.</small>
+                    <small>Un link por línea. En la página se ven los {SHOWN_REELS} primeros.</small>
                   </label>
                   <h3>Fotos</h3>
                   <PhotosField

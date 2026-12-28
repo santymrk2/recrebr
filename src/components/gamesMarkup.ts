@@ -18,7 +18,7 @@ function renderPhoto(photo: Photo) {
 function renderCard({ game, dialogId, style, number }: GameView) {
   const picture = pictureOf(game);
   const photo = picture ? renderPhoto(picture) : "";
-  return `<a class="game-card game-card-link reveal" style="${style}" href="#${dialogId}" aria-haspopup="dialog"><div class="game-photo${photo ? " has-photo" : ""}">${photo}<span class="game-photo-index" aria-hidden="true">${number}</span></div><div class="game-body"><h3>${escapeHtml(game.name)}</h3><p>${escapeHtml(game.tagline)}</p>${renderDetail(game)}</div></a>`;
+  return `<a class="game-card game-card-link reveal" style="${style}" href="#${dialogId}" aria-haspopup="dialog"><div class="game-photo${photo ? " has-photo" : ""}" data-photo>${photo}<span class="game-photo-index" aria-hidden="true">${number}</span></div><div class="game-body"><h3>${escapeHtml(game.name)}</h3><p>${escapeHtml(game.tagline)}</p>${renderDetail(game)}</div></a>`;
 }
 
 function renderGallery({ game, number }: GameView) {
@@ -27,7 +27,7 @@ function renderGallery({ game, number }: GameView) {
   if (!photos.length) {
     return `<div class="game-gallery is-empty"><span class="game-photo-index" aria-hidden="true">${number}</span></div>`;
   }
-  const slides = photos.map((photo) => `<li>${renderPhoto(photo)}</li>`).join("");
+  const slides = photos.map((photo) => `<li data-photo>${renderPhoto(photo)}</li>`).join("");
   const several = photos.length > 1;
   const controls = several
     ? `<button class="game-gallery-btn is-prev" type="button" data-gallery-step="-1" aria-label="Foto anterior">‹</button><button class="game-gallery-btn is-next" type="button" data-gallery-step="1" aria-label="Foto siguiente">›</button><span class="game-gallery-count" aria-live="polite">1 / ${photos.length}</span>`
