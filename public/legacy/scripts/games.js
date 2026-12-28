@@ -129,15 +129,21 @@
     );
   };
 
+  // Se pidió volver un paso y el navegador todavía no avisó.
+  let leaving = false;
+  // La ficha que se pidió mientras se cerraba otra.
+  let pending = null;
   const open = (hash) => {
+    if (leaving) {
+      pending = hash;
+      return;
+    }
     // De un juego a otro no se suman pasos: "atrás" siempre cierra la ficha.
     if (dialogs.some((d) => `#${d.id}` === location.hash)) history.replaceState(history.state, "", hash);
     else history.pushState({ gameDialog: true }, "", hash);
     sync();
   };
 
-  // Se pidió volver un paso y el navegador todavía no avisó.
-  let leaving = false;
   const dismiss = () => {
     // Un segundo toque durante el cierre no tiene que volver otra página atrás.
     if (leaving || dialogs.every((d) => !d.open || closing.has(d))) return;
@@ -231,6 +237,8 @@
     // la página al volver a él.
     if ((e.state?.gameDialog || e.state?.islandView) && !e.state.__NA) e.stopImmediatePropagation();
     sync();
+    if (pending) open(pending);
+    pending = null;
     // Recién después de que el navegador decidió no mover el scroll.
     setTimeout(() => (history.scrollRestoration = "auto"));
   }, { capture: true }); // antes que Next

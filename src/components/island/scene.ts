@@ -55,6 +55,8 @@ const PAD_HEIGHT = 0.12;
 /** Hasta este ancho las islas se ven de a una: deslizar pasa a la de al lado en vez de girar. */
 const PHONE_WIDTH = 760;
 const SWIPE = 40;
+/** Hasta cuánto se puede correr el dedo o el mouse, en px, y que siga siendo un toque. */
+const TAP = 12;
 /** Lo que tardan las islas en pasar de su sección a la pantalla completa, y al revés. */
 const GLIDE_MS = 700;
 
@@ -187,7 +189,7 @@ export async function createIslandScene(options: Options) {
       await breathe(0.1 + 0.2 * ((seed + 1) / islands.length));
     }
 
-    const entries: { spot: Spot; ground: THREE.Group; model: THREE.Group; act: Act; pin: THREE.Group | null; top: number }[] = [];
+    const entries: { spot: Spot; ground: THREE.Group; model: THREE.Group; base: THREE.Mesh; act: Act; pin: THREE.Group | null; top: number }[] = [];
     for (const [index, { spot, ground }] of places.entries()) {
       const palette = paletteFor(toneOf(spot));
       const model = new THREE.Group();
@@ -215,7 +217,12 @@ export async function createIslandScene(options: Options) {
       hit.position.set(spot.x, top / 2, spot.z);
       addHitArea(ground, hit, { game: spot.game.id });
 
-      entries.push({ spot, ground, model, act, pin, top });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, PAD_HEIGHT, 24));
+      base.position.set(spot.x, PAD_HEIGHT / 2, spot.z);
+      base.visible = false;
+      ground.add(base);
+
+      entries.push({ spot, ground, model, base, act, pin, top });
       await breathe(0.3 + 0.55 * ((index + 1) / places.length));
       if (disposed) throw new Error("Se cerró la isla antes de terminar de armarla");
     }
@@ -361,9 +368,24 @@ export async function createIslandScene(options: Options) {
         ),
         camera,
       );
-      return (raycaster.intersectObjects(hitAreas)[0]?.object.userData ?? {}) as { game?: string; category?: CategoryId };
+      type Target = { game?: string; category?: CategoryId };
+      const targets = raycaster.intersectObjects(hitAreas).map(({ object }) => object.userData as Target);
+      const floor = targets.findIndex(({ category }) => category);
+      const ids = new Set((floor < 0 ? targets : targets.slice(0, floor)).map(({ game }) => game));
+      if (ids.size > 1) {
+        // El área de un juego es más grande que su dibujo y de cerca tapa a los de atrás:
+        // si hay varios en el camino, vale el que se ve ahí.
+        const shapes = entries.filter(({ spot }) => ids.has(spot.game.id)).map(({ spot, model, base }) => {
+          const [hit] = raycaster.intersectObjects([model, base]);
+          return { game: spot.game.id, distance: hit?.distance ?? Infinity };
+        });
+        const seen = shapes.reduce((best, next) => (next.distance < best.distance ? next : best));
+        if (seen.distance < Infinity) return { game: seen.game } as Target;
+      }
+      return targets[0] ?? {};
     };
     let pressed: { x: number; y: number; id: number } | null = null;
+    let lastTap = { x: 0, y: 0, at: -Infinity };
     let hovered: string | null = null;
     const { signal } = listeners;
     host.addEventListener("pointerdown", (event) => {
@@ -377,7 +399,11 @@ export async function createIslandScene(options: Options) {
       if (start?.id !== event.pointerId) return;
       const [dx, dy] = [event.clientX - start.x, event.clientY - start.y];
       if (isPhone() && Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 1.4) return options.onSwipe(dx < 0 ? 1 : -1);
-      if (Math.hypot(dx, dy) >= 7) return;
+      if (Math.hypot(dx, dy) >= TAP) return;
+      // El segundo toque de un doble caería en lo que quedó ahí al moverse la cámara.
+      const isDouble = event.timeStamp - lastTap.at < 400 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 24;
+      lastTap = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+      if (isDouble) return;
       const { game, category } = targetAt(event);
       if (game) perform(game);
       if (category) options.onPickCategory(category);
@@ -400,10 +426,21 @@ export async function createIslandScene(options: Options) {
     canvas.addEventListener("webglcontextlost", () => {
       if (!disposed) options.onLost();
     });
+    // Un roce o la inercia de la rueda no pueden dejar el viaje a un juego por la mitad: al
+    // soltar, sigue hasta ahí desde el ángulo que haya quedado.
+    let interrupted: Pose | null = null;
     controls.addEventListener("start", () => {
+      interrupted = goal ?? interrupted;
       goal = null;
       moved = true;
       controls.autoRotate = false;
+    });
+    controls.addEventListener("end", () => {
+      if (interrupted && !goal) {
+        goal = { ...interrupted, azimuth: controls.getAzimuthalAngle(), polar: controls.getPolarAngle() };
+        moved = false;
+      }
+      interrupted = null;
     });
 
     // ---------- Animación ----------
