@@ -1,5 +1,6 @@
 import { faqs, northZoneAreas } from "@/components/faq.data";
 import type { GameConfig } from "@/lib/config/types";
+import { gameUrl } from "@/lib/gamePage";
 
 // Fuente única de los datos del negocio para metadata, sitemap, robots y
 // JSON-LD. Si algo cambia (dominio, teléfono, redes), se cambia acá.
@@ -77,12 +78,52 @@ export function buildLocalBusinessJsonLd(games: GameConfig[]) {
         itemOffered: {
           "@type": "Service",
           name: game.name,
+          url: `${site.url}${gameUrl(game.id)}`,
           description: [game.tagline, game.detail].filter(Boolean).map((t) => `${t}.`).join(" "),
           areaServed: "CABA y Zona Norte",
         },
       })),
     },
   };
+}
+
+/** Datos de la página de un juego: el servicio, con los precios que se ven, y su lugar en el sitio. */
+export function buildGameJsonLd(game: GameConfig) {
+  const url = `${site.url}${gameUrl(game.id)}`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: game.name,
+      description: [game.tagline, game.detail, game.description].filter(Boolean).join(". "),
+      url,
+      ...(game.photo ? { image: `${site.url}${game.photo.src}` } : {}),
+      areaServed: "CABA y Zona Norte",
+      provider: { "@type": "LocalBusiness", "@id": `${site.url}/#business`, name: site.name, url: site.url },
+      ...(game.modes.length
+        ? {
+            offers: game.modes.map((mode) => ({
+              "@type": "Offer",
+              name: mode.name,
+              priceSpecification: {
+                "@type": "UnitPriceSpecification",
+                price: mode.pricePerHour,
+                priceCurrency: "ARS",
+                unitCode: "HUR",
+              },
+            })),
+          }
+        : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Inicio", item: site.url },
+        { "@type": "ListItem", position: 2, name: game.name, item: url },
+      ],
+    },
+  ];
 }
 
 // FAQPage con las mismas preguntas que se ven en la home. Google ya no muestra

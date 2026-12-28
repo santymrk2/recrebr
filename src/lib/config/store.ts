@@ -27,6 +27,7 @@ export async function getConfig(): Promise<SiteConfig> {
     games: stored.games ?? defaultConfig.games,
     pricing: { ...defaultConfig.pricing, ...stored.pricing },
     travel: { ...defaultConfig.travel, ...stored.travel },
+    reviews: stored.reviews ?? defaultConfig.reviews,
   };
 }
 

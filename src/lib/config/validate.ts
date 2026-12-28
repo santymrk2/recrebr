@@ -1,6 +1,6 @@
 import {
   BENEFIT_KINDS, CATEGORIES, TONES,
-  type GameConfig, type Photo, type PricingConfig, type SiteConfig, type Tone, type TravelConfig,
+  type GameConfig, type Photo, type PricingConfig, type Review, type SiteConfig, type Tone, type TravelConfig,
 } from "./types";
 import { isInstagramUrl } from "@/lib/instagram";
 import { findPlace } from "@/lib/localities";
@@ -154,6 +154,22 @@ export function parseTravel(input: unknown): TravelConfig {
   };
 }
 
+export function parseReviews(input: unknown): Review[] {
+  const seen = new Set<string>();
+  return list(input, "Reseñas", 60).map((row, index) => {
+    const name = text(row.name, "el nombre en cada reseña", 60, true);
+    let id = typeof row.id === "string" && /^[a-z0-9-]{1,40}$/.test(row.id) ? row.id : `r-${index}`;
+    while (seen.has(id)) id = `${id}-2`;
+    seen.add(id);
+    return {
+      id,
+      name,
+      event: text(row.event, `Reseña de ${name}: evento`, 80),
+      text: text(row.text, `el texto de la reseña de ${name}`, 400, true),
+    };
+  });
+}
+
 export const parsers: { [K in keyof SiteConfig]: (input: unknown) => SiteConfig[K] } = {
-  games: parseGames, pricing: parsePricing, travel: parseTravel,
+  games: parseGames, pricing: parsePricing, travel: parseTravel, reviews: parseReviews,
 };

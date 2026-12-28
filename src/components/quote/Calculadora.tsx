@@ -143,6 +143,17 @@ export function Calculadora({ games, islandGames, pricing }: Props) {
         });
       }
     }
+    // Desde la página de un juego se llega con ese juego: se suma a lo ya elegido.
+    const asked = games.find((game) => game.id === new URLSearchParams(window.location.search).get("juego"));
+    if (asked) {
+      const add = (chosen: Selection = {}) =>
+        asked.id in chosen ? chosen : { ...chosen, [asked.id]: asked.modes[0]?.name ?? null };
+      const day = saved?.kind === "colonia" ? [...saved.days].sort()[0] : undefined;
+      if (day) setDaySelections((latest) => ({ ...latest, [day]: add(latest[day]) }));
+      else setSelection(add);
+      // Sin el parámetro, recargar no vuelve a sumar un juego que se quitó.
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+    }
     setPosition(readStep());
     setReady(true);
 

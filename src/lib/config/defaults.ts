@@ -106,4 +106,6 @@ export const defaultConfig: SiteConfig = {
     roundTrip: false,
     kmOverrides: {},
   },
+  // Solo reseñas reales: las carga el dueño en /admin.
+  reviews: [],
 };

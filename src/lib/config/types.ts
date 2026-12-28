@@ -91,10 +91,14 @@ export type PricingConfig = {
   benefits: Benefit[];
 };
 
+/** Lo que escribió un cliente. `event` es opcional: "Cumpleaños en Olivos". */
+export type Review = { id: string; name: string; event: string; text: string };
+
 export type { TravelConfig };
 
 export type SiteConfig = {
   games: GameConfig[];
   pricing: PricingConfig;
   travel: TravelConfig;
+  reviews: Review[];
 };

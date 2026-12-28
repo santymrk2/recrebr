@@ -221,3 +221,4 @@ body:has(> .adm) { margin: 0; }
 @keyframes adm-skel { to { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .adm-skel { animation: none; } }
 .adm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.adm-review-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
