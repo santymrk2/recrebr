@@ -29,6 +29,9 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/lib/config`: lo que se edita en el panel. `getConfig()` devuelve lo
   guardado o, si no hay nada, los valores de `defaults.ts`.
 - `src/lib/quotes`: los pedidos. El servidor recalcula los precios al guardar.
+- `src/lib/gameEvents.ts`: el recuento de juegos del inicio del panel. Los pedidos
+  salen de los presupuestos; los toques en las islas 3D y las partidas los manda el
+  sitio (`trackGame.ts`) a `POST /api/recuento`, una vez por juego y por visita.
 - `src/lib/push.ts`, `public/panel/sw.js`: el panel se instala como app y avisa
   cuando entra un presupuesto. Las claves de los avisos se generan solas y
   quedan en la base.

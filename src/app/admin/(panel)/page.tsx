@@ -2,16 +2,18 @@ import Link from "next/link";
 import { adminPath } from "@/lib/adminPath.server";
 import { requireAdmin } from "@/lib/auth";
 import { getConfig } from "@/lib/config/store";
+import { rankGames } from "@/lib/gameEvents";
 import { formatDay, formatMoment, formatPrice } from "@/lib/format";
 import { hasOrigin } from "@/lib/travel";
 import { getPushPublicKey } from "@/lib/push";
 import { listQuotes, listUpcoming } from "@/lib/quotes/store";
 import { gameNames } from "@/lib/quotes/types";
+import { GameRanking } from "./GameRanking";
 import { Notifications } from "./Notifications";
 
 export default async function HomePage() {
   requireAdmin();
-  const [upcoming, fresh, config, publicKey] = await Promise.all([listUpcoming(), listQuotes({ status: "nuevo" }), getConfig(), getPushPublicKey()]);
+  const [upcoming, fresh, config, publicKey, ranking] = await Promise.all([listUpcoming(), listQuotes({ status: "nuevo" }), getConfig(), getPushPublicKey(), rankGames()]);
   const unpriced = config.games.filter((g) => g.inCalculator && !g.modes.length).length;
   const { travel } = config;
   const open = hasOrigin(travel);
@@ -65,6 +67,11 @@ export default async function HomePage() {
             </ul>
           ) : <p className="adm-muted">No hay eventos confirmados.</p>}
         </section>
+      </div>
+      <div className="adm-cols adm-cols-rank">
+        <GameRanking title="Juegos más pedidos" games={ranking.requested} empty="Todavía no hay pedidos." />
+        <GameRanking title="Más tocados en el mundito" games={ranking.touched} empty="Todavía no hay toques." />
+        <GameRanking title="Más jugados en la web" games={ranking.played} empty="Todavía no hay partidas." />
       </div>
       <Notifications publicKey={publicKey} />
     </>

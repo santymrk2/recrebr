@@ -106,6 +106,15 @@ body:has(> .adm) { margin: 0; }
 .adm-list a:hover { background: color-mix(in srgb, var(--orange) 10%, transparent); }
 .adm-list small { display: block; }
 .adm-list strong, .adm-lines b { white-space: nowrap; }
+.adm-cols-rank { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
+.adm-rank { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.adm-rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+/* La barra compara cada juego con el primero. */
+.adm-rank i { grid-column: 1 / -1; height: 6px; min-width: 6px; border-radius: 999px; background: var(--orange); }
+.adm-rank-more { margin-top: 12px; }
+.adm-rank-more summary { width: fit-content; min-height: 40px; align-content: center; color: var(--ink); font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.adm-rank-more summary:hover { text-decoration: underline; }
+.adm-rank-more[open] summary { margin-bottom: 8px; }
 
 .adm-search { width: 320px; max-width: 100%; }
 .adm-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
