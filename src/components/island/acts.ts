@@ -222,17 +222,15 @@ const scripts: Record<string, Script> = {
     },
   },
   "laser-shot": {
-    seconds: 2.2,
+    seconds: 2.4,
     play(part, t) {
       let shots = 0;
-      let spin = 0;
-      for (let i = 0; i < 3; i++) {
-        shots += hop(t, 0.25 + i * 0.4, 0.45 + i * 0.4);
-        spin += wobble(t, 0.3 + i * 0.4, 16, 4);
-      }
-      part("gun").move(-shots * 0.05, 0, 0).turn(0, 0, shots * 0.12);
-      part("beam").size(1 + shots * 0.6);
-      part("target").turn(-spin * 0.3 * (1 - ease(t, 1.8, 2.2)), 0, 0);
+      for (let i = 0; i < 3; i++) shots += hop(t, 0.25 + i * 0.4, 0.45 + i * 0.4);
+      const calm = 1 - ease(t, 1.9, 2.4);
+      part("shooter").move(0, 0, -shots * 0.03).turn(-shots * 0.08, 0, 0);
+      part("beam").size(1 + shots * 0.5);
+      // Le acertaron: el sensor lo sacude y salta.
+      part("rival").move(0, hop(t, 1.15, 1.55) * 0.12, 0).turn(wobble(t, 0.3, 15, 1.4) * -0.14 * calm, wobble(t, 1.15, 9, 2) * 0.5 * calm, 0);
     },
   },
   "burbu-futbol": {
@@ -290,25 +288,25 @@ const scripts: Record<string, Script> = {
     },
   },
   kermesse: {
-    seconds: 2.6,
+    seconds: 2.9,
     play(part, t) {
-      const back = 1 - ease(t, 1.9, 2.5);
-      const hit = ramp(t, 0.2, 0.6);
-      part("ball").move(-0.45 * hit * back, (0.1 * hit + Math.sin(hit * PI) * 0.25) * back, -0.62 * hit * back);
-      const fall = ramp(t, 0.58, 1.1);
-      for (let i = 0; i < 6; i++) {
-        const side = [-1, 0.3, 1, -0.7, 0.8, 0.1][i];
-        part(`can${i}`).move(side * 0.2 * fall * back, (Math.sin(fall * PI) * 0.16 - (i > 2 ? 0.12 : 0) * fall) * back, -0.1 * fall * back).turn(fall * 2 * back, 0, -side * fall * 2.4 * back);
-      }
-      cheer(part, "player", t, 0.7, 2, 0.12);
+      // El aro vuela, emboca en un lápiz y vuelve a la mano.
+      const [hand, tip, base] = [[0, 0, 0], [0.13, 0.04, -0.58], [0.13, -0.1, -0.54]];
+      const place = t < 0.85 ? arc(ramp(t, 0.2, 0.85), hand, tip, 0.34) : t < 1.7 ? arc(ramp(t, 0.85, 1.05), tip, base, 0) : arc(ramp(t, 1.8, 2.6), base, hand, 0.4);
+      part("ring").move(...place).turn(0, Math.sin(ramp(t, 0.2, 0.85) * PI) * 2, 0);
+      part("player.right").turn(-0.7 * hop(t, 0, 0.5), 0, 0);
+      part("balls").move(0, hops(t, 0, 2.8, 0.45) * 0.09, 0);
+      cheer(part, "player", t, 1, 2.3, 0.12);
     },
   },
   "animacion-y-desafios-por-equipos": {
-    seconds: 2.4,
+    seconds: 2.8,
     play(part, t) {
-      ["first", "second", "third"].forEach((name, i) => cheer(part, name, t, i * 0.12, 2.2, 0.14));
-      const shout = hops(t, 0, 2.2, 0.38);
-      part("horn").size(1 + shout * 0.12).turn(0, 0, shout * 0.12);
+      // La ronda gira para un lado y para el otro mientras el pato salta.
+      part("round").move(0, hops(t, 0, 2.7, 0.34) * 0.06, 0).turn(0, Math.sin(ramp(t, 0, 2.7) * PI * 2) * 0.55, 0);
+      const jump = hops(t, 0.1, 2.6, 0.5);
+      part("duck").move(0, jump * 0.13, 0).turn(0, 0, Math.sin(t * 6.3) * 0.12 * hold(t, 0.1, 0.4, 2.2, 2.6));
+      part("horn").size(1 + jump * 0.2);
     },
   },
 };

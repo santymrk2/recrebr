@@ -78,6 +78,19 @@ function addSurface(material: THREE.MeshPhysicalMaterial) {
   };
 }
 
+/** Plástico transparente: se nota más en los bordes y donde le pega la luz. */
+function addRim(material: THREE.MeshPhysicalMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5);
+      float glint = max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b));
+      diffuseColor.a = min(1.0, diffuseColor.a * (1.0 + rim * 1.4 + glint * 1.6));
+      #include <opaque_fragment>`,
+    );
+  };
+}
+
 export function createMaterials() {
   const water = waterLight();
   const materials: Record<Finish, THREE.MeshPhysicalMaterial> = {
@@ -85,12 +98,13 @@ export function createMaterials() {
       vertexColors: true, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.2,
     }),
     clear: new THREE.MeshPhysicalMaterial({
-      vertexColors: true, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false,
+      vertexColors: true, roughness: 0.06, transparent: true, depthWrite: false,
     }),
     wood: new THREE.MeshPhysicalMaterial({ vertexColors: true, map: woodGrain(), roughness: 0.62 }),
     water: new THREE.MeshPhysicalMaterial({ vertexColors: true, map: water, roughness: 0.12, clearcoat: 0.6 }),
   };
   for (const finish of ["solid", "wood", "water"] as const) addSurface(materials[finish]);
+  addRim(materials.clear);
   return {
     ...materials,
     update(time: number) {
