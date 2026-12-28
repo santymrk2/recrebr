@@ -397,7 +397,6 @@ body.at-islands .pin-hit {
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  margin-bottom: 1.4rem;
   border-radius: 22px 8px 22px 8px;
 }
 .game-photo-index {

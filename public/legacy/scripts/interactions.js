@@ -133,16 +133,6 @@
         });
       })();
 
-      /* -------- Texto que se resalta "en partes" al hacer scroll -------- */
-      (function setupHighlightText() {
-        const el = document.getElementById("highlightText");
-        if (!el) return;
-        const words = el.textContent.trim().split(/\s+/);
-        el.innerHTML = words
-          .map((w) => `<span class="word">${w}</span>`)
-          .join(" ");
-      })();
-
       if (window.gsap && window.ScrollTrigger) {
         gsap.registerPlugin(ScrollTrigger);
 
@@ -187,23 +177,6 @@
             }
           }
         }).observe(document.body, { childList: true, subtree: true });
-
-        // Texto que se resalta en partes a medida que se scrollea
-        const textColor = getComputedStyle(document.documentElement)
-          .getPropertyValue("--text")
-          .trim();
-        gsap.to("#highlightText .word", {
-          opacity: 1,
-          color: textColor,
-          ease: "none",
-          stagger: 0.06,
-          scrollTrigger: {
-            trigger: "#highlightText",
-            start: "top 78%",
-            end: "bottom 45%",
-            scrub: true,
-          },
-        });
 
         // Sección de proceso: número + barra + bloque activo
         const stepsNum = document.getElementById("stepsNum");
