@@ -39,7 +39,7 @@ body:has(> .adm) { margin: 0; }
   color: var(--ink); font-size: 0.9rem; font-weight: 700; text-decoration: none; white-space: nowrap;
 }
 .adm-nav a:hover, .adm-tabs a:hover { background: color-mix(in srgb, var(--orange) 14%, transparent); }
-.adm-nav a[aria-current], .adm-tabs a[aria-current] { background: var(--orange); color: var(--dark); }
+.adm-nav a[aria-current], .adm-tabs a[aria-current] { background: var(--orange); color: #fff; }
 .adm-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--dark); color: #fff; font-size: 0.75rem; text-align: center; }
 .adm-top-end { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 0.9rem; white-space: nowrap; }
 .adm-main { max-width: 1120px; margin: 0 auto; padding: 32px var(--gutter) 64px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
@@ -55,9 +55,9 @@ body:has(> .adm) { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px;
   border: 2px solid var(--orange); border-radius: 999px; background: var(--orange); font-weight: 700; text-decoration: none; white-space: nowrap;
 }
-.adm a.adm-btn, .adm button.adm-btn { color: var(--dark); font-weight: 700; }
+.adm a.adm-btn, .adm button.adm-btn { color: #fff; font-weight: 700; }
 .adm-btn:hover:not(:disabled) { filter: brightness(0.95); }
-.adm-btn-alt { background: transparent; }
+.adm a.adm-btn-alt, .adm button.adm-btn-alt { background: transparent; color: var(--dark); }
 .adm-link { min-height: 32px; padding: 0; border: 0; background: none; text-decoration: underline; }
 .adm button.adm-link { color: var(--ink); }
 .adm button.adm-danger { color: #b3261e; }
