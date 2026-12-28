@@ -211,10 +211,10 @@
         right: 24px;
         bottom: 24px;
         z-index: 40;
-        /* El menú al centro y el botón de presupuesto a la derecha. */
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
+        /* El menú y, pegado a su derecha, el botón de presupuesto. */
+        display: flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
         pointer-events: none;
         will-change: transform;
@@ -231,7 +231,6 @@
         pointer-events: none;
       }
       .bottom-nav {
-        grid-column: 2;
         /* Por encima de las ondas del botón. */
         z-index: 1;
         display: flex;
@@ -304,8 +303,6 @@
       }
       .hud .quote-pill {
         position: relative;
-        grid-column: 3;
-        justify-self: end;
         transition:
           background-color 180ms ease,
           opacity 0.35s ease,
@@ -523,7 +520,6 @@
           right: 16px;
           bottom: calc(29px + env(safe-area-inset-bottom));
           z-index: 47;
-          display: flex;
           justify-content: flex-end;
         }
         /* El logo 3D queda fijo arriba: al ir a una sección no tapa el título. */
