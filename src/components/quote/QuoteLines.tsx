@@ -20,7 +20,7 @@ export function QuoteLines({ quote, pricing, onRemove }: Props) {
               {notes.length > 0 && <small>{notes.join(" · ")}</small>}
             </span>
             <span className="cz-line-price">
-              {item.final === null ? <em>A cotizar</em> : formatPrice(item.final)}
+              {item.final === null ? <em>A consultar</em> : formatPrice(item.final)}
               {item.discounted && item.price !== null && <s>{formatPrice(item.price)}</s>}
             </span>
             {onRemove && (

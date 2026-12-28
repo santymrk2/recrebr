@@ -20,7 +20,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
   una a otra deslizando, y la ficha sube desde abajo.
   En la página son una vista previa: "Ver juegos" las abre a pantalla completa
   (`#islas`, en `scripts/games.js`), y ahí se elige isla y juego.
-- `src/app/juegos/[juego]`: la página de cada juego publicado (fotos, precios por
+- `src/app/juegos/[juego]`: la página de cada juego publicado (fotos o, si no tiene,
+  su modelo 3D exportado en `public/juegos-3d`, precios por
   hora, reels de Instagram si tiene links cargados y otros juegos). Se llega con "Ver más" desde la ficha, en la isla 3D o en las
   tarjetas, y está en el sitemap. "Calculá tu presupuesto" abre la calculadora con ese
   juego ya agregado (`?juego=<id>`).

@@ -178,7 +178,7 @@ export function GamesStep({
 
         <ol className="cz-howto">
           <li>Elegí si es un evento o una colonia, y el tiempo de juego.</li>
-          <li>Agregá uno o más juegos{isColonia && " a cada día"}. Si dice “a cotizar”, te pasamos el precio después.</li>
+          <li>Agregá uno o más juegos{isColonia && " a cada día"}. Si dice “a consultar”, te pasamos el precio después.</li>
           <li>Tocá Siguiente para poner {isColonia ? "el lugar" : "la fecha, el lugar"} y tus datos.</li>
         </ol>
 
@@ -390,13 +390,13 @@ export function GamesStep({
               <span className="cz-count">{count}</span>
               <span className="cz-sum-text">
                 <strong>
-                  {sum.pricedCount || !count ? formatPrice(sum.total) : "A cotizar"}
+                  {sum.pricedCount || !count ? formatPrice(sum.total) : "A consultar"}
                   {sum.pricedCount > 0 && sum.pendingCount > 0 && " +"}
                 </strong>
                 <span>
                   {count === 0 && "Todavía no elegiste juegos"}
                   {sum.saving > 0 && <b>Ahorrás {formatPrice(sum.saving)} · </b>}
-                  {sum.pendingCount > 0 && `${sum.pendingCount} a cotizar · `}
+                  {sum.pendingCount > 0 && `${sum.pendingCount} a consultar · `}
                   {count > 0 && "Ver detalle"}
                 </span>
               </span>
@@ -640,7 +640,7 @@ function GamePrice({
   quote,
 }: Pick<GameCardProps, "game" | "pricing" | "mode" | "selected" | "minutes" | "quote">) {
   const price = modePrice(game, mode ?? game.modes[0]?.name ?? null, minutes);
-  if (price === null) return <p className="cz-price cz-price-pending">Precio a cotizar</p>;
+  if (price === null) return <p className="cz-price cz-price-pending">Precio a consultar</p>;
 
   // Sin agregar todavía: ya se muestra el precio con descuento si hay otro
   // juego elegido que quedaría como el de mayor valor.

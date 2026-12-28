@@ -4,6 +4,7 @@ import { hasDatabase, now, query } from "@/lib/db";
 import { cleanReelUrl } from "@/lib/instagram";
 import { defaultConfig } from "./defaults";
 import { withInitialReels } from "./initialReels";
+import { withoutTestPrice } from "./removedPrices";
 import type { GameConfig, SiteConfig } from "./types";
 
 const TAG = "site-config";
@@ -32,7 +33,7 @@ export async function getConfig(): Promise<SiteConfig> {
   if (!hasDatabase()) return defaultConfig;
   const stored = await readStored();
   return {
-    games: stored.games?.map(withReels) ?? defaultConfig.games,
+    games: stored.games?.map(withReels).map(withoutTestPrice) ?? defaultConfig.games,
     pricing: { ...defaultConfig.pricing, ...stored.pricing },
     travel: { ...defaultConfig.travel, ...stored.travel },
     reviews: stored.reviews ?? defaultConfig.reviews,
