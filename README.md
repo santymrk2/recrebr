@@ -93,6 +93,8 @@ números a mano.
 - `--shape-s`: lo que mide hasta unos 44 px o va adentro de otra pieza (días del
   calendario, opciones del menú, miniaturas).
 - `--shape-m`: botones con texto, el menú, fotos, mapa y preguntas.
+  `--shape-m-tip` es su esquina chica: va en los lados que se enfrentan cuando dos
+  piezas forman un grupo, como el menú y el botón de presupuesto.
 - `--shape-l`: tarjetas y paneles.
 - `--shape-xl`: ventanas (`<dialog>`).
 

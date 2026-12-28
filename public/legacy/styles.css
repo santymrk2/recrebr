@@ -213,8 +213,8 @@
         right: 24px;
         bottom: 24px;
         z-index: 40;
-        /* El menú y el botón de presupuesto son una sola pieza: la forma, la
-           sombra y las ondas son de .hud, y adentro se tocan sin separación. */
+        /* El menú y el botón de presupuesto forman un grupo: la sombra y las
+           ondas son de .hud, y las esquinas que se enfrentan son las chicas. */
         display: flex;
         width: fit-content;
         margin: 0 auto;
@@ -295,16 +295,16 @@
         outline: 3px solid var(--ink);
         outline-offset: 3px;
       }
-      /* La unión: del lado donde se tocan no hay borde ni esquinas. */
+      /* La unión: las cuatro esquinas que se enfrentan son las chicas. */
       .hud > :is(.bottom-nav, .nav-toggle) {
-        border-right: 0;
-        border-top-right-radius: 0;
-        border-bottom-right-radius: 0;
+        margin-right: 4px;
+        border-top-right-radius: var(--shape-m-tip);
+        border-bottom-right-radius: var(--shape-m-tip);
       }
       .hud .quote-pill {
         height: auto;
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
+        border-top-left-radius: var(--shape-m-tip);
+        border-bottom-left-radius: var(--shape-m-tip);
         box-shadow: none;
       }
       .hud .quote-pill:focus-visible {
@@ -367,12 +367,14 @@
         overflow: hidden;
         transition:
           width 0.35s ease,
+          margin 0.35s ease,
           opacity 0.35s ease,
           visibility 0.35s ease;
       }
       /* En la portada se pliega y el botón de presupuesto queda con la forma entera. */
-      .nav-toggle.is-hidden {
+      .hud > .nav-toggle.is-hidden {
         width: 0;
+        margin-right: 0;
         border-width: 0;
         opacity: 0;
         visibility: hidden;
