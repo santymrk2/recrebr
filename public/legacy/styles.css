@@ -286,7 +286,7 @@
         border-radius: 999px;
         background: var(--orange);
         box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
-        color: var(--text);
+        color: #fff;
         font-size: 0.82rem;
         font-weight: 700;
         white-space: nowrap;
@@ -303,12 +303,18 @@
       }
       .hud .quote-pill {
         position: relative;
-        color: #fff;
         transition:
           background-color 180ms ease,
           opacity 0.35s ease,
           transform 0.35s ease,
           visibility 0.35s ease;
+      }
+      /* Mismo alto que el menú. En celular lo comparte con el botón de menú. */
+      @media (min-width: 721px) {
+        .hud .quote-pill {
+          align-self: stretch;
+          height: auto;
+        }
       }
       /* Ondas finas, como el borde del menú; llegan justo hasta él (gap de 8px).
          Se frenan al apuntar o enfocar el botón. */
@@ -503,7 +509,7 @@
       }
       .drawer-nav a.active {
         background: var(--orange);
-        color: var(--text);
+        color: #fff;
       }
       .nav-drawer-foot {
         margin-top: auto;
@@ -870,7 +876,7 @@
         align-items: center;
         gap: 8px;
         background: var(--orange);
-        color: var(--text);
+        color: #fff;
         padding: 12px 20px;
         border-radius: 999px;
         text-decoration: none;
@@ -962,7 +968,7 @@
       .social-row a:hover {
         background: var(--orange);
         border-color: var(--orange);
-        color: var(--text);
+        color: #fff;
       }
       .social-row svg {
         width: 18px;
