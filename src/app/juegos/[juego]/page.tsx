@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrandLink } from "@/components/quote/BrandLink";
-import { CategoryIcon } from "@/components/quote/icons";
+import { BackIcon, CategoryIcon } from "@/components/quote/icons";
 import { getConfig } from "@/lib/config/store";
 import { TONES, type GameConfig } from "@/lib/config/types";
 import { pictureOf } from "@/lib/gamePicture";
@@ -123,7 +123,10 @@ export default async function GamePage({ params }: Props) {
         </header>
         <main className={`wrap ${styles.main}`}>
           <a className={styles.back} data-all-games href="/#juegos">
-            <span aria-hidden="true">←</span> Todos los juegos
+            <span className={styles.backIcon}>
+              <BackIcon />
+            </span>
+            Todos los juegos
           </a>
           <div className={styles.game}>
             <div className={styles.media} style={{ "--tone": TONES[game.tone] } as React.CSSProperties}>

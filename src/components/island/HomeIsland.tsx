@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { BackIcon } from "@/components/quote/icons";
 import type { CategoryId } from "@/lib/config/types";
 import { islands, letters } from "@/lib/homeReady";
 import { trackGame } from "@/lib/trackGame";
@@ -200,9 +201,7 @@ function Island({ root, games, onUnavailable }: IslandProps) {
       {!viewing && <a className={styles.open} href="#islas" tabIndex={-1} aria-hidden="true" />}
       {viewing && (
         <button ref={back} type="button" className={styles.back} aria-label="Volver" onClick={goBack}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M19 12H5m6-6-6 6 6 6" />
-          </svg>
+          <BackIcon />
         </button>
       )}
       {viewing && isPhone && category && (
