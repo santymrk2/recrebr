@@ -213,28 +213,29 @@
         right: 24px;
         bottom: 24px;
         z-index: 40;
-        /* El menú y, pegado a su derecha, el botón de presupuesto. */
+        /* El menú y el botón de presupuesto forman un grupo: la sombra es de
+           .hud y las esquinas que se enfrentan son las chicas. */
         display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        pointer-events: none;
-        will-change: transform;
+        width: fit-content;
+        margin: 0 auto;
+        border-radius: var(--shape-m);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
+        /* La sombra no se dibuja debajo de la caja: el degradé la continúa en la
+           separación entre las dos piezas, con la misma intensidad. */
+        background: linear-gradient(rgba(0, 0, 0, 0.034), rgba(0, 0, 0, 0.09) 50%, rgba(0, 0, 0, 0.098));
+        transition:
+          opacity 0.35s ease,
+          transform 0.35s ease,
+          visibility 0.35s ease;
       }
-      .hud > * {
-        pointer-events: auto;
-      }
-      /* En el footer se van el menú y el botón de presupuesto. */
-      .bottom-nav.is-hidden,
-      .hud .quote-pill.is-hidden {
+      /* En el footer se va entera. */
+      .hud.is-hidden {
         opacity: 0;
         visibility: hidden;
         transform: translateY(24px);
         pointer-events: none;
       }
       .bottom-nav {
-        /* Por encima de las ondas del botón. */
-        z-index: 1;
         display: flex;
         align-items: center;
         gap: 0.2rem;
@@ -242,13 +243,8 @@
         background: color-mix(in srgb, var(--bg) 94%, transparent);
         border: 1px solid var(--line);
         border-radius: var(--shape-m);
-        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
         overflow-x: auto;
         scrollbar-width: none;
-        transition:
-          opacity 0.35s ease,
-          transform 0.35s ease,
-          visibility 0.35s ease;
       }
       .bottom-nav::-webkit-scrollbar {
         display: none;
@@ -302,30 +298,32 @@
         outline: 3px solid var(--ink);
         outline-offset: 3px;
       }
+      /* La unión: las cuatro esquinas que se enfrentan son las chicas. */
+      .hud > :is(.bottom-nav, .nav-toggle) {
+        /* Por encima de las ondas del botón. */
+        z-index: 1;
+        margin-right: 4px;
+        border-top-right-radius: var(--shape-m-tip);
+        border-bottom-right-radius: var(--shape-m-tip);
+      }
       .hud .quote-pill {
         position: relative;
-        transition:
-          background-color 180ms ease,
-          opacity 0.35s ease,
-          transform 0.35s ease,
-          visibility 0.35s ease;
+        height: auto;
+        border-top-left-radius: var(--shape-m-tip);
+        border-bottom-left-radius: var(--shape-m-tip);
+        box-shadow: none;
       }
-      /* Mismo alto que el menú. En celular lo comparte con el botón de menú. */
-      @media (min-width: 721px) {
-        .hud .quote-pill {
-          align-self: stretch;
-          height: auto;
-        }
+      .hud .quote-pill:focus-visible {
+        z-index: 2;
       }
-      /* Ondas finas, como el borde del menú; llegan justo hasta él (gap de 8px).
-         Se frenan al apuntar o enfocar el botón. */
+      /* Ondas finas que salen del botón. Se frenan al apuntarlo o enfocarlo. */
       .hud .quote-pill::before,
       .hud .quote-pill::after {
         content: "";
         position: absolute;
         inset: 0;
         border: 1px solid var(--orange);
-        border-radius: var(--shape-m);
+        border-radius: inherit;
         opacity: 0;
         pointer-events: none;
         animation: quote-wave 4s ease-out infinite;
@@ -333,8 +331,8 @@
       .hud .quote-pill::after {
         animation-delay: 0.9s;
       }
-      .hud .quote-pill:is(:hover, :focus-visible, .is-hidden)::before,
-      .hud .quote-pill:is(:hover, :focus-visible, .is-hidden)::after {
+      .hud .quote-pill:is(:hover, :focus-visible)::before,
+      .hud .quote-pill:is(:hover, :focus-visible)::after {
         animation: none;
       }
       @keyframes quote-wave {
@@ -369,21 +367,26 @@
         border: 1px solid var(--line);
         border-radius: var(--shape-m);
         background: color-mix(in srgb, var(--bg) 94%, transparent);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
         color: var(--orange);
         cursor: pointer;
+        overflow: hidden;
         transition:
+          width 0.35s ease,
+          margin 0.35s ease,
           opacity 0.35s ease,
-          transform 0.35s ease;
+          visibility 0.35s ease;
       }
-      .nav-toggle.is-hidden {
+      /* En la portada se pliega y el botón de presupuesto queda con la forma entera. */
+      .hud > .nav-toggle.is-hidden {
+        width: 0;
+        margin-right: 0;
+        border-width: 0;
         opacity: 0;
         visibility: hidden;
-        transform: translateY(12px);
         pointer-events: none;
       }
       .nav-toggle:active {
-        transform: scale(0.94);
+        background: color-mix(in srgb, var(--orange) 16%, var(--bg));
       }
       .nav-toggle .nav-burger,
       .nav-toggle .nav-x {
@@ -521,8 +524,10 @@
 
       @media (max-width: 720px) {
         .nav-toggle {
-          z-index: 1;
           display: flex;
+        }
+        .hud .nav-toggle.is-hidden + .quote-pill {
+          border-radius: var(--shape-m);
         }
         .bottom-nav {
           display: none;
@@ -533,7 +538,7 @@
           right: 16px;
           bottom: calc(29px + env(safe-area-inset-bottom));
           z-index: 47;
-          justify-content: flex-end;
+          margin-right: 0;
         }
         /* El logo 3D queda fijo arriba: al ir a una sección no tapa el título. */
         section[id] {

@@ -94,6 +94,8 @@ números a mano.
   calendario, opciones del menú, miniaturas).
 - `--shape-m`: botones con texto, el de volver, el menú, los filtros de las islas,
   fotos, mapa y preguntas.
+  `--shape-m-tip` es su esquina chica: va en los lados que se enfrentan cuando dos
+  piezas forman un grupo, como el menú y el botón de presupuesto.
 - `--shape-l`: tarjetas y paneles.
 - `--shape-xl`: ventanas (`<dialog>`).
 
