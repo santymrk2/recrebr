@@ -28,6 +28,7 @@ const nextConfig = {
       "/_not-found": ["./public/legacy/critical.css"],
       "/": ["./public/legacy/**/*"],
       "/calculadora": ["./public/legacy/critical.css"],
+      "/juegos/[juego]": ["./public/legacy/critical.css"],
       "/jugar/[juego]": ["./public/legacy/critical.css"],
       "/calculadora/isla": ["./public/legacy/critical.css"],
     },
