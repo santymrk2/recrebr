@@ -3,6 +3,7 @@ import { Font } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { pixelRatioFor } from "@/lib/pixelRatio";
 import { createBodies } from "./bodies";
 // Arial Rounded MT Bold, solo con las letras que se dibujan: B, & y R.
 import letterShapes from "./font.json";
@@ -117,7 +118,7 @@ function createMaterial() {
 }
 
 /** Arma las letras y las deja andando. Si el navegador no tiene 3D, tira error. */
-export function startLetters() {
+export async function startLetters() {
   scene = new THREE.Scene();
 
   ({ w: sceneW, h: sceneH } = readSceneSize());
@@ -132,7 +133,7 @@ export function startLetters() {
   });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(pixelRatioFor(sceneW, sceneH));
   renderer.setSize(sceneW, sceneH);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -187,6 +188,9 @@ export function startLetters() {
   computePinTarget();
   updateScrollProgress();
   addEventListener("scroll", updateScrollProgress, { passive: true });
+
+  // Sin esto el primer dibujo congela la página mientras se preparan los materiales.
+  await renderer.compileAsync(scene, camera);
 
   // Si la pantalla de carga ya se fue, no aparecen de golpe.
   if (!reduceMotion && !document.body.classList.contains("is-loading")) {
@@ -914,12 +918,9 @@ function updateGhostDemo(dt) {
 }
 
 function applyFloat(elapsed, dt) {
-  // El flotado nunca llega a 0 en el footer: las letras quedan vivas
-  // pero sin movimiento notorio.
-  const amp = reduceMotion
-    ? 0
-    : (HERO_FLOAT + (1 - HERO_FLOAT) * scrollRiseSmooth) *
-      (1 - footerProgress * 0.82);
+  // Flotan solo en la portada. Fijadas arriba quedan quietas: así no hace
+  // falta redibujarlas mientras se lee la página.
+  const amp = reduceMotion ? 0 : HERO_FLOAT * (1 - scrollRiseSmooth);
   const ease = Math.min(1, dt * 4);
   for (const item of letters) {
     // La letra agarrada deja de flotar de a poco (y retoma al soltarla):
@@ -959,6 +960,19 @@ function isHidden(delta) {
   return hiddenFor > FADE_OUT;
 }
 
+/* Con todo quieto el canvas ya tiene el dibujo: no se repite. */
+let lastDrawn = "";
+function hasMoved() {
+  const pose = letters
+    .map(({ mesh }) =>
+      [...mesh.position, ...mesh.quaternion, mesh.scale.x].map((n) => n.toFixed(3)),
+    )
+    .join();
+  if (pose === lastDrawn) return false;
+  lastDrawn = pose;
+  return true;
+}
+
 function animate() {
   requestAnimationFrame(animate);
   timer.update();
@@ -990,7 +1004,7 @@ function animate() {
   applyFloat(timer.getElapsed(), delta);
   applyPinnedTilt();
   updatePinHit();
-  renderer.render(scene, camera);
+  if (hasMoved()) renderer.render(scene, camera);
 }
 
 function onResize() {
@@ -1007,7 +1021,8 @@ function onResize() {
     // en el próximo frame.
     setSceneDocked(false);
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(pixelRatioFor(w, h));
+  lastDrawn = "";
   updateScrollProgress();
 }
 

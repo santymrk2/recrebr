@@ -9,7 +9,8 @@ export function lightScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, pa
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  // Casi todo es mate: con reflejos chicos alcanza, y se arman mucho más rápido.
+  scene.environment = pmrem.fromScene(room, 0.04, 0.1, 100, { size: 128 }).texture;
   scene.environmentIntensity = 0.42;
   room.dispose();
   pmrem.dispose();

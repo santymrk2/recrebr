@@ -40,7 +40,8 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
     games,
     chosen,
     frame: freeSpace,
-    onPick: (game) => (game ? touch(game) : look(null)),
+    // En el celular, donde se ven de a una, tocar el cielo sigue en la misma isla.
+    onPick: (game) => (game ? touch(game) : look(isPhone && island ? { category: island } : null)),
     onPickCategory: (category) => look({ category }),
     onSwipe: (step) => category && look({ category: neighbor(ids, category, step) }),
     onHover: setHovered,
@@ -68,7 +69,7 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
   const category = view && "category" in view ? view.category : null;
   const picked = view && "game" in view ? view.game : null;
   const chosenIds = new Set(chosen);
-  const pickedCategory = games.find(({ id }) => id === picked)?.category;
+  const island = category ?? games.find(({ id }) => id === picked)?.category;
 
   // En el celular se ven de a una, empezando por la del primer juego elegido.
   useEffect(() => {
@@ -118,10 +119,10 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
             <span className={styles.pin} /> Juegos elegidos
           </p>
         )}
-        {isPhone && (category ?? pickedCategory) ? (
+        {isPhone && island ? (
           <IslandPager
             games={games}
-            category={(category ?? pickedCategory)!}
+            category={island}
             onChange={(next) => look({ category: next })}
           />
         ) : (

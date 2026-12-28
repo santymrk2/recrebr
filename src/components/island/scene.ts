@@ -4,10 +4,12 @@ import { CATEGORY_TONES, TONES, type CategoryId } from "@/lib/config/types";
 import { createAct, type Act } from "./acts";
 import { Kit, mix, mute, paletteFor } from "./kit";
 import { layoutArchipelago, type IslandGame, type PlacedIsland, type Spot } from "./layout";
+import { pixelRatioFor } from "@/lib/pixelRatio";
 import { lightScene } from "./look";
 import { createMaterials } from "./materials";
 import { buildModel } from "./models";
 import { seededRandom } from "./random";
+import { soften } from "./soften";
 import { buildTerrain } from "./terrain";
 
 /** Qué mira la cámara: toda la isla, una categoría o un juego. */
@@ -31,7 +33,7 @@ type Options = {
   /**
    * Capa fija detrás de una página que se scrollea. El canvas la ocupa entera y dibuja
    * las islas donde esté `host`: así nada se corta contra los bordes de la sección.
-   * Arrancan grandes, grises y borrosas, y van a su lugar con el scroll.
+   * Arrancan grandes, como una foto fija gris y borrosa, y van a su lugar con el scroll.
    */
   backdrop?: HTMLElement;
   reduceMotion: boolean;
@@ -53,13 +55,17 @@ const PAD_HEIGHT = 0.12;
 /** Hasta este ancho las islas se ven de a una: deslizar pasa a la de al lado en vez de girar. */
 const PHONE_WIDTH = 760;
 const SWIPE = 40;
+/** Hasta cuánto se puede correr el dedo o el mouse, en px, y que siga siendo un toque. */
+const TAP = 12;
 /** Lo que tardan las islas en pasar de su sección a la pantalla completa, y al revés. */
 const GLIDE_MS = 700;
 
 const toneOf = (spot: Spot) => TONES[CATEGORY_TONES[spot.game.category]];
 
-/** De fondo se ve borrosa: alcanza con dibujarla a esta resolución. */
-const BACKDROP_PIXEL_RATIO = 0.5;
+/** La foto de fondo, respecto de la pantalla: como va borrosa, no hace falta entera. */
+const STILL_SCALE = 1 / 3;
+/** Cuánto se desenfoca, en px de esa foto. */
+const STILL_BLUR = 2;
 /** Muy sutil: no puede competir con la portada ni con los textos. */
 const BACKDROP_OPACITY = 0.09;
 
@@ -93,9 +99,9 @@ export type IslandScene = Awaited<ReturnType<typeof createIslandScene>>;
 export async function createIslandScene(options: Options) {
   const { host, games, backdrop, reduceMotion, onProgress } = options;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
   const surface = backdrop ?? host;
+  const still = backdrop && document.createElement("canvas");
   const listeners = new AbortController();
   const scene = new THREE.Scene();
   const cleanups: (() => void)[] = [];
@@ -118,12 +124,17 @@ export async function createIslandScene(options: Options) {
     scene.environment?.dispose();
     renderer.dispose();
     canvas.remove();
+    still?.remove();
   };
 
-  // Armar todo de un tirón congelaría el porcentaje: se suelta el hilo entre partes.
+  // Armar todo de un tirón congelaría el porcentaje: entre partes se deja pasar un
+  // cuadro (o un rato, si la pestaña está oculta y no hay cuadros).
   const breathe = async (progress: number) => {
     onProgress(progress);
-    await new Promise((resolve) => setTimeout(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => setTimeout(resolve));
+      setTimeout(resolve, 50);
+    });
   };
 
   try {
@@ -178,7 +189,7 @@ export async function createIslandScene(options: Options) {
       await breathe(0.1 + 0.2 * ((seed + 1) / islands.length));
     }
 
-    const entries: { spot: Spot; ground: THREE.Group; model: THREE.Group; act: Act; pin: THREE.Group | null; top: number }[] = [];
+    const entries: { spot: Spot; ground: THREE.Group; model: THREE.Group; base: THREE.Mesh; act: Act; pin: THREE.Group | null; top: number }[] = [];
     for (const [index, { spot, ground }] of places.entries()) {
       const palette = paletteFor(toneOf(spot));
       const model = new THREE.Group();
@@ -206,7 +217,12 @@ export async function createIslandScene(options: Options) {
       hit.position.set(spot.x, top / 2, spot.z);
       addHitArea(ground, hit, { game: spot.game.id });
 
-      entries.push({ spot, ground, model, act, pin, top });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, PAD_HEIGHT, 24));
+      base.position.set(spot.x, PAD_HEIGHT / 2, spot.z);
+      base.visible = false;
+      ground.add(base);
+
+      entries.push({ spot, ground, model, base, act, pin, top });
       await breathe(0.3 + 0.55 * ((index + 1) / places.length));
       if (disposed) throw new Error("Se cerró la isla antes de terminar de armarla");
     }
@@ -312,10 +328,13 @@ export async function createIslandScene(options: Options) {
       camera.setViewOffset(width, height, -x, -y, area.width, area.height);
     };
 
+    let needsStill = !!still;
     const resize = () => {
       const width = host.clientWidth;
       const height = host.clientHeight;
       if (!width || !height) return;
+      needsStill = true;
+      renderer.setPixelRatio(pixelRatioFor(surface.clientWidth, surface.clientHeight));
       renderer.setSize(surface.clientWidth, surface.clientHeight);
       settle(0);
       const full = home().distance;
@@ -329,6 +348,7 @@ export async function createIslandScene(options: Options) {
       }
     };
 
+    if (still) surface.appendChild(still);
     surface.appendChild(canvas);
     camera.position.set(0, 10, 20);
     resize();
@@ -348,12 +368,28 @@ export async function createIslandScene(options: Options) {
         ),
         camera,
       );
-      return (raycaster.intersectObjects(hitAreas)[0]?.object.userData ?? {}) as { game?: string; category?: CategoryId };
+      type Target = { game?: string; category?: CategoryId };
+      const targets = raycaster.intersectObjects(hitAreas).map(({ object }) => object.userData as Target);
+      const floor = targets.findIndex(({ category }) => category);
+      const ids = new Set((floor < 0 ? targets : targets.slice(0, floor)).map(({ game }) => game));
+      if (ids.size > 1) {
+        // El área de un juego es más grande que su dibujo y de cerca tapa a los de atrás:
+        // si hay varios en el camino, vale el que se ve ahí.
+        const shapes = entries.filter(({ spot }) => ids.has(spot.game.id)).map(({ spot, model, base }) => {
+          const [hit] = raycaster.intersectObjects([model, base]);
+          return { game: spot.game.id, distance: hit?.distance ?? Infinity };
+        });
+        const seen = shapes.reduce((best, next) => (next.distance < best.distance ? next : best));
+        if (seen.distance < Infinity) return { game: seen.game } as Target;
+      }
+      return targets[0] ?? {};
     };
     let pressed: { x: number; y: number; id: number } | null = null;
+    let lastTap = { x: 0, y: 0, at: -Infinity };
     let hovered: string | null = null;
     const { signal } = listeners;
     host.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
       // Con un segundo dedo es zoom, no un toque.
       pressed = pressed ? null : { x: event.clientX, y: event.clientY, id: event.pointerId };
     }, { signal });
@@ -363,7 +399,11 @@ export async function createIslandScene(options: Options) {
       if (start?.id !== event.pointerId) return;
       const [dx, dy] = [event.clientX - start.x, event.clientY - start.y];
       if (isPhone() && Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 1.4) return options.onSwipe(dx < 0 ? 1 : -1);
-      if (Math.hypot(dx, dy) >= 7) return;
+      if (Math.hypot(dx, dy) >= TAP) return;
+      // El segundo toque de un doble caería en lo que quedó ahí al moverse la cámara.
+      const isDouble = event.timeStamp - lastTap.at < 400 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 24;
+      lastTap = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+      if (isDouble) return;
       const { game, category } = targetAt(event);
       if (game) perform(game);
       if (category) options.onPickCategory(category);
@@ -386,10 +426,21 @@ export async function createIslandScene(options: Options) {
     canvas.addEventListener("webglcontextlost", () => {
       if (!disposed) options.onLost();
     });
+    // Un roce o la inercia de la rueda no pueden dejar el viaje a un juego por la mitad: al
+    // soltar, sigue hasta ahí desde el ángulo que haya quedado.
+    let interrupted: Pose | null = null;
     controls.addEventListener("start", () => {
+      interrupted = goal ?? interrupted;
       goal = null;
       moved = true;
       controls.autoRotate = false;
+    });
+    controls.addEventListener("end", () => {
+      if (interrupted && !goal) {
+        goal = { ...interrupted, azimuth: controls.getAzimuthalAngle(), polar: controls.getPolarAngle() };
+        moved = false;
+      }
+      interrupted = null;
     });
 
     // ---------- Animación ----------
@@ -399,21 +450,29 @@ export async function createIslandScene(options: Options) {
     let introStart: number | null = null;
     let introDone = false;
     let entrance = backdrop ? 0 : 1;
-    let fullPixelRatio = renderer.getPixelRatio();
 
     /** Pasa las islas del fondo de la página a su lugar, según `entrance`, y las apaga al irse. */
     const travel = (time: number) => {
       const far = 1 - THREE.MathUtils.smoothstep(entrance, 0, 1);
       settle(reduceMotion ? 0 : far);
-      if (!backdrop) return;
-      const ratio = entrance === 0 ? BACKDROP_PIXEL_RATIO : fullPixelRatio;
-      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-      canvas.style.filter = far && !reduceMotion ? `grayscale(${far}) blur(${4 * far}px)` : "";
+      if (!still) return;
       // Si la isla terminó de cargar con la página ya abierta, aparece de a poco.
       const fadeIn = introStart === null ? 0 : Math.min((time - introStart) / 0.8, 1);
-      const faint = reduceMotion ? 0 : BACKDROP_OPACITY;
-      const opacity = THREE.MathUtils.lerp(faint, 1, (1 - far) ** 2) * fadeIn * (1 - scrollExit(host));
-      canvas.style.opacity = String(opacity);
+      canvas.style.opacity = String((1 - far) ** 2 * fadeIn * (1 - scrollExit(host)));
+      still.style.opacity = String(reduceMotion ? 0 : BACKDROP_OPACITY * far ** 2 * fadeIn);
+    };
+    /** Copia lo recién dibujado a la foto de fondo, chica y en gris. */
+    const takeStill = () => {
+      if (!still) return;
+      needsStill = false;
+      still.width = Math.ceil(surface.clientWidth * STILL_SCALE);
+      still.height = Math.ceil(surface.clientHeight * STILL_SCALE);
+      const context = still.getContext("2d", { willReadFrequently: true })!;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(canvas, 0, 0, still.width, still.height);
+      const image = context.getImageData(0, 0, still.width, still.height);
+      soften(image, STILL_BLUR);
+      context.putImageData(image, 0, 0);
     };
     /** El juego que está haciendo su animación, y desde cuándo. */
     let show: { act: Act; at: number } | null = null;
@@ -527,22 +586,25 @@ export async function createIslandScene(options: Options) {
     // Si el equipo no da abasto, se baja la resolución en vez de ir a los saltos.
     let slowFrames = 0;
     let previousFrame = 0;
-    let skipped = 0;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       const lapse = now - previousFrame;
       previousFrame = now;
+      // Mientras es solo el fondo de la página alcanza con la foto: no se dibuja nada.
+      const idle = !!still && introDone && entrance === 0 && scrollEntrance(host) === 0;
+      if (idle && !needsStill) {
+        clock.update();
+        travel(clock.getElapsed());
+        return;
+      }
       // Más de un cuarto de segundo es una pestaña que estuvo oculta, no lentitud.
       if (introDone && lapse < 250) slowFrames = lapse > 30 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
       if (slowFrames > 25 && renderer.getPixelRatio() > 1) {
-        fullPixelRatio = Math.max(1, renderer.getPixelRatio() * 0.75);
-        renderer.setPixelRatio(fullPixelRatio);
+        renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.75));
         slowFrames = 0;
       }
-      // Mientras es solo el fondo de la página, con uno de cada tres cuadros alcanza.
-      const idle = !!backdrop && entrance === 0 && scrollEntrance(host) === 0;
-      skipped = idle && skipped < 2 ? skipped + 1 : 0;
-      if (!skipped) render();
+      render();
+      if (idle) takeStill();
     };
 
     await renderer.compileAsync(scene, camera);
@@ -576,6 +638,9 @@ export async function createIslandScene(options: Options) {
         moved = false;
         controls.autoRotate = false;
         goal = poseFor(next);
+        // La cámara se va: lo que quedaba bajo el mouse ya no es ese juego.
+        hovered = null;
+        options.onHover(null);
         if (next && "game" in next) perform(next.game);
       },
       /** Elementos HTML que siguen a cada juego en pantalla. */

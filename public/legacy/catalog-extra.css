@@ -296,6 +296,11 @@ body.islands-open #juegos::after {
   top: 0;
   left: 0;
 }
+/* La foto borrosa es chica: se estira a toda la pantalla. */
+#isla-fondo canvas:first-child {
+  width: 100%;
+  height: 100%;
+}
 body:has(.games-stage[data-island]) :is(#nosotros, #proceso, #juegos, #resenas, #preguntas) {
   background: transparent;
 }

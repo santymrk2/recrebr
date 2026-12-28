@@ -83,6 +83,8 @@
         top: 0;
         height: 100vh;
         overflow: hidden;
+        /* Se agranda y se funde con el scroll, sin repintar el texto en cada paso. */
+        will-change: transform, opacity;
       }
 
       .background-type {
@@ -237,8 +239,7 @@
         align-items: center;
         gap: 0.2rem;
         padding: 0.35rem;
-        background: color-mix(in srgb, var(--bg) 78%, transparent);
-        backdrop-filter: blur(14px);
+        background: color-mix(in srgb, var(--bg) 94%, transparent);
         border: 1px solid var(--line);
         border-radius: 999px;
         box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
@@ -338,12 +339,13 @@
       }
       @keyframes quote-wave {
         from {
-          inset: 0;
+          transform: none;
           opacity: 0.6;
         }
         60%,
         to {
-          inset: -8px;
+          /* Unos 8px por lado. */
+          transform: scale(1.085, 1.34);
           opacity: 0;
         }
       }
@@ -366,8 +368,7 @@
         padding: 0;
         border: 1px solid var(--line);
         border-radius: 999px;
-        background: color-mix(in srgb, var(--bg) 82%, transparent);
-        backdrop-filter: blur(14px);
+        background: color-mix(in srgb, var(--bg) 94%, transparent);
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
         color: var(--orange);
         cursor: pointer;
@@ -750,7 +751,6 @@
         background-repeat: no-repeat;
         background-position: center;
         background-size: contain;
-        filter: blur(6px);
         opacity: 0.16;
         pointer-events: none;
         user-select: none;
@@ -771,25 +771,22 @@
       }
 
       .icon3d {
-        position: relative;
-        width: 58px;
-        height: 58px;
+        display: block;
         margin-bottom: 14px;
+        animation: icon-sway 4.5s ease-in-out infinite alternate;
       }
-      .icon3d svg {
-        width: 100%;
-        height: 100%;
-        margin-bottom: 0;
+      @keyframes icon-sway {
+        from {
+          transform: perspective(200px) rotate3d(0.4, 1, 0, -16deg);
+        }
+        to {
+          transform: perspective(200px) rotate3d(-0.4, 1, 0, 16deg);
+        }
       }
-      body.has-icon3d .icon3d svg {
-        display: none;
-      }
-      .icon3d-canvas {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
+      @media (prefers-reduced-motion: reduce) {
+        .icon3d {
+          animation: none;
+        }
       }
       .step-block p a {
         color: var(--text);
