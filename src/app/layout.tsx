@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { site } from "@/lib/site";
 import { anton, inter } from "./fonts";
+import "./shape.css";
 import "./transition.css";
 import "./photos.css";
 

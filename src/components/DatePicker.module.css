@@ -40,7 +40,7 @@
   width: min(100%, 360px);
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 28px 12px 28px 12px;
+  border-radius: var(--shape-l);
   background: var(--card);
   box-shadow: 0 14px 40px rgba(36, 21, 5, 0.16);
 }
@@ -77,7 +77,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 14px 6px 14px 6px;
+  border-radius: var(--shape-s);
   background: transparent;
   color: var(--ink);
 }
@@ -113,7 +113,7 @@
   height: 100%;
   padding: 0;
   border: 0;
-  border-radius: 14px 6px 14px 6px;
+  border-radius: var(--shape-s);
   background: transparent;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

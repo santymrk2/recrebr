@@ -241,7 +241,7 @@
         padding: 0.35rem;
         background: color-mix(in srgb, var(--bg) 94%, transparent);
         border: 1px solid var(--line);
-        border-radius: 999px;
+        border-radius: var(--shape-m);
         box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
         overflow-x: auto;
         scrollbar-width: none;
@@ -264,7 +264,7 @@
         font-size: 0.76rem;
         font-weight: 700;
         letter-spacing: 0.02em;
-        border-radius: 999px;
+        border-radius: var(--shape-s);
         transition:
           background-color 180ms ease,
           color 180ms ease,
@@ -284,7 +284,7 @@
         align-items: center;
         height: 48px;
         padding: 0 1.15rem;
-        border-radius: 999px;
+        border-radius: var(--shape-m);
         background: var(--orange);
         box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
         color: #fff;
@@ -325,7 +325,7 @@
         position: absolute;
         inset: 0;
         border: 1px solid var(--orange);
-        border-radius: 999px;
+        border-radius: var(--shape-m);
         opacity: 0;
         pointer-events: none;
         animation: quote-wave 4s ease-out infinite;
@@ -367,7 +367,7 @@
         height: 48px;
         padding: 0;
         border: 1px solid var(--line);
-        border-radius: 999px;
+        border-radius: var(--shape-m);
         background: color-mix(in srgb, var(--bg) 94%, transparent);
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
         color: var(--orange);
@@ -500,7 +500,7 @@
         font-size: 1.6rem;
         letter-spacing: 0.03em;
         text-transform: uppercase;
-        border-radius: 14px;
+        border-radius: var(--shape-s);
         transition:
           background-color 180ms ease,
           color 180ms ease;
@@ -818,7 +818,7 @@
       .game-card {
         background: var(--bg);
         border: 1px solid var(--line);
-        border-radius: 30px 30px 16px 16px;
+        border-radius: var(--shape-l);
         overflow: hidden;
         transform: rotate(var(--tilt, 0deg));
         transition:
@@ -875,7 +875,7 @@
         background: var(--orange);
         color: #fff;
         padding: 12px 20px;
-        border-radius: 999px;
+        border-radius: var(--shape-m);
         text-decoration: none;
         font-family: var(--display);
         font-weight: 400;

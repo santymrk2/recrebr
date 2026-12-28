@@ -133,7 +133,7 @@ html:has(.cz) {
   min-height: 44px;
   padding: 0 22px;
   border: 2px solid var(--orange);
-  border-radius: 999px;
+  border-radius: var(--shape-m);
   background: var(--orange);
   color: #fff;
   font-weight: 700;
@@ -206,7 +206,7 @@ html:has(.cz) {
   grid-auto-flow: column;
   gap: 4px;
   padding: 4px;
-  border-radius: 18px;
+  border-radius: var(--shape-m);
   background: color-mix(in srgb, var(--orange) 10%, transparent);
 }
 .cz-seg label {
@@ -230,7 +230,7 @@ html:has(.cz) {
   justify-content: center;
   min-height: 44px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: var(--shape-s);
   color: var(--ink);
   font-size: 0.86rem;
   font-weight: 700;
@@ -264,7 +264,7 @@ html:has(.cz) {
   margin-top: 1.8rem;
   padding: 20px 22px;
   border: 1px solid var(--line);
-  border-radius: 28px 12px 28px 12px;
+  border-radius: var(--shape-l);
   background: var(--card);
 }
 .cz-duration-text {
@@ -316,7 +316,7 @@ html:has(.cz) {
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--shape-s);
   background: transparent;
   font-size: 0.88rem;
   font-weight: 700;
@@ -494,7 +494,7 @@ html:has(.cz) {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 14px 6px 14px 6px;
+  border-radius: var(--shape-s);
   background: color-mix(in srgb, var(--tone) 18%, transparent);
   color: color-mix(in srgb, var(--tone) 75%, var(--dark));
 }
@@ -509,7 +509,7 @@ html:has(.cz) {
   grid-template-columns: 112px 1fr;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 26px 26px 14px 14px;
+  border-radius: var(--shape-l);
   background: var(--card);
   transition: box-shadow 240ms ease;
 }
@@ -676,7 +676,7 @@ html:has(.cz) {
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--shape-s);
   background: transparent;
   text-align: left;
 }
@@ -686,7 +686,7 @@ html:has(.cz) {
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 14px 6px 14px 6px;
+  border-radius: var(--shape-s);
   background: color-mix(in srgb, var(--orange) 14%, transparent);
   color: var(--ink);
   font-weight: 800;
@@ -757,7 +757,7 @@ html:has(.cz) {
 @media (min-width: 721px) {
   .cz-sheet {
     margin: auto;
-    border-radius: 34px 14px 34px 14px;
+    border-radius: var(--shape-xl);
   }
 }
 .cz-lines {
@@ -844,7 +844,7 @@ html:has(.cz) {
   gap: 10px;
   padding: 12px 14px;
   border: 1px dashed var(--line);
-  border-radius: 16px;
+  border-radius: var(--shape-m);
   font-size: 0.9rem;
 }
 .cz-benefits li[data-on="true"] {
@@ -953,7 +953,7 @@ div + .cz-options {
   margin: 18px 0 0;
   padding: 22px 24px;
   border: 1px solid var(--line);
-  border-radius: 28px;
+  border-radius: var(--shape-l);
   background: var(--card);
 }
 .cz-card-head {

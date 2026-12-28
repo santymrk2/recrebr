@@ -75,7 +75,7 @@
   width: min(380px, calc(100% - 32px));
   padding: 26px 26px 28px;
   border: 1px solid var(--line);
-  border-radius: 28px 12px 28px 12px;
+  border-radius: var(--shape-l);
   background: var(--card);
   text-align: center;
   transform: translate(-50%, -50%);

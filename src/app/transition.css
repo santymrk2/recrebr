@@ -44,7 +44,7 @@
 /* La foto y el nombre cambian de tamaño sin deformarse. */
 ::view-transition-group(juego-foto) {
   overflow: clip;
-  border-radius: 24px;
+  border-radius: var(--shape-m);
 }
 ::view-transition-old(juego-foto),
 ::view-transition-new(juego-foto) {

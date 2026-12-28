@@ -67,7 +67,7 @@ fieldset[data-invalid="true"] .input[data-missing="true"] {
   z-index: 30;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--shape-m);
   background: var(--card);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
 }
@@ -86,7 +86,7 @@ fieldset[data-invalid="true"] .input[data-missing="true"] {
 
 .option {
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--shape-s);
   cursor: pointer;
 }
 
@@ -132,7 +132,7 @@ fieldset[data-invalid="true"] .input[data-missing="true"] {
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--shape-m);
   background: #efe4d6;
 }
 
