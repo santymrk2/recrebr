@@ -18,7 +18,7 @@ const TONE_NAMES: Record<Tone, string> = {
 type Row = GameConfig & { key: string };
 
 function priceLabel(game: GameConfig) {
-  if (!game.modes.length) return "A cotizar";
+  if (!game.modes.length) return "A consultar";
   const min = Math.min(...game.modes.map((m) => m.pricePerHour));
   return `${game.modes.length > 1 ? "Desde " : ""}${formatPrice(min)} por hora`;
 }
@@ -103,7 +103,7 @@ export function GamesEditor({ initial }: { initial: GameConfig[] }) {
                     onChange={([photo, ...gallery]) => update(g.key, { photo, gallery })}
                   />
                   <h3>Precio por hora</h3>
-                  {!g.modes.length && <p className="adm-muted">Sin precio: en la calculadora sale “a cotizar”.</p>}
+                  {!g.modes.length && <p className="adm-muted">Sin precio: en la calculadora sale “a consultar”.</p>}
                   {g.modes.map((m, i) => {
                     const set = (changes: Partial<typeof m>) =>
                       update(g.key, { modes: g.modes.map((x, k) => (k === i ? { ...x, ...changes } : x)) });

@@ -63,7 +63,7 @@ function GamePhoto({ game, eager = false }: { game: GameConfig; eager?: boolean 
 }
 
 function Price({ modes }: Pick<GameConfig, "modes">) {
-  if (!modes.length) return <p className={styles.price}>Precio a cotizar</p>;
+  if (!modes.length) return <p className={styles.price}>Precio a consultar</p>;
   if (modes.length === 1) {
     const [{ pricePerHour, description }] = modes;
     return (
