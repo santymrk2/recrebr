@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { isPlayable, playUrl } from "@/lib/playable";
+import { trackGame } from "@/lib/trackGame";
 import type { IslandGame } from "./layout";
 import { IslandPager, neighbor, useIsPhone } from "./IslandPager";
 import type { Frame, IslandView } from "./scene";
@@ -39,7 +40,7 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
     games,
     chosen,
     frame: freeSpace,
-    onPick: (game) => look(game ? { game } : null),
+    onPick: (game) => (game ? touch(game) : look(null)),
     onPickCategory: (category) => look({ category }),
     onSwipe: (step) => category && look({ category: neighbor(ids, category, step) }),
     onHover: setHovered,
@@ -49,6 +50,11 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
   const look = (next: IslandView) => {
     setView(next);
     scene.current?.look(next);
+  };
+
+  const touch = (game: string) => {
+    trackGame("toque", game);
+    look({ game });
   };
 
   useEffect(() => {
@@ -86,7 +92,7 @@ export function GameIsland({ games, chosen, number, phone, onRestart, onUnavaila
         category={category}
         picked={picked}
         hovered={hovered}
-        onPick={(game) => look({ game })}
+        onPick={touch}
       />
 
       <section ref={receipt} className={styles.receipt}>

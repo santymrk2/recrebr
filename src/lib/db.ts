@@ -50,6 +50,14 @@ const SCHEMA = [
     session text not null,
     created_at text not null
   )`,
+  // Cuántas veces por día se tocó o se jugó cada juego (ver gameEvents.ts).
+  `create table if not exists game_events (
+    day text not null, -- yyyy-mm-dd, en Argentina
+    event text not null,
+    game_id text not null,
+    count integer not null,
+    primary key (day, event, game_id)
+  )`,
   "create table if not exists rate_events (key text not null, at integer not null)", // segundos
   "create index if not exists rate_events_idx on rate_events (key, at)",
 ];

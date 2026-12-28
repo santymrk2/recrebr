@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PlayableId } from "@/lib/playable";
+import { trackGame } from "@/lib/trackGame";
 import type { Action, CreateGame, PlayableGame } from "./stage";
 import styles from "./PlayScreen.module.css";
 
@@ -204,6 +205,7 @@ export function PlayScreen({ id, name, exitTo }: Props) {
   }, []);
 
   const start = (choice: number) => {
+    trackGame("partida", id);
     setResult(null);
     setPhase("playing");
     game.current?.start(choice);
