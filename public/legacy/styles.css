@@ -309,6 +309,13 @@
           transform 0.35s ease,
           visibility 0.35s ease;
       }
+      /* Mismo alto que el menú. En celular lo comparte con el botón de menú. */
+      @media (min-width: 721px) {
+        .hud .quote-pill {
+          align-self: stretch;
+          height: auto;
+        }
+      }
       /* Ondas finas, como el borde del menú; llegan justo hasta él (gap de 8px).
          Se frenan al apuntar o enfocar el botón. */
       .hud .quote-pill::before,
