@@ -1,0 +1,18 @@
+/* Por encima de la página y de las letras 3D, por debajo del menú (.hud, 40). */
+.sides {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  pointer-events: none;
+}
+.sides [data-side] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.sides [data-side="left"] {
+  left: 0;
+}
+.sides [data-side="right"] {
+  right: 0;
+}
