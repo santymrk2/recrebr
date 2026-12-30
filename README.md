@@ -81,6 +81,8 @@ Sitio en Next.js (App Router): la landing, una calculadora de presupuestos
 - `src/app/opengraph-image.tsx` / `icon.tsx`: preview al compartir y favicon.
 - `src/components/letters/`: letras 3D de la portada (`letters.js`, con su física
   en `bodies.js`), y la mano que enseña a arrastrarlas.
+- `src/components/glass/`: los laterales de la pantalla de la home deforman lo que pasa
+  por debajo, como el canto curvo de un vidrio. En Safari y Firefox, solo la palabra de la portada (`heroWord.ts`).
 - `src/components/island/`: las islas de juegos. `models.ts` arma cada juego y
   `acts.ts` dice qué hace cuando lo tocan.
 
