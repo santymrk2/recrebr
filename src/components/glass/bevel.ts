@@ -1,7 +1,7 @@
 /** Cuánto corre el vidrio lo que se ve contra el borde, en anchos de canto. */
-export const PULL = 0.65;
+export const PULL = 0.45;
 /** Cuánto se separan el rojo y el azul del verde, en px. */
-export const DISPERSION = 2;
+export const DISPERSION = 1.3;
 
 /**
  * Ancho del canto curvo, en px. Pasa un poco el margen de la página (.wrap): donde empieza
