@@ -1,0 +1,29 @@
+/* Por encima de la página y de las letras 3D, por debajo del menú (.hud, 40). */
+.edge {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  overflow: hidden;
+  pointer-events: none;
+}
+.edge canvas {
+  position: absolute;
+  inset: 0;
+}
+/* Las franjas que deforman lo de abajo (refraction.ts). */
+.edge [data-side] {
+  position: absolute;
+  inset: 0;
+}
+.edge [data-side="top"] {
+  bottom: auto;
+}
+.edge [data-side="bottom"] {
+  top: auto;
+}
+.edge [data-side="left"] {
+  right: auto;
+}
+.edge [data-side="right"] {
+  left: auto;
+}

@@ -6,6 +6,7 @@ import { renderReviewsMarkup } from "@/components/reviewsMarkup";
 import { GamePagePrefetch } from "@/components/GamePagePrefetch";
 import { HomeIsland } from "@/components/island/HomeIsland";
 import { HomeLetters } from "@/components/letters/HomeLetters";
+import { WaterEdge } from "@/components/water/WaterEdge";
 import { getConfig } from "@/lib/config/store";
 import type { GameConfig, Review } from "@/lib/config/types";
 import { PREFETCH_GAMES } from "@/lib/gamePage";
@@ -74,6 +75,7 @@ export default async function HomePage() {
       <GamePagePrefetch />
       <HomeLetters />
       <HomeIsland games={games.map(({ id, name, category }) => ({ id, name, category }))} />
+      <WaterEdge />
 
       {/* ===== Scripts, en el mismo orden que el sitio original ===== */}
       <script dangerouslySetInnerHTML={{ __html: loaderJs }} />
