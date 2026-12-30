@@ -1,16 +1,13 @@
+import { DISPERSION, PULL, bevelWidth } from "./bevel";
+
 type Side = "left" | "right";
 
-/** Ancho del canto curvo y radio de las esquinas, en px. En el celular entra en el margen
-    de la página: el texto no se deforma. */
-const WIDE = { bevel: 48, radius: 64 };
-const NARROW = { bevel: 18, radius: 20 };
-
-// Cuánto se corre cada color primario, en anchos de canto. Como casi coinciden, sobre un
-// fondo liso no se ve ningún color: asoman solo en los filos con contraste.
+// Los tres primarios se corren casi igual: sobre un fondo liso no se ve ningún color,
+// asoman solo en los filos con contraste.
 const CHANNELS = [
-  { name: "r", scale: 0.92, matrix: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" },
-  { name: "g", scale: 1, matrix: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" },
-  { name: "b", scale: 1.08, matrix: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" },
+  { name: "r", offset: -DISPERSION, matrix: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" },
+  { name: "g", offset: 0, matrix: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" },
+  { name: "b", offset: DISPERSION, matrix: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" },
 ];
 
 /**
@@ -18,7 +15,7 @@ const CHANNELS = [
  * El canto es un cuarto de círculo: casi no deforma donde empieza y mucho contra el borde.
  * Arriba y abajo dobla con la esquina y se apaga, sin seguir por esos bordes.
  */
-function bevelMap(side: Side, height: number, { bevel, radius }: typeof WIDE) {
+function bevelMap(side: Side, height: number, radius: number) {
   const canvas = document.createElement("canvas");
   canvas.width = radius;
   canvas.height = height;
@@ -31,7 +28,7 @@ function bevelMap(side: Side, height: number, { bevel, radius }: typeof WIDE) {
       const dx = radius - fromSide;
       const dy = Math.max(radius - y, 0) - Math.max(radius - (height - 1 - y), 0);
       const length = Math.hypot(dx, dy);
-      const steepness = Math.min(Math.max(1 - (radius - length) / bevel, 0), 1);
+      const steepness = Math.min(Math.max(length / radius, 0), 1);
       const pull = (1 - Math.sqrt(1 - steepness ** 2)) * (dx / length);
       image.data.set(
         [
@@ -54,14 +51,14 @@ function svg(name: string, attributes: Record<string, string | number>) {
   return node;
 }
 
+export const canRefract = () => "userAgentData" in navigator;
+
 /**
  * Deforma lo que pasa por debajo de los laterales, con un filtro sobre dos franjas que se
  * agregan a `root`. Solo Chromium (Chrome, Edge, Android) permite un filtro propio en
- * backdrop-filter; en los demás no hace nada. Devuelve cómo sacarlo.
+ * backdrop-filter: ver `canRefract`. Devuelve cómo sacarlo.
  */
 export function startRefraction(root: HTMLElement) {
-  if (!("userAgentData" in navigator)) return () => {};
-
   const defs = svg("svg", { width: 0, height: 0 });
   defs.style.position = "absolute";
   root.append(defs);
@@ -99,14 +96,14 @@ export function startRefraction(root: HTMLElement) {
   });
 
   const resize = new ResizeObserver(() => {
-    const shape = root.clientWidth < 760 ? NARROW : WIDE;
+    const bevel = bevelWidth(root.clientWidth);
     const height = root.clientHeight;
     for (const { side, map, shifts, strip } of sides) {
-      strip.style.width = `${shape.radius}px`;
-      map.setAttribute("href", bevelMap(side, height, shape));
-      map.setAttribute("width", String(shape.radius));
+      strip.style.width = `${bevel}px`;
+      map.setAttribute("href", bevelMap(side, height, bevel));
+      map.setAttribute("width", String(bevel));
       map.setAttribute("height", String(height));
-      shifts.forEach((shift, i) => shift.setAttribute("scale", String(CHANNELS[i].scale * shape.bevel)));
+      shifts.forEach((shift, i) => shift.setAttribute("scale", String(2 * (PULL * bevel + CHANNELS[i].offset))));
     }
   });
   resize.observe(root);
